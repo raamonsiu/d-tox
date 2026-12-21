@@ -26,6 +26,17 @@ private val leftoverExtensions = listOf(".tmp", ".corrupt")
 private val prettyJson = Json { prettyPrint = true }
 
 /**
+ * A per-book data file to pack as `books/<name>`.
+ *
+ * @property name e.g. `sha256:….json`.
+ * @property content the file's bytes, packed unchanged.
+ */
+class ExportedBookData(
+    val name: String,
+    val content: ByteArray,
+)
+
+/**
  * What one export contains, recorded in its `manifest.json`.
  *
  * @property includeBooks also packs the book files of `library/`.
@@ -49,6 +60,8 @@ data class UserDataExportManifest(
  * Blocking I/O: call it off the main thread.
  *
  * @param output where the zip goes; closed when this returns.
+ * @param bookData the per-book data files, wherever they live (RF-27); by default the `*.json`
+ *   files of `files/books`, where they live in the app's private storage.
  * @return success once the zip is complete, or the [IOException] that stopped it; [output] may
  *   then hold a partial zip.
  */
@@ -56,9 +69,10 @@ fun writeUserDataZip(
     filesDirectory: File,
     output: OutputStream,
     manifest: UserDataExportManifest,
+    bookData: List<ExportedBookData> = bookDataIn(File(filesDirectory, BOOK_DATA_DIRECTORY)),
 ): Result<Unit> =
     try {
-        ZipOutputStream(output).use { zip -> zip.writeUserData(filesDirectory, manifest) }
+        ZipOutputStream(output).use { zip -> zip.writeUserData(filesDirectory, bookData, manifest) }
         Result.success(Unit)
     } catch (writeFailure: IOException) {
         Result.failure(writeFailure)
@@ -67,13 +81,14 @@ fun writeUserDataZip(
 /** Writes every entry, in zip order; see [writeUserDataZip]. */
 private fun ZipOutputStream.writeUserData(
     filesDirectory: File,
+    bookData: List<ExportedBookData>,
     manifest: UserDataExportManifest,
 ) {
     val entryTime = manifest.exportedAt.toEpochMilli()
     val manifestBytes = manifestJson(manifest).toByteArray(Charsets.UTF_8)
     writeEntry(MANIFEST_ENTRY, entryTime) { write(manifestBytes) }
-    exportedFiles(filesDirectory, manifest.includeBooks).forEach { (entryName, file) ->
-        writeEntry(entryName, entryTime) { file.inputStream().use { input -> input.copyTo(this) } }
+    exportedEntries(filesDirectory, bookData, manifest.includeBooks).forEach { (name, copyTo) ->
+        writeEntry(name, entryTime) { copyTo(this) }
     }
 }
 
@@ -88,16 +103,18 @@ private fun ZipOutputStream.writeEntry(
     closeEntry()
 }
 
-/** The files to pack, as (entry name, file) pairs in zip order. */
-private fun exportedFiles(
+/** The `*.json` files of [directory] as book data, sorted by name; none when it is missing. */
+internal fun bookDataIn(directory: File): List<ExportedBookData> =
+    filesIn(directory) { name -> name.endsWith(BOOK_DATA_EXTENSION) }
+        .map { file -> ExportedBookData(file.name, file.readBytes()) }
+
+/** The entries to pack, as (entry name, writer of its content) pairs in zip order. */
+private fun exportedEntries(
     filesDirectory: File,
+    bookData: List<ExportedBookData>,
     includeBooks: Boolean,
-): List<Pair<String, File>> {
+): List<Pair<String, (OutputStream) -> Unit>> {
     val settings = File(filesDirectory, SETTINGS_FILE)
-    val bookData =
-        filesIn(File(filesDirectory, BOOK_DATA_DIRECTORY)) { name ->
-            name.endsWith(BOOK_DATA_EXTENSION)
-        }
     val books =
         if (includeBooks) {
             filesIn(File(filesDirectory, LIBRARY_DIRECTORY)) { name ->
@@ -106,10 +123,17 @@ private fun exportedFiles(
         } else {
             emptyList()
         }
-    return listOfNotNull(settings.takeIf(File::isFile)?.let { SETTINGS_FILE to it }) +
-        bookData.map { file -> "$BOOK_DATA_DIRECTORY/${file.name}" to file } +
-        books.map { file -> "$LIBRARY_DIRECTORY/${file.name}" to file }
+    return listOfNotNull(settings.takeIf(File::isFile)?.let { SETTINGS_FILE to streamOf(it) }) +
+        bookData.sortedBy(ExportedBookData::name).map { data ->
+            "$BOOK_DATA_DIRECTORY/${data.name}" to
+                { output: OutputStream -> output.write(data.content) }
+        } +
+        books.map { file -> "$LIBRARY_DIRECTORY/${file.name}" to streamOf(file) }
 }
+
+/** Writer of [file]'s content that streams it, so a large book is never held in memory. */
+private fun streamOf(file: File): (OutputStream) -> Unit =
+    { output -> file.inputStream().use { input -> input.copyTo(output) } }
 
 /** Regular files directly in [directory] whose name is [accepted], sorted by name. */
 private fun filesIn(

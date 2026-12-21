@@ -80,6 +80,7 @@ class DataExportViewModel(
                         exporter =
                             UserDataExporter(
                                 filesDirectory = context.filesDir,
+                                bookDataStorage = container.bookDataFolder::currentStorage,
                                 ioDispatcher = container.dispatchers.io,
                                 clock = Clock.systemUTC(),
                                 appVersionName = {

@@ -87,6 +87,9 @@ class BookDataFolder(
             }
         }
 
+    /** @return the storage of the data files where they live now, e.g. to export them. */
+    suspend fun currentStorage(): BookFileStorage = storageOf(currentLocation())
+
     private fun storageOf(location: BookDataLocation): BookFileStorage =
         when (location) {
             BookDataLocation.Internal -> internalStorage
