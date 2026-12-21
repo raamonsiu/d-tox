@@ -260,6 +260,7 @@ library/<hex>.<ext>      (por nombre; solo si se elige «Incluir libros»)
 ```
 
 - Los archivos se copian byte a byte (son los mismos formatos de §4 y §5); el importador comprueba `format` y `version`, y un cambio de estructura sube `version`.
+- Los `books/<bookId>.json` se leen de donde estén los datos ahora (memoria interna o la carpeta elegida en §11), no siempre de `files/books/`. Si esa carpeta no se puede leer (p. ej. se revocó el acceso), la exportación falla antes de abrir el destino, en vez de exportar datos viejos o ninguno.
 - Por defecto no se incluyen los libros (pueden pesar mucho y el usuario suele tener el original).
 - Nunca se incluyen: temporales de la escritura atómica (`*.tmp`), archivos apartados como corruptos (`*.corrupt`), cachés reconstruibles o descargables (`library-index.json`, §7, y `shortreads/`, §6) ni ningún otro archivo de `files/`. Tampoco `watched-folders.json` (§8): sus permisos SAF no sobreviven a una reinstalación.
 - Orden de entradas determinista y fecha de cada entrada = `exportedAt`: los mismos datos exportados en el mismo instante dan el mismo zip.

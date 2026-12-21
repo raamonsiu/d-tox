@@ -1,6 +1,8 @@
 package dev.d1ito.dtox.ui.settings
 
 import dev.d1ito.dtox.data.export.UserDataExporter
+import dev.d1ito.dtox.data.storage.DirectoryBookFileStorage
+import dev.d1ito.dtox.data.storage.SyncedAtomicFileWriter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -32,6 +34,13 @@ class DataExportViewModelTest {
         val exporter =
             UserDataExporter(
                 filesDirectory = filesDirectory,
+                bookDataStorage = {
+                    DirectoryBookFileStorage(
+                        filesDirectory.resolve("books"),
+                        SyncedAtomicFileWriter(Dispatchers.Unconfined),
+                        Dispatchers.Unconfined,
+                    )
+                },
                 ioDispatcher = Dispatchers.Unconfined,
                 clock = Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneOffset.UTC),
                 appVersionName = { "0.42.0" },
