@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.d1ito.dtox.data.storage.PersistableFolderAccess
 import dev.d1ito.dtox.data.storage.SafWatchedFolderDocuments
+import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
@@ -309,16 +310,10 @@ private fun ReadingWithAnnotations(
     val annotations by viewModel.annotations.annotations.collectAsState()
     if (annotationsVisible) {
         BackHandler { annotationsVisible = false }
-        AnnotationListScreen(
-            book = state.book,
-            annotations = annotations,
-            rowsDispatcher = setup.paginationDispatcher,
-            onSelect = { anchor ->
-                annotationsVisible = false
-                viewModel.onSearchResultSelected(anchor)
-            },
-            actions = { setup.annotationActions(state.book, annotations) },
-        )
+        AnnotationListHost(state.book, viewModel.annotations, setup) { anchor ->
+            annotationsVisible = false
+            viewModel.onSearchResultSelected(anchor)
+        }
     } else {
         val openAnnotations = { annotationsVisible = true }.takeIf { annotations != null }
         val withAnnotations =
@@ -331,6 +326,26 @@ private fun ReadingWithAnnotations(
             )
         ReadingWithControls(state, viewModel, withAnnotations)
     }
+}
+
+/** The list of marks and notes of [book], wired to the reader's annotations. */
+@Composable
+private fun AnnotationListHost(
+    book: Book,
+    readerAnnotations: ReaderAnnotations,
+    setup: ReadingSetup,
+    onSelect: (Anchor) -> Unit,
+) {
+    val annotations by readerAnnotations.annotations.collectAsState()
+    AnnotationListScreen(
+        book = book,
+        annotations = annotations,
+        rowsDispatcher = setup.paginationDispatcher,
+        onSelect = onSelect,
+        onEditNote = readerAnnotations::editNote,
+        onDelete = readerAnnotations::delete,
+        actions = { setup.annotationActions(book, annotations) },
+    )
 }
 
 /**

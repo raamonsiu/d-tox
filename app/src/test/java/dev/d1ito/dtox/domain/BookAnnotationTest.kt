@@ -90,6 +90,54 @@ class BookAnnotationTest {
         assertEquals(listOf(first, second), annotations.highlightRanges())
     }
 
+    @Test
+    fun withNote_onAHighlight_setsTheNote_datesTheChange_andKeepsTheRest() {
+        val range = AnchorRange.create(anchor(10), anchor(64)).getOrThrow()
+        val highlight =
+            BookAnnotation.Highlight.create(metadata(), range, "ser feliz", "Vieja").getOrThrow()
+        val editedAt = Instant.parse("2026-11-01T09:00:00Z")
+
+        val edited =
+            highlight.withNote("Nueva", editedAt).getOrThrow() as BookAnnotation.Highlight
+
+        assertEquals("Nueva", edited.note)
+        assertEquals(editedAt, edited.metadata.updatedAt)
+        assertEquals(highlight.metadata.createdAt, edited.metadata.createdAt)
+        assertEquals(highlight.metadata.identifier, edited.metadata.identifier)
+        assertEquals(highlight.range, edited.range)
+        assertEquals(highlight.text, edited.text)
+    }
+
+    @Test
+    fun withNote_nullOrBlankOnAHighlight_removesItsNote() {
+        val range = AnchorRange.create(anchor(10), anchor(64)).getOrThrow()
+        val highlight =
+            BookAnnotation.Highlight.create(metadata(), range, "texto", "Vieja").getOrThrow()
+
+        listOf(null, "", "  \n").forEach { removed ->
+            assertNull(highlight.withNote(removed, Instant.EPOCH).getOrThrow().note)
+        }
+    }
+
+    @Test
+    fun withNote_onANote_replacesItsText_butRejectsABlankOne() {
+        val note = BookAnnotation.Note.create(metadata(), anchor(5), "Vieja").getOrThrow()
+
+        assertEquals("Nueva", note.withNote("Nueva", Instant.EPOCH).getOrThrow().note)
+        assertEquals(anchor(5), note.withNote("Nueva", Instant.EPOCH).getOrThrow().start)
+        assertFailsWith<DocumentModelError.BlankNote>(note.withNote(" ", Instant.EPOCH))
+        assertFailsWith<DocumentModelError.BlankNote>(note.withNote(null, Instant.EPOCH))
+    }
+
+    @Test
+    fun withNote_onABookmark_isRejected() {
+        val bookmark = BookAnnotation.Bookmark(metadata(), anchor(0))
+
+        assertFailsWith<DocumentModelError.BookmarkHasNoNote>(
+            bookmark.withNote("Nota", Instant.EPOCH),
+        )
+    }
+
     private inline fun <reified E : DocumentModelError> assertFailsWith(result: Result<*>) {
         val error = result.exceptionOrNull()
         assertTrue("Expected ${E::class.simpleName}, got $error", error is E)

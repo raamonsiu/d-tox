@@ -14,6 +14,7 @@ import dev.d1ito.dtox.domain.anchorAt
 import dev.d1ito.dtox.domain.covers
 import dev.d1ito.dtox.domain.highlightRanges
 import dev.d1ito.dtox.domain.textIn
+import dev.d1ito.dtox.domain.withNote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -184,6 +185,30 @@ class ReaderAnnotations(
         scope.launch {
             repository.add(annotated.book.identifier, highlight, annotated.newBookDetails)
         }
+    }
+
+    /**
+     * Replaces the note of the annotation [identifier] with [note] and dates the change (RF-24).
+     * Ignored when [annotations] is `null`, no stored annotation has that identifier, the text
+     * is not valid for it (see [withNote]) or it equals the stored one, which keeps `updatedAt`.
+     *
+     * @param note the new text; for a highlight, `null` or blank removes its note.
+     */
+    fun editNote(
+        identifier: AnnotationIdentifier,
+        note: String?,
+    ) {
+        val annotated = openBook ?: return
+        val stored = storedAnnotations.value?.firstOrNull { it.metadata.identifier == identifier }
+        val edited = stored?.withNote(note, clock.instant())?.getOrNull() ?: return
+        if (edited.note == stored.note) return
+        scope.launch { repository.edit(annotated.book.identifier, edited) }
+    }
+
+    /** Removes the annotation [identifier] (RF-24); ignored while no book is open. */
+    fun delete(identifier: AnnotationIdentifier) {
+        val annotated = openBook ?: return
+        scope.launch { repository.remove(annotated.book.identifier, identifier) }
     }
 
     /**
