@@ -419,6 +419,10 @@ private fun PagesWithControls(
 ) {
     var controlsVisible by remember { mutableStateOf(false) }
     val pageBookmarked by viewModel.annotations.pageBookmarked.collectAsState()
+    val canAnnotate =
+        viewModel.annotations.annotations
+            .collectAsState()
+            .value != null
     LaunchedEffect(state.position) { controlsVisible = false }
     Box {
         ReaderScreen(
@@ -429,6 +433,11 @@ private fun PagesWithControls(
             book = state.book,
             highlights = highlightsOf(viewModel.annotations),
             onHighlight = highlightActionOf(viewModel.annotations),
+            notes =
+                viewModel.annotations.notes
+                    .collectAsState()
+                    .value,
+            onAddNote = if (canAnnotate) viewModel.annotations::addNote else null,
         )
         ReaderControlsBar(
             visible = controlsVisible,

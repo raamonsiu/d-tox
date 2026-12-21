@@ -56,6 +56,8 @@ import kotlin.math.abs
  * @param onHighlight highlights a selection; while text is selected it is offered as «Resaltar»
  *   in a [HighlightBar] at the bottom (or top) of the page area, which fills the height given,
  *   unless the selection already lies inside one of [highlights]. Tapping it clears the selection.
+ * @param pageNotes the notes to mark with a dot on this page and how to write or read one; «Nota»
+ *   joins «Resaltar» in the bar and also clears the selection.
  *   `null` offers no action, e.g. while annotations cannot be stored.
  */
 @Suppress("LongParameterList") // Six inputs plus the conventional Compose modifier.
@@ -68,46 +70,63 @@ internal fun SelectablePageContent(
     highlights: List<AnchorRange> = emptyList(),
     onSelectionChange: (AnchorRange?) -> Unit = {},
     onHighlight: ((AnchorRange) -> Unit)? = null,
+    pageNotes: PageNotes = PageNotes.None,
 ) {
     val selection = remember(page, chapter) { PageSelection(page, chapter) }
+    val dots = remember(page, chapter, pageNotes) { noteDotsOf(page, chapter, pageNotes.notes) }
     val highlightedOnPage =
         remember(page, chapter, highlights) { page.drawnRangesOf(chapter.index, highlights) }
-    val reportSelection by rememberUpdatedState(onSelectionChange)
-    LaunchedEffect(selection) {
-        snapshotFlow { selection.range?.takeIf { range -> range.start < range.end } }
-            .drop(1)
-            .collect { range -> reportSelection(range) }
-    }
+    ReportSelection(selection, onSelectionChange)
     BoxWithConstraints(modifier = modifier.fillMaxHeight()) {
+        val layouts = selection.textLayouts
         PageContent(
             page,
             chapter,
             styles,
             Modifier
                 .fillMaxWidth()
-                .onGloballyPositioned { coordinates -> selection.textLayouts.page = coordinates }
+                .onGloballyPositioned { coordinates -> layouts.page = coordinates }
                 .drawsShades(selection, highlightedOnPage, DTOXTheme.palette.highlight)
+                .drawsNoteDots(layouts, dots, DTOXTheme.palette.textMuted)
+                .tapOpensNote(layouts, dots, pageNotes.onOpen)
                 .tapClearsSelection(selection)
                 .longPressSelectsText(selection),
-            selection.textLayouts,
+            layouts,
         )
-        onHighlight?.let { highlight -> HighlightBarFor(selection, highlights, highlight) }
+        if (onHighlight != null || pageNotes.onWrite != null) {
+            HighlightBarFor(selection, highlights, onHighlight, pageNotes.onWrite)
+        }
+    }
+}
+
+/** Passes each new non-empty selection of [selection], or `null` when cleared, to [onChange]. */
+@Composable
+private fun ReportSelection(
+    selection: PageSelection,
+    onChange: (AnchorRange?) -> Unit,
+) {
+    val reportSelection by rememberUpdatedState(onChange)
+    LaunchedEffect(selection) {
+        snapshotFlow { selection.range?.takeIf { range -> range.start < range.end } }
+            .drop(1)
+            .collect { range -> reportSelection(range) }
     }
 }
 
 /**
- * The «Resaltar» bar of [selection], placed where it does not cover the selected text; nothing
- * while no text is selected or the selection lies inside one of [highlights]. Tapping it passes
- * the selection to [onHighlight] and clears it.
+ * The «Resaltar» and «Nota» bar of [selection], placed where it does not cover the selected text;
+ * nothing while no text is selected. «Resaltar» is left out when the selection lies inside one of
+ * [highlights]. Tapping an action passes the selection to [onHighlight] or [onNote] and clears it.
  */
 @Composable
 private fun BoxWithConstraintsScope.HighlightBarFor(
     selection: PageSelection,
     highlights: List<AnchorRange>,
-    onHighlight: (AnchorRange) -> Unit,
+    onHighlight: ((AnchorRange) -> Unit)?,
+    onNote: ((AnchorRange) -> Unit)?,
 ) {
-    val selected = selection.range
-    if (selected == null || highlights.any { highlighted -> highlighted.covers(selected) }) return
+    val selected = selection.range ?: return
+    val alreadyHighlighted = highlights.any { highlighted -> highlighted.covers(selected) }
     val barHeight = with(LocalDensity.current) { highlightBarHeight.toPx() }
     val placement =
         highlightBarPlacement(selection.selectedSpan(), constraints.maxHeight.toFloat(), barHeight)
@@ -116,10 +135,18 @@ private fun BoxWithConstraintsScope.HighlightBarFor(
             HighlightBarPlacement.BOTTOM -> Alignment.BottomCenter
             HighlightBarPlacement.TOP -> Alignment.TopCenter
         }
-    HighlightBar(placement, Modifier.align(alignment)) {
-        onHighlight(selected)
-        selection.clear()
-    }
+
+    fun clearingAfter(action: (AnchorRange) -> Unit): () -> Unit =
+        {
+            action(selected)
+            selection.clear()
+        }
+    HighlightBar(
+        placement,
+        Modifier.align(alignment),
+        onHighlight = onHighlight?.takeUnless { alreadyHighlighted }?.let(::clearingAfter),
+        onNote = onNote?.let(::clearingAfter),
+    )
 }
 
 /**

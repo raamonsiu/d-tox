@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_highlight">Resaltar</string>
+    <string name="reader_note">Nota</string>
+    <string name="reader_note_hint">Escribe una nota</string>
 </resources>
