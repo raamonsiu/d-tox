@@ -108,6 +108,11 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     texto completo de la nota (desplazable si es largo). Atrás o tocar fuera lo cierra, sin cambiar de página.
   - TalkBack anuncia el punto como acción "Nota". Las notas también aparecen en la lista de marcas y
     notas (RF-23), que se abre desde la barra.
+  - En esa lista, una pulsación larga sobre una fila abre bajo ella un panel de texto plano, sin ventana ni
+    animación (como al quitar un libro): "Editar nota" (solo si tiene nota), "Eliminar" y "Cancelar". Editar
+    muestra un campo con la nota y "Guardar"; una nota no puede quedar vacía (para quitarla, se elimina) y un
+    resaltado sí, lo que le quita la nota. Eliminar pide confirmación y no se puede deshacer. Atrás o
+    "Cancelar" cierran el panel. TalkBack anuncia la pulsación larga como "Editar o eliminar".
 
 ### Transición de página
 

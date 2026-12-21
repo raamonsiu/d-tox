@@ -5,10 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -73,7 +79,7 @@ class AnnotationListScreenTest {
                 metadata("00000000-0000-4000-8000-000000000002"),
                 Anchor.create(0, 0, 0).getOrThrow(),
             )
-        show(listOf(bookmark, highlight)) { anchor -> chosen += anchor }
+        show(listOf(bookmark, highlight), onSelect = { anchor -> chosen += anchor })
         composeRule.waitUntil(ROWS_TIMEOUT_MILLIS) {
             composeRule.onAllNodes(hasText("«Corazón»")).fetchSemanticsNodes().isNotEmpty()
         }
@@ -100,6 +106,8 @@ class AnnotationListScreenTest {
                     annotations,
                     Dispatchers.Default,
                     onSelect = {},
+                    onEditNote = { _, _ -> },
+                    onDelete = {},
                 )
             }
         }
@@ -114,6 +122,49 @@ class AnnotationListScreenTest {
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
+    }
+
+    @Test
+    fun longPress_offersEditingTheNote_whichIsSavedAsTyped_butNotBlankOnANote() {
+        val edits = mutableListOf<Pair<AnnotationIdentifier, String>>()
+        val note = noteAt("00000000-0000-4000-8000-000000000003", "Vieja")
+        show(listOf(note), onEditNote = { identifier, text -> edits += identifier to text })
+        awaitRow("Vieja")
+
+        composeRule.onNodeWithText("Vieja").performTouchInput { longClick() }
+        composeRule.onNodeWithText(text(R.string.annotation_edit_action)).performClick()
+        composeRule.onNode(hasSetTextAction()).performTextClearance()
+        composeRule.onNodeWithText(text(R.string.annotation_save)).assertIsNotEnabled()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Nueva")
+        composeRule.onNodeWithText(text(R.string.annotation_save)).performClick()
+
+        assertEquals(listOf(note.metadata.identifier to "Nueva"), edits)
+        composeRule.onNodeWithText(text(R.string.annotation_save)).assertDoesNotExist()
+    }
+
+    @Test
+    fun longPress_asksBeforeDeleting_andCancelKeepsTheAnnotation() {
+        val deleted = mutableListOf<AnnotationIdentifier>()
+        val bookmark =
+            BookAnnotation.Bookmark(
+                metadata("00000000-0000-4000-8000-000000000004"),
+                Anchor.create(0, 0, 0).getOrThrow(),
+            )
+        show(listOf(bookmark), onDelete = { identifier -> deleted += identifier })
+        awaitRow("«Era un día claro.»")
+
+        composeRule.onNodeWithText("«Era un día claro.»").performTouchInput { longClick() }
+        composeRule.onNodeWithText(text(R.string.annotation_edit_action)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.annotation_delete_action)).performClick()
+        composeRule.onNodeWithText(text(R.string.annotation_delete_question)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.annotation_cancel)).performClick()
+        assertEquals(emptyList<AnnotationIdentifier>(), deleted)
+
+        composeRule.onNodeWithText("«Era un día claro.»").performTouchInput { longClick() }
+        composeRule.onNodeWithText(text(R.string.annotation_delete_action)).performClick()
+        composeRule.onNodeWithText(text(R.string.annotation_delete_confirm)).performClick()
+
+        assertEquals(listOf(bookmark.metadata.identifier), deleted)
     }
 
     @Test
@@ -139,12 +190,37 @@ class AnnotationListScreenTest {
 
     private fun show(
         annotations: List<BookAnnotation>,
-        onSelect: (Anchor) -> Unit,
+        onSelect: (Anchor) -> Unit = {},
+        onEditNote: (AnnotationIdentifier, String) -> Unit = { _, _ -> },
+        onDelete: (AnnotationIdentifier) -> Unit = {},
     ) {
         composeRule.setContent {
-            DTOXTheme { AnnotationListScreen(book, annotations, Dispatchers.Default, onSelect) }
+            DTOXTheme {
+                AnnotationListScreen(
+                    book,
+                    annotations,
+                    Dispatchers.Default,
+                    onSelect,
+                    onEditNote,
+                    onDelete,
+                )
+            }
         }
     }
+
+    private fun awaitRow(shownText: String) {
+        composeRule.waitUntil(ROWS_TIMEOUT_MILLIS) {
+            composeRule.onAllNodes(hasText(shownText)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun noteAt(
+        identifier: String,
+        text: String,
+    ): BookAnnotation.Note =
+        BookAnnotation.Note
+            .create(metadata(identifier), Anchor.create(0, 0, 0).getOrThrow(), text)
+            .getOrThrow()
 
     private fun chapter(
         index: Int,
