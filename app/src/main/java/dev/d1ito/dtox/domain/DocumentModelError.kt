@@ -42,6 +42,9 @@ sealed class DocumentModelError(
 
     /** An annotation note that is empty or only whitespace. */
     class BlankNote : DocumentModelError("Annotation note must not be blank")
+
+    /** A note given to a bookmark, which holds neither text nor note. */
+    class BookmarkHasNoNote : DocumentModelError("A bookmark cannot hold a note")
 }
 
 /**

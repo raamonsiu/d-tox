@@ -124,3 +124,25 @@ sealed interface BookAnnotation {
 /** @return the ranges of the highlights among these annotations, in the same order. */
 fun List<BookAnnotation>.highlightRanges(): List<AnchorRange> =
     filterIsInstance<BookAnnotation.Highlight>().map(BookAnnotation.Highlight::range)
+
+/**
+ * The same annotation with its note replaced and [AnnotationMetadata.updatedAt] set to [updatedAt];
+ * everything else, [AnnotationMetadata.createdAt] included, is kept.
+ *
+ * @param note the new text. For a highlight, `null` or blank removes the note; a note must keep
+ *   some text (to drop it, delete the annotation).
+ * @return the edited annotation, [DocumentModelError.BlankNote] for a blank text on a note, or
+ *   [DocumentModelError.BookmarkHasNoNote] for a bookmark.
+ */
+fun BookAnnotation.withNote(
+    note: String?,
+    updatedAt: Instant,
+): Result<BookAnnotation> {
+    val touched = metadata.copy(updatedAt = updatedAt)
+    return when (this) {
+        is BookAnnotation.Highlight ->
+            BookAnnotation.Highlight.create(touched, range, text, note?.takeIf(String::isNotBlank))
+        is BookAnnotation.Note -> BookAnnotation.Note.create(touched, start, note.orEmpty())
+        is BookAnnotation.Bookmark -> Result.failure(DocumentModelError.BookmarkHasNoNote())
+    }
+}
