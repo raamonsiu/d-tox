@@ -17,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The data files are read and written in the chosen folder. */
@@ -29,15 +30,18 @@ enum class DataFolderStatus { IDLE, MOVING, FAILED }
 /**
  * The "Carpeta de datos" setting (RF-27). The app keeps read and write access to the chosen folder
  * exactly while its data lives there: the access is kept before moving and given back once the
- * data left the folder (or the move failed).
+ * data left the folder (or the move failed), unless the folder is also watched and the scan still
+ * needs its read access.
  *
  * @param dataFolder moves the data files and remembers where they are.
  * @param folderAccess keeps and gives back the read and write access to the folder.
+ * @param watchedFolders the folders being watched now.
  * @param scope runs the moves; cancelled when the ViewModel is cleared.
  */
 class DataFolderViewModel(
     private val dataFolder: BookDataFolder,
     private val folderAccess: FolderAccess,
+    private val watchedFolders: suspend () -> List<WatchedFolder>,
     private val scope: CoroutineScope,
 ) : ViewModel(scope) {
     private val mutableLocation = MutableStateFlow<BookDataLocation?>(null)
@@ -80,8 +84,9 @@ class DataFolderViewModel(
             val moved = if (access.isFailure) access else dataFolder.moveTo(target)
             val released = if (moved.isSuccess) previous else target
             if (released != dataFolder.currentLocation() && released is BookDataLocation.Folder) {
+                val releasedFolder = WatchedFolder(released.treeUri)
                 // A failed release means the access was already gone: nothing left to give back.
-                folderAccess.release(WatchedFolder(released.treeUri))
+                if (releasedFolder !in watchedFolders()) folderAccess.release(releasedFolder)
             }
             mutableLocation.value = dataFolder.currentLocation()
             mutableStatus.value =
@@ -109,6 +114,7 @@ class DataFolderViewModel(
                                 container.dispatchers.io,
                                 READ_AND_WRITE_ACCESS,
                             ),
+                        watchedFolders = { container.watchedFolderStore.folders.first() },
                         scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
                     )
                 }
