@@ -104,6 +104,11 @@ android {
             }
     }
 
+    sourceSets {
+        // Instrumented tests reuse the versioned corpus (src/test/resources/corpus).
+        getByName("androidTest").resources.srcDir("src/test/resources")
+    }
+
     defaultConfig {
         applicationId = "dev.d1ito.dtox"
         minSdk = 26
@@ -167,6 +172,7 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.pdfbox.android)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

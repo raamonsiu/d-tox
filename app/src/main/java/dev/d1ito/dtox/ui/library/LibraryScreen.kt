@@ -46,6 +46,7 @@ import dev.d1ito.dtox.ui.theme.DTOXTheme
 private val pickableMimeTypes =
     arrayOf(
         "application/epub+zip",
+        "application/pdf",
         "text/plain",
         "text/markdown",
         "text/x-markdown",
