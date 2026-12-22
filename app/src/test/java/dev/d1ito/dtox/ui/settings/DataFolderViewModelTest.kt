@@ -25,6 +25,7 @@ class DataFolderViewModelTest {
 
     private val trees = mutableMapOf<String, FakeDocumentTree>()
     private val folderAccess = RecordingFolderAccess()
+    private var watched = emptyList<WatchedFolder>()
     private val viewModel by lazy {
         val fileWriter = SyncedAtomicFileWriter(Dispatchers.Unconfined)
         val dataFolder =
@@ -43,7 +44,12 @@ class DataFolderViewModelTest {
                 fileWriter = fileWriter,
                 ioDispatcher = Dispatchers.Unconfined,
             )
-        DataFolderViewModel(dataFolder, folderAccess, CoroutineScope(Dispatchers.Unconfined))
+        DataFolderViewModel(
+            dataFolder,
+            folderAccess,
+            { watched },
+            CoroutineScope(Dispatchers.Unconfined),
+        )
     }
 
     @Test
@@ -103,6 +109,30 @@ class DataFolderViewModelTest {
 
         assertEquals(BookDataLocation.Internal, viewModel.location.value)
         assertEquals(emptySet<WatchedFolder>(), folderAccess.kept)
+    }
+
+    @Test
+    fun useInternalStorage_whenTheFolderIsAlsoWatched_keepsTheAccess() {
+        viewModel.chooseFolder(SYNC_URI)
+        watched = listOf(WatchedFolder(SYNC_URI))
+
+        viewModel.useInternalStorage()
+
+        assertEquals(BookDataLocation.Internal, viewModel.location.value)
+        assertEquals(setOf(WatchedFolder(SYNC_URI)), folderAccess.kept)
+    }
+
+    @Test
+    fun chooseAnotherFolder_whenThePreviousIsAlsoWatched_keepsItsAccess() {
+        viewModel.chooseFolder(SYNC_URI)
+        watched = listOf(WatchedFolder(SYNC_URI))
+
+        viewModel.chooseFolder(OTHER_URI)
+
+        assertEquals(
+            setOf(WatchedFolder(SYNC_URI), WatchedFolder(OTHER_URI)),
+            folderAccess.kept,
+        )
     }
 
     private class RecordingFolderAccess : FolderAccess {

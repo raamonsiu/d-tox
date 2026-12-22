@@ -1,5 +1,6 @@
 package dev.d1ito.dtox.ui.settings
 
+import dev.d1ito.dtox.data.storage.BookDataLocation
 import dev.d1ito.dtox.data.storage.FolderAccess
 import dev.d1ito.dtox.data.storage.WatchedFolderStore
 import dev.d1ito.dtox.domain.WatchedFolder
@@ -19,8 +20,14 @@ class WatchedFoldersViewModelTest {
     private val books = WatchedFolder(BOOKS_URI)
     private val store = InMemoryWatchedFolderStore()
     private val folderAccess = RecordingFolderAccess()
+    private var dataLocation: BookDataLocation = BookDataLocation.Internal
     private val viewModel =
-        WatchedFoldersViewModel(store, folderAccess, CoroutineScope(Dispatchers.Unconfined))
+        WatchedFoldersViewModel(
+            store,
+            folderAccess,
+            { dataLocation },
+            CoroutineScope(Dispatchers.Unconfined),
+        )
 
     @Test
     fun add_keepsTheAccessAndStoresTheFolder() {
@@ -95,6 +102,27 @@ class WatchedFoldersViewModelTest {
         viewModel.add(BOOKS_URI)
 
         assertFalse(viewModel.changeFailed.value)
+    }
+
+    @Test
+    fun remove_whenTheDataFolderIsTheSameFolder_keepsTheAccess() {
+        viewModel.add(BOOKS_URI)
+        dataLocation = BookDataLocation.Folder(BOOKS_URI)
+
+        viewModel.remove(books)
+
+        assertEquals(emptyList<WatchedFolder>(), viewModel.folders.value)
+        assertEquals(setOf(books), folderAccess.kept)
+    }
+
+    @Test
+    fun remove_whenTheDataFolderIsAnotherFolder_givesTheAccessBack() {
+        viewModel.add(BOOKS_URI)
+        dataLocation = BookDataLocation.Folder("$BOOKS_URI-other")
+
+        viewModel.remove(books)
+
+        assertEquals(emptySet<WatchedFolder>(), folderAccess.kept)
     }
 
     private class InMemoryWatchedFolderStore : WatchedFolderStore {
