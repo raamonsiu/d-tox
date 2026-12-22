@@ -19,6 +19,7 @@ private const val STAGING_PREFIX = ".importing-"
 private val extensionsByMimeType =
     mapOf(
         "application/epub+zip" to "epub",
+        "application/pdf" to "pdf",
         "text/plain" to "txt",
         "text/markdown" to "md",
         "text/x-markdown" to "md",

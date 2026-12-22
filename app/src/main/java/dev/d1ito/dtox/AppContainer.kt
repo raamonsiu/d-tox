@@ -5,6 +5,8 @@ import dev.d1ito.dtox.data.importing.BookImporter
 import dev.d1ito.dtox.data.importing.BookParser
 import dev.d1ito.dtox.data.importing.EpubBookParser
 import dev.d1ito.dtox.data.importing.LibraryBookLoader
+import dev.d1ito.dtox.data.importing.PdfBookParser
+import dev.d1ito.dtox.data.importing.PdfBoxTextExtractor
 import dev.d1ito.dtox.data.importing.Sha256BookIdentifierCalculator
 import dev.d1ito.dtox.data.importing.TextBookParser
 import dev.d1ito.dtox.data.storage.AnnotationRepository
@@ -87,12 +89,14 @@ interface AppContainer {
  *   `library-index.json` and `settings.json` (docs/03-architecture.md §Almacenamiento y permisos).
  * @param cacheDirectory private cache (`cache/`) for temporary copies and parsed books.
  * @param documentTreeOf the folder with the given SAF tree URI, for the data folder (RF-27).
+ * @param initializePdfResources loads the PDF library's bundled resources (needs a `Context`).
  * @param dispatchers dispatchers given to every dependency.
  */
 class DefaultAppContainer(
     filesDirectory: File,
     cacheDirectory: File,
     documentTreeOf: (String) -> DocumentTree,
+    private val initializePdfResources: () -> Unit = {},
     override val dispatchers: AppDispatchers = AppDispatchers.Production,
 ) : AppContainer {
     private val libraryDirectory = File(filesDirectory, "library")
@@ -101,6 +105,7 @@ class DefaultAppContainer(
     private val parsersByExtension: Map<String, BookParser> by lazy {
         mapOf(
             "epub" to EpubBookParser(dispatchers.io, cacheDirectory),
+            "pdf" to PdfBookParser(dispatchers.io, PdfBoxTextExtractor(initializePdfResources)),
             "txt" to textBookParser,
             "md" to textBookParser,
             "markdown" to textBookParser,
