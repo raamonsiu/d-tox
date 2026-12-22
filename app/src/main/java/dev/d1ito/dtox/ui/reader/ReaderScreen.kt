@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -19,8 +21,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +75,10 @@ private val readingColumnMaxWidth = 600.dp
  *   they never change the pagination.
  * @param onHighlight highlights the text selected on a page, offered as «Resaltar» while there is
  *   a selection; `null` offers nothing, e.g. while annotations cannot be stored.
+ * @param notes the book's notes: each gets a dot after its text, which opens a panel with the
+ *   full note. The dots never change the pagination.
+ * @param onAddNote stores a note written on the selected text, offered as «Nota» while there is a
+ *   selection; `null` offers nothing, as [onHighlight].
  */
 @Suppress("LongParameterList") // Seven inputs plus the conventional Compose modifier.
 @Composable
@@ -83,15 +91,49 @@ fun ReaderScreen(
     book: Book? = null,
     highlights: List<AnchorRange> = emptyList(),
     onHighlight: ((AnchorRange) -> Unit)? = null,
+    notes: List<ReaderNote> = emptyList(),
+    onAddNote: ((AnchorRange, String) -> Unit)? = null,
+) {
+    var panel by remember { mutableStateOf<NotePanelState?>(null) }
+    val pageNotes =
+        PageNotes(
+            notes,
+            onWrite =
+                onAddNote?.let {
+                    { range -> panel = NotePanelState.Writing(range, notes.textOn(range)) }
+                },
+            onOpen = { note -> panel = NotePanelState.Reading(note) },
+        )
+    Box(modifier = modifier) {
+        PagesArea(chapter, position, paginationDispatcher, settings, book) {
+            PageHighlighting(highlights, onHighlight, pageNotes)
+        }
+        NotePanelLayer(
+            state = panel,
+            onSave = { range, text -> onAddNote?.invoke(range, text) },
+            onClose = { panel = null },
+        )
+    }
+}
+
+@Suppress("LongParameterList") // The reader's inputs, forwarded.
+@Composable
+private fun PagesArea(
+    chapter: Chapter,
+    position: ReadingPosition,
+    paginationDispatcher: CoroutineDispatcher,
+    settings: ReadingSettings,
+    book: Book?,
+    highlighting: () -> PageHighlighting,
 ) {
     val styles = rememberReadingStyles(settings)
     val paginator = remember(paginationDispatcher) { CachingPaginator(paginationDispatcher) }
     BoxWithConstraints(
-        modifier = modifier.readerPageArea(horizontalMarginOf(settings.margins)),
+        modifier = Modifier.readerPageArea(horizontalMarginOf(settings.margins)),
         contentAlignment = Alignment.TopCenter,
     ) {
         val columnWidth = min(maxWidth, readingColumnMaxWidth)
-        val shading = PageHighlighting(highlights, onHighlight)
+        val shading = highlighting()
         val pages =
             viewportOf(columnWidth)?.let { size ->
                 paginator
@@ -133,17 +175,19 @@ private fun BoxWithConstraintsScope.viewportOf(columnWidth: Dp): Viewport? =
 private fun Modifier.readerPageArea(horizontalMargin: Dp): Modifier =
     fillMaxSize()
         .background(DTOXTheme.palette.background)
-        .windowInsetsPadding(WindowInsets.safeDrawing)
+        // Without the keyboard: it opens over the page for a note, and must not repaginate it.
+        .windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime))
         .padding(horizontal = horizontalMargin, vertical = pageVerticalMargin)
 
 /**
- * The book's highlights to shade on the pages, and how to highlight a selection.
+ * The book's highlights to shade on the pages, how to highlight a selection and its notes.
  *
  * @property onHighlight `null` when no highlight can be made.
  */
 private class PageHighlighting(
     val highlights: List<AnchorRange>,
     val onHighlight: ((AnchorRange) -> Unit)?,
+    val notes: PageNotes,
 )
 
 /** A chapter with its pages for one column width, and the book's highlights on them. */
@@ -271,6 +315,7 @@ private fun PageAt(
             Modifier.width(paginated.columnWidth),
             paginated.highlighting.highlights,
             onHighlight = paginated.highlighting.onHighlight,
+            pageNotes = paginated.highlighting.notes,
         )
     }
 }

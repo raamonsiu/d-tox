@@ -105,6 +105,12 @@ class ReaderAnnotations(
             .map { stored -> stored.orEmpty().highlightRanges() }
             .stateIn(scope, SharingStarted.Eagerly, initialValue = emptyList())
 
+    /** Notes of the open book in reading order; empty while [annotations] is `null`. */
+    val notes: StateFlow<List<ReaderNote>> =
+        storedAnnotations
+            .map { stored -> stored.orEmpty().readerNotes() }
+            .stateIn(scope, SharingStarted.Eagerly, initialValue = emptyList())
+
     /**
      * Starts following the annotations of [book], replacing the previous book's.
      *
@@ -188,6 +194,34 @@ class ReaderAnnotations(
     }
 
     /**
+     * Stores [note] on the text [range] selected in the open book (RF-21): on the stored
+     * highlight that already covers it, replacing its note, or else on a new highlight of [range].
+     * Ignored while [annotations] is `null`, for a blank [note] or when [range] covers no text.
+     */
+    fun addNote(
+        range: AnchorRange,
+        note: String,
+    ) {
+        val annotated = openBook
+        val stored = storedAnnotations.value
+        if (annotated == null || stored == null || note.isBlank()) return
+        val covering =
+            stored.filterIsInstance<BookAnnotation.Highlight>().firstOrNull {
+                it.range.covers(
+                    range,
+                )
+            }
+        if (covering != null) {
+            editNote(covering.metadata.identifier, note)
+            return
+        }
+        val highlight = newHighlight(annotated.book, range, note) ?: return
+        scope.launch {
+            repository.add(annotated.book.identifier, highlight, annotated.newBookDetails)
+        }
+    }
+
+    /**
      * Replaces the note of the annotation [identifier] with [note] and dates the change (RF-24).
      * Ignored when [annotations] is `null`, no stored annotation has that identifier, the text
      * is not valid for it (see [withNote]) or it equals the stored one, which keeps `updatedAt`.
@@ -214,17 +248,27 @@ class ReaderAnnotations(
     /**
      * A new highlight of [range] with its text and a start quote that lets it be relocated later.
      *
+     * @param note the note it carries, if any.
      * @return the highlight, or `null` when [range] covers no text of [book].
      */
     private fun newHighlight(
         book: Book,
         range: AnchorRange,
+        note: String? = null,
     ): BookAnnotation.Highlight? {
         val text = book.textIn(range)?.takeIf(String::isNotBlank) ?: return null
         val quotedRange = AnchorRange.create(withQuote(book, range.start), range.end).getOrNull()
         val now = clock.instant()
         val metadata = AnnotationMetadata(AnnotationIdentifier.random(), now, now)
-        return quotedRange?.let { BookAnnotation.Highlight.create(metadata, it, text).getOrNull() }
+        return quotedRange?.let {
+            BookAnnotation.Highlight
+                .create(
+                    metadata,
+                    it,
+                    text,
+                    note,
+                ).getOrNull()
+        }
     }
 
     /** Adds a bookmark at the start of [page] if [bookmarksOnPage] is empty, else removes them. */

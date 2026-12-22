@@ -108,3 +108,36 @@ private fun localOffsetOf(
     anchor: Anchor,
     fragment: PageFragment,
 ): Int = anchor.offset - fragment.startOffset
+
+/**
+ * Where [anchor] is drawn on this page of chapter [chapterIndex], the inverse of [anchorAt].
+ *
+ * @param afterText `true` for the end of annotated text: the position must follow some of the
+ *   fragment's text, so a page that starts where the text ended does not show it. `false` for a
+ *   position before a character, so the page that ends there does not show it.
+ * @return the position, or `null` when [anchor] is not drawn on this page.
+ */
+fun Page.positionOf(
+    chapterIndex: Int,
+    anchor: Anchor,
+    afterText: Boolean,
+): PagePosition? {
+    if (anchor.chapter != chapterIndex) return null
+    val index =
+        fragments.indexOfFirst { fragment ->
+            val range =
+                if (afterText) {
+                    fragment.startOffset + 1..fragment.endOffset
+                } else {
+                    fragment.startOffset until fragment.endOffset
+                }
+            fragment.blockIndex == anchor.block && anchor.offset in range
+        }
+    return if (index <
+        0
+    ) {
+        null
+    } else {
+        PagePosition(index, anchor.offset - fragments[index].startOffset)
+    }
+}

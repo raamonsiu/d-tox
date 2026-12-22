@@ -53,19 +53,21 @@ fun highlightBarPlacement(
 }
 
 /**
- * A strip of the page background with one plain text action, «Resaltar», at its end and a
- * divider line on the side of the text (RF-20). No accent color, icon, toolbar or animation: it
- * appears and disappears with the selection. Taps on its empty part do nothing, so they neither
- * clear the selection nor turn the page.
+ * A strip of the page background with plain text actions, «Resaltar» and «Nota», at its end and a
+ * divider line on the side of the text (RF-20, RF-21). No accent color, icon, toolbar or
+ * animation: it appears and disappears with the selection. Taps on its empty part do nothing, so
+ * they neither clear the selection nor turn the page.
  *
  * @param placement whether it sits at the bottom or at the top of the page area.
- * @param onHighlight highlights the selected text.
+ * @param onHighlight highlights the selected text; `null` leaves «Resaltar» out.
+ * @param onNote starts a note on the selected text; `null` leaves «Nota» out.
  */
 @Composable
 internal fun HighlightBar(
     placement: HighlightBarPlacement,
     modifier: Modifier = Modifier,
-    onHighlight: () -> Unit,
+    onHighlight: (() -> Unit)?,
+    onNote: (() -> Unit)?,
 ) {
     Column(
         modifier =
@@ -76,18 +78,23 @@ internal fun HighlightBar(
     ) {
         if (placement == HighlightBarPlacement.BOTTOM) BarDivider()
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(
-                onClick = onHighlight,
-                modifier =
-                    Modifier.sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget),
-            ) {
-                Text(
-                    text = stringResource(R.string.reader_highlight),
-                    color = DTOXTheme.palette.text,
-                )
-            }
+            onHighlight?.let { BarAction(R.string.reader_highlight, it) }
+            onNote?.let { BarAction(R.string.reader_note, it) }
         }
         if (placement == HighlightBarPlacement.TOP) BarDivider()
+    }
+}
+
+@Composable
+private fun BarAction(
+    label: Int,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget),
+    ) {
+        Text(text = stringResource(label), color = DTOXTheme.palette.text)
     }
 }
 
