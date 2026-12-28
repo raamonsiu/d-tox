@@ -12,8 +12,8 @@ import java.io.InputStream
 /**
  * Parses PDFs on a best-effort basis (RF-06): the text layer becomes paragraphs, in page order,
  * cleaned by [cleanedParagraphs] (rejoined lines and words, no running headers or footers), in one
- * untitled chapter titled by the file name. Title detection and the scan warning are out of scope
- * here.
+ * untitled chapter titled by the file name, flagged with [BookMetadata.hasLittleText] when it is
+ * probably a scan ([hasLittleText]). Title detection is out of scope here.
  *
  * @param ioDispatcher where reading and parsing run; never the main thread.
  * @param textExtractor reads the text of each page.
@@ -45,7 +45,12 @@ class PdfBookParser(
         val blocks = cleanedParagraphs(pages).map { text -> Block.Paragraph(text) }
         if (blocks.isEmpty()) return Result.failure(BookParseError.NoReadableText(fileName))
         val metadata =
-            BookMetadata(title = titleOf(blocks, fileName), author = null, language = null)
+            BookMetadata(
+                title = titleOf(blocks, fileName),
+                author = null,
+                language = null,
+                hasLittleText = hasLittleText(pages),
+            )
         return Book.create(identifier, metadata, chaptersOf(blocks))
     }
 }

@@ -113,6 +113,7 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     muestra un campo con la nota y "Guardar"; una nota no puede quedar vacía (para quitarla, se elimina) y un
     resaltado sí, lo que le quita la nota. Eliminar pide confirmación y no se puede deshacer. Atrás o
     "Cancelar" cierran el panel. TalkBack anuncia la pulsación larga como "Editar o eliminar".
+- PDF con poco texto (probable escaneo, RF-06): al abrirlo, la barra de controles se muestra una vez, y cada vez que se vuelve a mostrar, con una línea en `textMuted` bajo los botones («Este PDF tiene poco texto: puede ser un escaneo y lo que se lee, estar incompleto.»). Sin icono, color ni animación; no bloquea la lectura.
 
 ### Transición de página
 

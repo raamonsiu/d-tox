@@ -6,11 +6,14 @@ package dev.d1ito.dtox.domain
  * @property title shown in the library; parsers fall back to the file name.
  * @property author `null` when the source does not declare one.
  * @property language BCP 47 tag (e.g. `es`), `null` when unknown.
+ * @property hasLittleText the source gave little text per page, so it is probably a scan and what
+ *   was extracted is incomplete (RF-06); only a PDF parser sets it.
  */
 data class BookMetadata(
     val title: String,
     val author: String?,
     val language: String?,
+    val hasLittleText: Boolean = false,
 )
 
 /**

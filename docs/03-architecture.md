@@ -56,6 +56,7 @@ Carpetas vigiladas (v1): `ACTION_OPEN_DOCUMENT_TREE` + `takePersistableUriPermis
   - Hechas (#82), sobre el texto de cada página (`PdfTextCleaning.kt`): unir líneas y párrafos cortados a mitad de frase (también entre páginas), deshacer guiones de fin de línea y descartar la primera y la última línea de página que se repiten en muchas páginas (ignorando los dígitos, así caen también los números de página).
   - Pendiente: los títulos por tamaño de fuente. `PdfTextExtractor` solo entrega texto por página, así que hace falta ampliarlo con tamaños de fuente antes de detectarlos.
 - Si el ratio de texto extraído por página es bajo (probable escaneo) → aviso y fallback a visor `PdfRenderer`.
+  - Hecho el aviso (#83): el PDF "tiene poco texto" (`BookMetadata.hasLittleText`) si menos de la mitad de sus páginas llegan a 100 caracteres sin espacios, sin contar cabeceras ni pies repetidos (`PdfTextQuality.kt`). Se guarda en la caché de libros analizados (versión 3). El visor `PdfRenderer` queda para #84.
 - No se promete fidelidad; el PDF está marcado como "mejor esfuerzo" en la UI.
 
 ## Paginación

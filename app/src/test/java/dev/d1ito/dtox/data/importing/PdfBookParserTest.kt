@@ -5,6 +5,7 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -50,6 +51,15 @@ class PdfBookParserTest {
                 .blocks
                 .map { block -> (block as Block.Paragraph).text }
         assertEquals(listOf("Una palabra uno.", "Una palabra dos.", "Una palabra tres."), texts)
+    }
+
+    @Test
+    fun flagsABookWithLittleText_butNotOneWithPlentyOfIt() {
+        val scanned = parse(pages("Una línea suelta.", "", "", "")).getOrThrow()
+        val readable = parse(PdfTextExtractor { _ -> (0..3).map(::textPage) }).getOrThrow()
+
+        assertTrue(scanned.metadata.hasLittleText)
+        assertFalse(readable.metadata.hasLittleText)
     }
 
     @Test

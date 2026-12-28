@@ -43,6 +43,17 @@ class ParsedBookCacheTest {
     }
 
     @Test
+    fun theLittleTextFlag_roundTrips() {
+        val chapter = Chapter.create(0, null, listOf(Block.Paragraph("Poco."))).getOrThrow()
+        val metadata = BookMetadata("Escaneo", null, null, hasLittleText = true)
+        val book = Book.create(identifier(BOOK_HEX), metadata, listOf(chapter)).getOrThrow()
+
+        write(book)
+
+        assertEquals(true, read(BOOK_HEX)?.metadata?.hasLittleText)
+    }
+
+    @Test
     fun realEpub_roundTrips() {
         val source =
             checkNotNull(
