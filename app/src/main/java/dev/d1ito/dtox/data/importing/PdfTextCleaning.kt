@@ -50,7 +50,7 @@ internal fun cleanedParagraphs(pages: List<String>): List<String> =
         }
 
 /** @return [pages] without the first and last line of each when they repeat on many pages. */
-private fun withoutRepeatedEdgeLines(pages: List<String>): List<String> {
+internal fun withoutRepeatedEdgeLines(pages: List<String>): List<String> {
     val pageLines = pages.map { page -> page.lines() }
     val minimumPages = max(MIN_EDGE_REPEATS, ceil(pages.size * MIN_EDGE_PAGE_SHARE).toInt())
     val repeatedKeys =

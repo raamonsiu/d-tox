@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 val READER_CONTROLS_AUTO_HIDE: Duration = 4.seconds
 
 private val barHorizontalPadding = 8.dp
+private val noticeHorizontalPadding = 16.dp
 
 /** Minimum touch target for every control (docs/04-design.md: zonas táctiles ≥ 48 dp). */
 private val minimumTouchTarget = 48.dp
@@ -62,13 +64,17 @@ class ReaderControlActions(
  * @param visible whether the bar is shown.
  * @param actions what each button does.
  * @param onHide asks the owner to hide the bar, after the timeout or once an action runs.
+ * @param notice a muted line under the buttons, e.g. that the book's text is incomplete; `null`
+ *   for none.
  */
+@Suppress("LongParameterList") // The bar's state, its actions and callback, and the usual slots.
 @Composable
 fun ReaderControlsBar(
     visible: Boolean,
     actions: ReaderControlActions,
     onHide: () -> Unit,
     modifier: Modifier = Modifier,
+    notice: String? = null,
 ) {
     if (!visible) return
     LaunchedEffect(Unit) {
@@ -85,6 +91,14 @@ fun ReaderControlsBar(
                 .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         ControlButtons(actions, onHide)
+        notice?.let { text ->
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = DTOXTheme.palette.textMuted,
+                modifier = Modifier.padding(horizontal = noticeHorizontalPadding, vertical = 8.dp),
+            )
+        }
         HorizontalDivider(color = DTOXTheme.palette.divider)
     }
 }

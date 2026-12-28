@@ -17,8 +17,11 @@ import kotlinx.serialization.json.Json
  * different chapter splitting…), so caches written by an older app are parsed again.
  */
 object ParsedBookFormat {
-    /** 2: EPUB documents split at the elements their table of contents links (#179). */
-    const val VERSION = 2
+    /**
+     * 2: EPUB documents split at the elements their table of contents links (#179).
+     * 3: PDF text cleaned (#82) and flagged when it has little text (#83).
+     */
+    const val VERSION = 3
 
     private val json = Json { ignoreUnknownKeys = false }
 
@@ -51,13 +54,14 @@ private data class ParsedBookDocument(
     val title: String,
     val author: String?,
     val language: String?,
+    val hasLittleText: Boolean = false,
     val chapters: List<ChapterDocument>,
 ) {
     /** @throws IllegalArgumentException when a value is rejected by the document model. */
     fun toBook(): Result<Book> =
         Book.create(
             BookIdentifier.parse(bookId).getOrThrow(),
-            BookMetadata(title, author, language),
+            BookMetadata(title, author, language, hasLittleText),
             chapters.mapIndexed { index, chapter -> chapter.toChapter(index) },
         )
 
@@ -69,6 +73,7 @@ private data class ParsedBookDocument(
                 title = book.metadata.title,
                 author = book.metadata.author,
                 language = book.metadata.language,
+                hasLittleText = book.metadata.hasLittleText,
                 chapters = book.chapters.map(ChapterDocument::from),
             )
     }

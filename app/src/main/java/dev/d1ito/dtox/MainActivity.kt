@@ -47,6 +47,7 @@ import dev.d1ito.dtox.ui.reader.ReaderScreen
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingPosition
+import dev.d1ito.dtox.ui.reader.RevealBarForLittleText
 import dev.d1ito.dtox.ui.settings.AboutScreen
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
 import dev.d1ito.dtox.ui.settings.DataExportViewModel
@@ -424,6 +425,7 @@ private fun PagesWithControls(
             .collectAsState()
             .value != null
     LaunchedEffect(state.position) { controlsVisible = false }
+    RevealBarForLittleText(state.book) { controlsVisible = true }
     Box {
         ReaderScreen(
             chapter = state.chapter,
@@ -454,6 +456,9 @@ private fun PagesWithControls(
                     onAnnotations = setup.onOpenAnnotations,
                 ),
             onHide = { controlsVisible = false },
+            notice =
+                stringResource(R.string.reader_little_text_notice)
+                    .takeIf { state.book.metadata.hasLittleText },
         )
     }
 }

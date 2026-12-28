@@ -37,6 +37,27 @@ class ReaderControlsTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resource)
 
     @Test
+    fun noticeShowsUnderTheButtons_onlyWhenGiven() {
+        val notice = text(R.string.reader_little_text_notice)
+        var withNotice by mutableStateOf<String?>(null)
+        composeRule.setContent {
+            DTOXTheme {
+                ReaderControlsBar(
+                    visible = true,
+                    ReaderControlActions(onBack = {}),
+                    onHide = {},
+                    notice = withNotice,
+                )
+            }
+        }
+        composeRule.onNodeWithText(notice).assertDoesNotExist()
+
+        withNotice = notice
+
+        composeRule.onNodeWithText(notice).assertIsDisplayed()
+    }
+
+    @Test
     fun hiddenBar_showsNothing_andAVisibleOneShowsOnlyActionsItHas() {
         var visible by mutableStateOf(false)
         composeRule.setContent {
