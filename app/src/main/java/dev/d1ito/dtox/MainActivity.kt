@@ -23,16 +23,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import dev.d1ito.dtox.data.pdf.OriginalPdf
 import dev.d1ito.dtox.data.storage.PersistableFolderAccess
 import dev.d1ito.dtox.data.storage.SafWatchedFolderDocuments
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
+import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
 import dev.d1ito.dtox.ui.library.LibraryScreen
 import dev.d1ito.dtox.ui.library.LibraryViewModel
+import dev.d1ito.dtox.ui.pdf.OriginalPdfScreen
 import dev.d1ito.dtox.ui.reader.AnnotationExportAction
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reader.AnnotationListScreen
@@ -43,6 +46,7 @@ import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderControlActions
 import dev.d1ito.dtox.ui.reader.ReaderControlsBar
 import dev.d1ito.dtox.ui.reader.ReaderMessage
+import dev.d1ito.dtox.ui.reader.ReaderNotice
 import dev.d1ito.dtox.ui.reader.ReaderScreen
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
@@ -167,6 +171,7 @@ class MainActivity : ComponentActivity() {
                     container.dispatchers,
                     dataSettings = dataSettings,
                     annotationActions = annotationActions,
+                    originalPdfOf = container::originalPdfOf,
                 )
             }
         }
@@ -191,7 +196,10 @@ class MainActivity : ComponentActivity() {
  * Library while no book is open, the reader otherwise; the settings screen over either of them.
  * Back closes the settings first, then the book.
  */
-@Suppress("LongParameterList") // Screens' view models plus the settings sections they own.
+@Suppress(
+    "LongParameterList", // Screens' view models plus the settings sections they own.
+    "LongMethod", // One branch for each screen the app can show.
+)
 @Composable
 private fun App(
     libraryViewModel: LibraryViewModel,
@@ -200,6 +208,7 @@ private fun App(
     dispatchers: AppDispatchers,
     dataSettings: @Composable () -> Unit,
     annotationActions: AnnotationActions,
+    originalPdfOf: (BookIdentifier) -> OriginalPdf,
 ) {
     val readerState by readerViewModel.state.collectAsState()
     // null until read from disk: paginating with the defaults first would paginate twice.
@@ -224,6 +233,7 @@ private fun App(
                 ReadingSetup(
                     loadedSettings,
                     dispatchers.computation,
+                    originalPdfOf,
                     annotationActions = annotationActions,
                 ) { settingsVisible = true }
             Reader(readerState, readerViewModel, reading)
@@ -273,12 +283,14 @@ private fun Settings(
  *   main thread.
  * @property onOpenAnnotations opens the book's marks and notes from the controls bar; `null`
  *   hides their button.
+ * @property originalPdfOf the original file of a library PDF, for the viewer the notice opens.
  * @property annotationActions shown above the list of marks and notes.
  * @property onOpenSettings opens the settings screen from the controls bar.
  */
 private class ReadingSetup(
     val settings: ReadingSettings,
     val paginationDispatcher: CoroutineDispatcher,
+    val originalPdfOf: (BookIdentifier) -> OriginalPdf,
     val annotationActions: AnnotationActions = { _, _ -> },
     val onOpenAnnotations: (() -> Unit)? = null,
     val onOpenSettings: () -> Unit,
@@ -321,6 +333,7 @@ private fun ReadingWithAnnotations(
             ReadingSetup(
                 setup.settings,
                 setup.paginationDispatcher,
+                setup.originalPdfOf,
                 setup.annotationActions,
                 onOpenAnnotations = openAnnotations,
                 onOpenSettings = setup.onOpenSettings,
@@ -350,9 +363,10 @@ private fun AnnotationListHost(
 }
 
 /**
- * The pages with their controls bar, or the chapter list or the search the bar opens; back
- * closes the list or the search.
+ * The pages with their controls bar, or the chapter list, the search or the original PDF the bar
+ * opens; back closes them.
  */
+@Suppress("LongMethod") // One branch for each screen the controls bar can open.
 @Composable
 private fun ReadingWithControls(
     state: ReaderUiState.Reading,
@@ -361,7 +375,17 @@ private fun ReadingWithControls(
 ) {
     var chaptersVisible by rememberSaveable { mutableStateOf(false) }
     var searchVisible by rememberSaveable { mutableStateOf(false) }
-    if (searchVisible) {
+    var originalVisible by rememberSaveable { mutableStateOf(false) }
+    if (originalVisible) {
+        OriginalPdfScreen(
+            originalPdf =
+                remember(
+                    state.book.identifier,
+                ) { setup.originalPdfOf(state.book.identifier) },
+            pageAnimationSetting = setup.settings.pageAnimation,
+            onBack = { originalVisible = false },
+        )
+    } else if (searchVisible) {
         BackHandler { searchVisible = false }
         BookSearchScreen(
             book = state.book,
@@ -382,9 +406,14 @@ private fun ReadingWithControls(
             },
         )
     } else {
-        PagesWithControls(state, viewModel, setup, { searchVisible = true }) {
-            chaptersVisible = true
-        }
+        PagesWithControls(
+            state,
+            viewModel,
+            setup,
+            onOpenSearch = { searchVisible = true },
+            onOpenChapters = { chaptersVisible = true },
+            onOpenOriginal = { originalVisible = true },
+        )
     }
 }
 
@@ -417,6 +446,7 @@ private fun PagesWithControls(
     setup: ReadingSetup,
     onOpenSearch: () -> Unit,
     onOpenChapters: () -> Unit,
+    onOpenOriginal: () -> Unit,
 ) {
     var controlsVisible by remember { mutableStateOf(false) }
     val pageBookmarked by viewModel.annotations.pageBookmarked.collectAsState()
@@ -457,8 +487,11 @@ private fun PagesWithControls(
                 ),
             onHide = { controlsVisible = false },
             notice =
-                stringResource(R.string.reader_little_text_notice)
-                    .takeIf { state.book.metadata.hasLittleText },
+                ReaderNotice(
+                    stringResource(R.string.reader_little_text_notice),
+                    stringResource(R.string.reader_original_pdf_action),
+                    onOpenOriginal,
+                ).takeIf { state.book.metadata.hasLittleText },
         )
     }
 }

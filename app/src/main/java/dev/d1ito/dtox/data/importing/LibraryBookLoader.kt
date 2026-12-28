@@ -74,6 +74,10 @@ class LibraryBookLoader(
         }
     }
 
+    /** @return the library's copy of the book as it was imported, or `null` when there is none. */
+    suspend fun fileOf(bookIdentifier: BookIdentifier): File? =
+        withContext(ioDispatcher) { libraryFileOf(bookIdentifier) }
+
     private fun libraryFileOf(bookIdentifier: BookIdentifier): File? =
         libraryDirectory
             .listFiles { file -> file.isFile && file.nameWithoutExtension == bookIdentifier.hex }

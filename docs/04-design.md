@@ -114,6 +114,7 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     resaltado sí, lo que le quita la nota. Eliminar pide confirmación y no se puede deshacer. Atrás o
     "Cancelar" cierran el panel. TalkBack anuncia la pulsación larga como "Editar o eliminar".
 - PDF con poco texto (probable escaneo, RF-06): al abrirlo, la barra de controles se muestra una vez, y cada vez que se vuelve a mostrar, con una línea en `textMuted` bajo los botones («Este PDF tiene poco texto: puede ser un escaneo y lo que se lee, estar incompleto.»). Sin icono, color ni animación; no bloquea la lectura.
+  - Bajo el aviso, el botón «Ver el PDF original» abre el visor (D-40, RF-07): una pantalla aparte del lector, a la que solo se entra a mano desde el aviso. Muestra cada página del PDF tal cual, la mayor que cabe en la pantalla, sobre blanco (es el documento, no una imagen decorativa), con el indicador `3 / 20` del lector. Las páginas se pasan como en el lector: deslizar o tocar los bordes, con la misma opción de animación. Solo lectura: sin notas, selección, búsqueda ni zoom. Atrás vuelve al texto.
 
 ### Transición de página
 

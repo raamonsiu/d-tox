@@ -9,6 +9,8 @@ import dev.d1ito.dtox.data.importing.PdfBookParser
 import dev.d1ito.dtox.data.importing.PdfBoxTextExtractor
 import dev.d1ito.dtox.data.importing.Sha256BookIdentifierCalculator
 import dev.d1ito.dtox.data.importing.TextBookParser
+import dev.d1ito.dtox.data.pdf.LibraryOriginalPdf
+import dev.d1ito.dtox.data.pdf.OriginalPdf
 import dev.d1ito.dtox.data.storage.AnnotationRepository
 import dev.d1ito.dtox.data.storage.AtomicFileWriter
 import dev.d1ito.dtox.data.storage.BookDataAnnotationRepository
@@ -32,6 +34,7 @@ import dev.d1ito.dtox.data.storage.ReminderSettingsStore
 import dev.d1ito.dtox.data.storage.SettingsDocument
 import dev.d1ito.dtox.data.storage.SyncedAtomicFileWriter
 import dev.d1ito.dtox.data.storage.WatchedFolderStore
+import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -74,6 +77,10 @@ interface AppContainer {
     val bookImporter: BookImporter
     val parsedBookCache: ParsedBookCache
     val libraryBookLoader: LibraryBookLoader
+
+    /** @return the original file of the library PDF [bookIdentifier], to read in its own layout. */
+    fun originalPdfOf(bookIdentifier: BookIdentifier): OriginalPdf
+
     val readingSettingsStore: ReadingSettingsStore
     val contentPreferencesStore: ContentPreferencesStore
     val libraryBookRemover: LibraryBookRemover
@@ -162,6 +169,9 @@ class DefaultAppContainer(
     override val libraryBookLoader: LibraryBookLoader by lazy {
         LibraryBookLoader(libraryDirectory, parsersByExtension, parsedBookCache, dispatchers.io)
     }
+
+    override fun originalPdfOf(bookIdentifier: BookIdentifier): OriginalPdf =
+        LibraryOriginalPdf(libraryBookLoader, bookIdentifier, dispatchers.io)
 
     /** `settings.json`, shared by the store of each settings section. */
     private val settingsDocument by lazy {
