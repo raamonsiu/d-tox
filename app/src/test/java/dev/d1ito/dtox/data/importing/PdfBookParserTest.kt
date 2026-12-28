@@ -38,6 +38,21 @@ class PdfBookParserTest {
     }
 
     @Test
+    fun runningHeadersAndHyphenatedWordsAreCleanedUp() {
+        val pageTexts =
+            listOf("uno", "dos", "tres").mapIndexed { index, word ->
+                "Cartas\nUna pala-\nbra $word.\nPágina ${index + 1}"
+            }
+        val book = parse(PdfTextExtractor { _ -> pageTexts }).getOrThrow()
+        val texts =
+            book.chapters
+                .single()
+                .blocks
+                .map { block -> (block as Block.Paragraph).text }
+        assertEquals(listOf("Una palabra uno.", "Una palabra dos.", "Una palabra tres."), texts)
+    }
+
+    @Test
     fun titleIsTheFileNameWithoutExtension() {
         assertEquals("cartas", parse(pages("Texto.")).getOrThrow().metadata.title)
     }
