@@ -4,6 +4,7 @@ import dev.d1ito.dtox.domain.Block
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
 
 /** Active content, media and layout that never becomes reading text (RNF-13, MVP scope). */
 private const val DROPPED_ELEMENTS =
@@ -58,9 +59,10 @@ private val containerTags =
  * XML still read. Nothing is executed: scripts, styles, images, tables and forms are removed
  * before reading, as are printed page-break markers (their page numbers are not reading text),
  * and inline markup is reduced to its text. `h1`–`h6` become headings 1..3,
- * `p`/`pre` paragraphs, `blockquote` a quote, `ul`/`ol` list items with their nesting depth and
- * `hr` a separator. Loose text inside wrappers such as `div` becomes paragraphs, and inline
- * elements that end up wrapping blocks (misnested or self-closed `a`) are read as wrappers.
+ * `p`/`pre` paragraphs, `blockquote` a quote (a `br` starts a new block: one per verse line),
+ * `ul`/`ol` list items with their nesting depth and `hr` a separator. Loose text inside wrappers
+ * such as `div` becomes paragraphs, and inline elements that end up wrapping blocks (misnested or
+ * self-closed `a`) are read as wrappers.
  */
 object XhtmlBlockReader : TextBlockReader {
     override fun read(text: String): List<Block> = readDocument(text).blocks
@@ -119,9 +121,8 @@ private class BlockCollector {
         when {
             headingLevel != null -> addHeading(headingLevel, element)
             tag in textBlockFactories ->
-                readableText(element.text())?.let { text ->
-                    blocks +=
-                        textBlockFactories.getValue(tag)(text)
+                linesOf(listOf(element)).forEach { line ->
+                    blocks += textBlockFactories.getValue(tag)(line)
                 }
             tag in listTags -> addList(element, depth = 0)
             tag == "li" -> addListItem(element, ordered = false, depth = 0)
@@ -169,7 +170,7 @@ private class BlockCollector {
         recordIdentifiers(
             inlineNodes.filterIsInstance<Element>().flatMap(Element::identifiedElements),
         )
-        textOf(inlineNodes)?.let { text -> blocks += Block.Paragraph(text) }
+        linesOf(inlineNodes).forEach { line -> blocks += Block.Paragraph(line) }
     }
 
     /**
@@ -226,9 +227,27 @@ private fun Element.isBlockLevel(): Boolean {
 private fun Element.containsBlocks(): Boolean =
     children().any { child -> child.isBlockLevel() || child.containsBlocks() }
 
+/** Stands for a `br` while the text is rendered; private use, so it never occurs in books. */
+private const val LINE_BREAK_MARKER = '\uE000'
+
 /**
- * Text of sibling nodes as jsoup renders it (spaces between words kept across inline elements,
- * `br` as a space), or `null` when it is blank.
+ * Text of sibling nodes split at each `br`, one entry per non-blank line, so verse keeps its
+ * lines. Leading, trailing and repeated `br` leave no empty lines; inline markup is reduced to
+ * its text.
+ */
+private fun linesOf(nodes: List<Node>): List<String> {
+    if (nodes.isEmpty()) return emptyList()
+    val wrapper = Element("span")
+    nodes.forEach { node -> wrapper.appendChild(node.clone()) }
+    wrapper.select("br").forEach { lineBreak ->
+        lineBreak.replaceWith(TextNode(LINE_BREAK_MARKER.toString()))
+    }
+    return wrapper.text().split(LINE_BREAK_MARKER).mapNotNull(::readableText)
+}
+
+/**
+ * Text of sibling nodes as jsoup renders it (spaces between words kept across inline
+ * elements, `br` as a space, for headings and list items), or `null` when it is blank.
  */
 private fun textOf(nodes: List<Node>): String? {
     if (nodes.isEmpty()) return null

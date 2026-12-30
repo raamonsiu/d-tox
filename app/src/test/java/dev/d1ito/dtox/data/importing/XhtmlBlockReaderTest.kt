@@ -143,9 +143,12 @@ class XhtmlBlockReaderTest {
     }
 
     @Test
-    fun inlineMarkup_keepsWordSpacing_andLineBreaksBecomeSpaces() {
+    fun inlineMarkup_keepsWordSpacing_andLineBreaksSplitLines() {
         val xhtml = "<p><em>Hola </em>mundo<br/>segunda<span>línea</span> <b>fin</b></p>"
-        assertEquals(listOf(paragraph("Hola mundo segundalínea fin")), XhtmlBlockReader.read(xhtml))
+        assertEquals(
+            listOf(paragraph("Hola mundo"), paragraph("segundalínea fin")),
+            XhtmlBlockReader.read(xhtml),
+        )
     }
 
     @Test
