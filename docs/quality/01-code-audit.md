@@ -26,6 +26,7 @@ Todo se midió sobre `main` limpio. Herramientas fuera del repositorio, sin aña
 | detekt                    | `./gradlew detekt` con `config/detekt/detekt.yml`                                          | 0 incidencias                                                                                                                         |
 | detekt sin supresiones    | Copia temporal en `/tmp` con los `@Suppress` borrados                                      | 17 incidencias: 13 `LongParameterList`, 3 `LongMethod`, 1 `TooGenericExceptionCaught`                                                 |
 | detekt con umbrales duros | Misma copia con `LongMethod` 20, complejidad 8, `TooManyFunctions` 8 y parámetros 4/5      | En `main`: 64 funciones ≥ 20 líneas, 9 con complejidad ≥ 8, 20 archivos o clases con ≥ 8 funciones (casi todo Compose)                |
+| Android lint              | `./gradlew lintDebug`                                                                      | `BUILD SUCCESSFUL` (sin errores que rompan el build; no se revisaron los avisos del informe HTML)                                     |
 | ktlint                    | `./gradlew ktlintCheck`                                                                    | Sin incidencias                                                                                                                       |
 | Tests unitarios           | `./gradlew testDebugUnitTest`                                                              | 640 ejecutados, 3 fallos (los 3 esperados como root: `LibraryBookRemoverTest` ×2, `ParsedBookCacheTest`), 9 omitidos                  |
 | Duplicación               | `jscpd` 4 (`--min-lines 6 --min-tokens 60`), solo `main`                                   | 14 clones, 137 líneas (0,82 %). De los 14, 10 empiezan en las líneas 1-28 (bloques de `import`); los reales están en §3.1             |
@@ -36,7 +37,6 @@ Todo se midió sobre `main` limpio. Herramientas fuera del repositorio, sin aña
 **Lo que no se pudo medir:**
 
 - La longitud de funciones es la de detekt; un script propio para ranking dio resultados imprecisos y no se usa.
-- Android lint (`lintDebug`) se lanzó pero no se incluye su resultado: no terminó a tiempo para este análisis.
 - No hay emulador: no se ejecutaron los 25 archivos instrumentados (96 `@Test`) ni se comprobó el comportamiento en pantalla.
 - Cobertura de tests: no hay herramienta de cobertura configurada. El cruce "archivo de `main` cuyo nombre no aparece en ningún test" (29 archivos; casi todos Compose, más `MainActivity`, `DtoxApplication` y `AnnotationRepository`) es una **heurística gruesa**: varios están cubiertos de forma indirecta.
 - Rendimiento, tamaño del APK y memoria: fuera de alcance.
