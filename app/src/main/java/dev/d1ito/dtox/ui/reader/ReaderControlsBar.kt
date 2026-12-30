@@ -64,8 +64,8 @@ class ReaderControlActions(
  * @param visible whether the bar is shown.
  * @param actions what each button does.
  * @param onHide asks the owner to hide the bar, after the timeout or once an action runs.
- * @param notice a muted line under the buttons, e.g. that the book's text is incomplete; `null`
- *   for none.
+ * @param notice a muted line under the buttons with the action it offers, e.g. that the book's
+ *   text is incomplete; `null` for none.
  */
 @Suppress("LongParameterList") // The bar's state, its actions and callback, and the usual slots.
 @Composable
@@ -74,7 +74,7 @@ fun ReaderControlsBar(
     actions: ReaderControlActions,
     onHide: () -> Unit,
     modifier: Modifier = Modifier,
-    notice: String? = null,
+    notice: ReaderNotice? = null,
 ) {
     if (!visible) return
     LaunchedEffect(Unit) {
@@ -91,15 +91,46 @@ fun ReaderControlsBar(
                 .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         ControlButtons(actions, onHide)
-        notice?.let { text ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = DTOXTheme.palette.textMuted,
-                modifier = Modifier.padding(horizontal = noticeHorizontalPadding, vertical = 8.dp),
-            )
-        }
+        notice?.let { shown -> NoticeLine(shown, onHide) }
         HorizontalDivider(color = DTOXTheme.palette.divider)
+    }
+}
+
+/**
+ * A line about the book under the bar's buttons.
+ *
+ * @property text what is wrong or limited, e.g. that a PDF has little text.
+ * @property actionLabel the button that does something about it.
+ * @property onAction called by the button.
+ */
+class ReaderNotice(
+    val text: String,
+    val actionLabel: String,
+    val onAction: () -> Unit,
+)
+
+@Composable
+private fun NoticeLine(
+    notice: ReaderNotice,
+    onHide: () -> Unit,
+) {
+    Text(
+        text = notice.text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = DTOXTheme.palette.textMuted,
+        modifier = Modifier.padding(horizontal = noticeHorizontalPadding, vertical = 8.dp),
+    )
+    TextButton(
+        onClick = {
+            onHide()
+            notice.onAction()
+        },
+        modifier =
+            Modifier
+                .padding(horizontal = barHorizontalPadding)
+                .sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget),
+    ) {
+        Text(text = notice.actionLabel, color = DTOXTheme.palette.text)
     }
 }
 

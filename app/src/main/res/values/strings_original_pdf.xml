@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_original_pdf_action">Ver el PDF original</string>
+    <string name="original_pdf_page_description">Página %1$d del PDF original</string>
+    <string name="original_pdf_unavailable">No se pudo abrir el PDF original.</string>
+    <string name="original_pdf_page_unavailable">No se pudo dibujar esta página.</string>
+</resources>
