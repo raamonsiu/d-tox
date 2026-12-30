@@ -18,4 +18,17 @@ fun interface PdfTextExtractor {
      */
     @Throws(IOException::class)
     fun extractPages(source: InputStream): List<String>
+
+    /**
+     * Like [extractPages], but line by line with font sizes, which title detection needs. Blank
+     * lines are paragraph breaks.
+     *
+     * The default has no font sizes: it splits the text of [extractPages] into lines.
+     *
+     * @return the lines of each page in reading order, one entry per page.
+     * @throws IOException as [extractPages].
+     */
+    @Throws(IOException::class)
+    fun extractTextLines(source: InputStream): List<List<PdfTextLine>> =
+        extractPages(source).map { page -> page.lines().map { line -> PdfTextLine(line) } }
 }

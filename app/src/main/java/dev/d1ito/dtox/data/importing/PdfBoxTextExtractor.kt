@@ -1,11 +1,8 @@
 package dev.d1ito.dtox.data.importing
 
 import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.IOException
 import java.io.InputStream
-
-private const val PARAGRAPH_BREAK = "\n\n"
 
 /**
  * [PdfTextExtractor] backed by PdfBox-Android (Apache 2.0).
@@ -18,16 +15,19 @@ class PdfBoxTextExtractor(
 ) : PdfTextExtractor {
     private val resourcesReady: Unit by lazy { initializeResources() }
 
-    override fun extractPages(source: InputStream): List<String> {
+    override fun extractPages(source: InputStream): List<String> =
+        extractTextLines(source).map { page -> page.joinToString("\n") { line -> line.text } }
+
+    override fun extractTextLines(source: InputStream): List<List<PdfTextLine>> {
         resourcesReady
         // Closing the document closes [source], so it is not closed here: the caller owns it.
         val document = PDDocument.load(source)
         return document.use { loaded ->
-            val stripper = PDFTextStripper().apply { paragraphEnd = PARAGRAPH_BREAK }
+            val stripper = LineCollectingStripper()
             (1..loaded.numberOfPages).map { pageNumber ->
                 stripper.startPage = pageNumber
                 stripper.endPage = pageNumber
-                stripper.getText(loaded)
+                stripper.collectLines(loaded)
             }
         }
     }
