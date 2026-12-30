@@ -20,8 +20,9 @@ object ParsedBookFormat {
     /**
      * 2: EPUB documents split at the elements their table of contents links (#179).
      * 3: PDF text cleaned (#82) and flagged when it has little text (#83).
+     * 4: PDF headings detected by font size (#82).
      */
-    const val VERSION = 3
+    const val VERSION = 4
 
     private val json = Json { ignoreUnknownKeys = false }
 

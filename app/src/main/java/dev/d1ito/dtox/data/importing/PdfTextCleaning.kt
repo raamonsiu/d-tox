@@ -1,23 +1,14 @@
 package dev.d1ito.dtox.data.importing
 
-import kotlin.math.ceil
-import kotlin.math.max
+import dev.d1ito.dtox.domain.Block
 
 private val blankLineSeparator = Regex("""\n\s*\n""")
 private val whitespaceRun = Regex("""\s+""")
-private val digitRun = Regex("""\d+""")
-private const val PAGE_NUMBER_PLACEHOLDER = "#"
 private const val HYPHEN = '-'
 private const val SOFT_HYPHEN = '\u00AD'
 
 /** Characters that end a sentence, closing quotes and brackets included. */
 private const val SENTENCE_ENDINGS = ".!?…:;»”\"')]"
-
-/** A header or footer line must be on at least this many pages to be dropped. */
-private const val MIN_EDGE_REPEATS = 3
-
-/** ...and on at least this share of the pages, so a line that repeats by chance is kept. */
-private const val MIN_EDGE_PAGE_SHARE = 0.3
 
 /**
  * Cleans the text a PDF gives page by page (RF-06) and splits it into paragraphs, with these
@@ -30,52 +21,84 @@ private const val MIN_EDGE_PAGE_SHARE = 0.3
  * - The lines of a paragraph are joined with single spaces.
  * - A paragraph that stops without a sentence ending and is followed by one starting in lowercase
  *   (a page break or a spurious blank line in the middle of a sentence) is joined to it.
+ * - Lines set in a larger font than the body become headings ([headingLevelsBySize]).
  *
- * Titles are not detected: that needs font sizes, which [PdfTextExtractor] does not give.
- *
- * @param pages the text of each page in reading order; paragraphs are separated by blank lines.
- * @return the paragraphs in reading order, none empty.
+ * @param pages the lines of each page in reading order; blank lines separate paragraphs.
+ * @return the headings and paragraphs in reading order, none empty.
  */
-internal fun cleanedParagraphs(pages: List<String>): List<String> =
-    withoutRepeatedEdgeLines(pages)
-        .flatMap(::paragraphsOf)
-        .fold(mutableListOf<String>()) { merged, paragraph ->
+internal fun cleanedBlocks(pages: List<List<PdfTextLine>>): List<Block> {
+    val bodyPages = withoutRepeatedEdgeTextLines(pages)
+    val levelsBySize = headingLevelsBySize(bodyPages.flatten())
+    return bodyPages
+        .flatMap { page -> pieceRuns(page, levelsBySize) }
+        .fold(mutableListOf<Block>()) { merged, block ->
             val previous = merged.lastOrNull()
-            if (previous != null && continuesSentence(previous, paragraph)) {
-                merged[merged.lastIndex] = joined(previous, paragraph)
+            if (previous is Block.Paragraph &&
+                block is Block.Paragraph &&
+                continuesSentence(previous.text, block.text)
+            ) {
+                merged[merged.lastIndex] = Block.Paragraph(joined(previous.text, block.text))
             } else {
-                merged += paragraph
+                merged += block
             }
             merged
         }
-
-/** @return [pages] without the first and last line of each when they repeat on many pages. */
-internal fun withoutRepeatedEdgeLines(pages: List<String>): List<String> {
-    val pageLines = pages.map { page -> page.lines() }
-    val minimumPages = max(MIN_EDGE_REPEATS, ceil(pages.size * MIN_EDGE_PAGE_SHARE).toInt())
-    val repeatedKeys =
-        pageLines
-            .flatMap { lines -> edgeIndexes(lines).map { index -> edgeKey(lines[index]) }.toSet() }
-            .groupingBy { key -> key }
-            .eachCount()
-            .filterValues { count -> count >= minimumPages }
-            .keys
-    return pageLines.map { lines ->
-        val dropped = edgeIndexes(lines).filter { index -> edgeKey(lines[index]) in repeatedKeys }
-        lines.filterIndexed { index, _ -> index !in dropped }.joinToString("\n")
-    }
 }
 
-/** @return the index of the first and of the last non-blank line; none for a blank page. */
-private fun edgeIndexes(lines: List<String>): Set<Int> =
-    setOfNotNull(
-        lines.indexOfFirst(String::isNotBlank).takeIf { index -> index >= 0 },
-        lines.indexOfLast(String::isNotBlank).takeIf { index -> index >= 0 },
-    )
+/** [cleanedBlocks] for text without font sizes: only paragraphs come out. */
+internal fun cleanedParagraphs(pages: List<String>): List<String> =
+    cleanedBlocks(pages.map { page -> page.lines().map { line -> PdfTextLine(line) } })
+        .map { block -> (block as Block.Paragraph).text }
 
-/** The line as compared across pages: page numbers and spacing do not matter. */
-private fun edgeKey(line: String): String =
-    line.replace(digitRun, PAGE_NUMBER_PLACEHOLDER).replace(whitespaceRun, " ").trim()
+/** A line with the heading size it is set in, or `null` when it is body text. */
+private data class TaggedLine(
+    val text: String,
+    val headingSize: Float?,
+)
+
+/**
+ * Splits one page into headings and paragraphs: consecutive lines of the same heading size become
+ * one heading, the rest is cut into paragraphs at blank lines.
+ */
+private fun pieceRuns(
+    page: List<PdfTextLine>,
+    levelsBySize: Map<Float, Int>,
+): List<Block> =
+    page
+        .map { line -> TaggedLine(line.text, headingSizeOf(line, levelsBySize)) }
+        .fold(mutableListOf<MutableList<TaggedLine>>()) { runs, line ->
+            val lastRun = runs.lastOrNull()
+            if (lastRun != null && lastRun.first().headingSize == line.headingSize) {
+                lastRun += line
+            } else {
+                runs += mutableListOf(line)
+            }
+            runs
+        }.flatMap { run -> blocksOfRun(run, levelsBySize) }
+
+private fun headingSizeOf(
+    line: PdfTextLine,
+    levelsBySize: Map<Float, Int>,
+): Float? =
+    line.fontSize
+        ?.let(::sizeBucket)
+        ?.takeIf { size -> size in levelsBySize && isTitleShaped(line.text) }
+
+private fun blocksOfRun(
+    run: List<TaggedLine>,
+    levelsBySize: Map<Float, Int>,
+): List<Block> {
+    val headingSize = run.first().headingSize
+    return if (headingSize == null) {
+        paragraphsOf(run.joinToString("\n") { line -> line.text }).map { text ->
+            Block.Paragraph(text)
+        }
+    } else {
+        val text = run.map { line -> line.text.trim() }.reduce(::joined)
+        // The level comes from [levelsBySize], which only holds 1..LOWEST_LEVEL.
+        listOf(Block.Heading.create(levelsBySize.getValue(headingSize), text).getOrThrow())
+    }
+}
 
 /** Splits a page at blank lines and joins the lines of each paragraph. */
 private fun paragraphsOf(pageText: String): List<String> =
