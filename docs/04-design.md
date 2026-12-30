@@ -90,6 +90,7 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 
 - Pantalla completa: solo texto.
 - Toque en el centro → barra mínima (volver, capítulos, ajustes de texto) que se oculta sola.
+  - Los botones van en una sola línea y sus etiquetas nunca se parten; con 360 dp caben todos. Si el ancho o la fuente del sistema no alcanzan, la fila se desplaza en horizontal (sin menús ni color).
 - Toque en bordes izquierdo/derecho o deslizamiento → cambia de página.
 - Indicador de progreso: línea de 1 px o texto `12 / 148` muy tenue; desactivable.
 - Pulsación larga → selección → acciones "Resaltar" / "Nota" (v1).

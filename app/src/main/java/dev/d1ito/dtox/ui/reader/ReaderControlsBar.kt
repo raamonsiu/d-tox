@@ -2,15 +2,20 @@ package dev.d1ito.dtox.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +25,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.theme.DTOXTheme
@@ -32,6 +39,14 @@ val READER_CONTROLS_AUTO_HIDE: Duration = 4.seconds
 
 private val barHorizontalPadding = 8.dp
 private val noticeHorizontalPadding = 16.dp
+
+/**
+ * Horizontal padding inside each button. The Material default (12 dp) makes the six buttons
+ * wider than a 360 dp screen; 4 dp keeps them on one line there and the 48 dp minimum width
+ * still gives the touch target.
+ */
+private val buttonHorizontalPadding = 4.dp
+private val buttonContentPadding = PaddingValues(horizontal = buttonHorizontalPadding)
 
 /** Minimum touch target for every control (docs/04-design.md: zonas táctiles ≥ 48 dp). */
 private val minimumTouchTarget = 48.dp
@@ -134,29 +149,43 @@ private fun NoticeLine(
     }
 }
 
-/** The bar's buttons in one row: back, then only the actions there are. */
+/**
+ * The bar's buttons in one row: back, then only the actions there are.
+ *
+ * Labels never wrap (see [ControlTextButton]), so when the buttons do not fit the width, because
+ * the screen is very narrow or the system font is large, the row scrolls horizontally instead of
+ * breaking words or growing taller. Scrolling is the simplest option that keeps every button, its
+ * label and its 48 dp target intact, and unlike grouping them it adds no menu to the bar. When
+ * there is room, the row is as wide as the bar and spreads the buttons out.
+ */
 @Composable
 private fun ControlButtons(
     actions: ReaderControlActions,
     onHide: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = barHorizontalPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        ControlButton(R.string.reader_controls_back, actions.onBack, onHide)
-        actions.onChapters?.let { open ->
-            ControlButton(R.string.reader_controls_chapters, open, onHide)
-        }
-        actions.onTextSettings?.let { open ->
-            ControlButton(R.string.reader_controls_text, open, onHide)
-        }
-        actions.onSearch?.let { open ->
-            ControlButton(R.string.reader_controls_search, open, onHide)
-        }
-        actions.bookmark?.let { toggle -> BookmarkButton(toggle) }
-        actions.onAnnotations?.let { open ->
-            ControlButton(R.string.reader_controls_annotations, open, onHide)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier =
+                Modifier
+                    .widthIn(min = maxWidth)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = barHorizontalPadding),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            ControlButton(R.string.reader_controls_back, actions.onBack, onHide)
+            actions.onChapters?.let { open ->
+                ControlButton(R.string.reader_controls_chapters, open, onHide)
+            }
+            actions.onTextSettings?.let { open ->
+                ControlButton(R.string.reader_controls_text, open, onHide)
+            }
+            actions.onSearch?.let { open ->
+                ControlButton(R.string.reader_controls_search, open, onHide)
+            }
+            actions.bookmark?.let { toggle -> BookmarkButton(toggle) }
+            actions.onAnnotations?.let { open ->
+                ControlButton(R.string.reader_controls_annotations, open, onHide)
+            }
         }
     }
 }
@@ -167,13 +196,41 @@ private fun ControlButton(
     action: () -> Unit,
     onHide: () -> Unit,
 ) {
-    TextButton(
+    ControlTextButton(
+        label = stringResource(label),
         onClick = {
             onHide()
             action()
         },
+    )
+}
+
+/**
+ * A text button of the bar: one line, never cut mid-word, in the text color, with a touch target
+ * of at least 48 dp.
+ *
+ * @param label the button's text.
+ * @param onClick called when the button is pressed.
+ * @param fontWeight weight of the label, e.g. bold for a marked page.
+ */
+@Composable
+internal fun ControlTextButton(
+    label: String,
+    onClick: () -> Unit,
+    fontWeight: FontWeight = FontWeight.Normal,
+) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = buttonContentPadding,
         modifier = Modifier.sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget),
     ) {
-        Text(text = stringResource(label), color = DTOXTheme.palette.text)
+        Text(
+            text = label,
+            color = DTOXTheme.palette.text,
+            fontWeight = fontWeight,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+        )
     }
 }

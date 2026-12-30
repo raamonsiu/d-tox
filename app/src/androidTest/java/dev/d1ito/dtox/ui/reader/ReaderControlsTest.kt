@@ -1,12 +1,15 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
@@ -22,6 +26,7 @@ import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -161,4 +166,67 @@ class ReaderControlsTest {
 
         assertEquals(1, centerTaps)
     }
+
+    @Test
+    fun allButtons_fitOneLineWithoutBreakingWords_at360dp() {
+        val labels = allLabels()
+        composeRule.setContent {
+            DTOXTheme {
+                ReaderControlsBar(
+                    true,
+                    allActions(),
+                    onHide = {},
+                    modifier = Modifier.requiredWidth(360.dp),
+                )
+            }
+        }
+
+        labels.forEach { label ->
+            val bounds = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+            assertTrue("«$label» starts inside the bar", bounds.left >= 0.dp)
+            assertTrue("«$label» ends inside the bar", bounds.right <= 360.dp)
+            assertTrue("«$label» is on one line", bounds.height <= 48.dp)
+            composeRule.onNodeWithText(label).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun buttons_stayReachableByScrolling_at274dp() {
+        val labels = allLabels()
+        composeRule.setContent {
+            DTOXTheme {
+                ReaderControlsBar(
+                    true,
+                    allActions(),
+                    onHide = {},
+                    modifier = Modifier.requiredWidth(274.dp),
+                )
+            }
+        }
+
+        labels.forEach { label ->
+            val bounds = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+            assertTrue("«$label» is on one line", bounds.height <= 48.dp)
+        }
+    }
+
+    private fun allLabels(): List<String> =
+        listOf(
+            R.string.reader_controls_back,
+            R.string.reader_controls_chapters,
+            R.string.reader_controls_text,
+            R.string.reader_controls_search,
+            R.string.reader_controls_bookmarked,
+            R.string.reader_controls_annotations,
+        ).map(::text)
+
+    private fun allActions() =
+        ReaderControlActions(
+            onBack = {},
+            onChapters = {},
+            onTextSettings = {},
+            onSearch = {},
+            bookmark = BookmarkToggle(bookmarked = true, onToggle = {}),
+            onAnnotations = {},
+        )
 }
