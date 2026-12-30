@@ -2,27 +2,36 @@
 
 Objetivo: **mínimo estímulo visual**. Si un elemento no ayuda a leer, no está.
 
+Dirección visual **«Tonal»**, aprobada por el dev (D-44 a D-46). Se implementa por partes en los issues
+#227 a #253; hasta que se cierre el de una pantalla, el código conserva el diseño anterior. Láminas:
+[leer](design/reading.png), [biblioteca y ajustes](design/library-and-settings.png) y
+[temas](design/themes.png).
+
 ## Principios visuales
 
-1. Sin color de acento. La jerarquía se logra con **tamaño, peso y espacio**, no con color.
-2. Sin iconos decorativos; iconos solo funcionales y de trazo fino, o texto.
-3. Sin imágenes ni portadas en el lector (en la biblioteca, solo texto).
+1. Sin color de acento. La jerarquía se logra con **tamaño, peso, espacio y tono**, no con color.
+2. Sin iconos decorativos; iconos solo funcionales y de trazo fino, siempre con etiqueta o descripción.
+3. Sin imágenes ni portadas: un libro es un lomo de texto.
 4. Espacio en blanco generoso; márgenes amplios; columna de lectura estrecha (≈ 55–70 caracteres).
-5. Sin sombras, degradados, ni elevaciones. Divisores como líneas finas.
-6. Una única animación: el cambio de página.
+5. Sin sombras, degradados, ni elevaciones. Un bloque se distingue por su tono; dentro de él, divisores finos.
+6. Una única animación: el cambio de página. Todo lo demás cambia al instante, también al pulsar.
+7. Cada pantalla dice dónde estás, qué puedes hacer y cómo vuelves.
 
 ## Temas
 
-Valores **validados** (contraste WCAG 2, #118); son los de `ui/theme/Color.kt`.
+Valores **validados** (contraste WCAG 2, #118 y #227); son los de `ui/theme/Color.kt`.
 
-| Token        | Papel                 | Sepia     | Noche     |
-| ------------ | --------------------- | --------- | --------- |
-| `background` | `#F7F5EF`             | `#F1E9D2` | `#0F0F0E` |
-| `text`       | `#1C1C1A`             | `#2B261B` | `#D9D6CC` |
-| `textMuted`  | `#676661`             | `#635B48` | `#96948A` |
-| `divider`    | `#DEDBD2`             | `#D6CCB0` | `#2A2926` |
-| `highlight`  | `#E9E4D2` (sombreado) | `#E0D4AE` | `#2E2D27` |
+| Token           | Uso                                          | Papel     | Sepia     | Noche     |
+| --------------- | -------------------------------------------- | --------- | --------- | --------- |
+| `background`    | La página y el fondo de la app               | `#F7F5EF` | `#F1E9D2` | `#0F0F0E` |
+| `surface`       | Bloques, lomos y mandos del lector           | `#ECE8DA` | `#E5DABA` | `#1D1D1A` |
+| `surfaceStrong` | Lo leído, lo elegido, el fragmento resaltado | `#D9D2BC` | `#D2C397` | `#38372F` |
+| `text`          | Texto y botón principal                      | `#1C1C1A` | `#2B261B` | `#D9D6CC` |
+| `textMuted`     | Texto de apoyo                               | `#5C5A53` | `#564E3B` | `#A5A296` |
+| `divider`       | Líneas finas                                 | `#DEDBD2` | `#D6CCB0` | `#2A2926` |
 
+- El resaltado del lector (`highlight`) vale lo mismo que `surfaceStrong`.
+- El botón principal invierte los tonos: fondo `text` y etiqueta `background`.
 - "Blanco" puro y "negro" puro se evitan para reducir el deslumbramiento; el tema noche permite probar `#000000` como opción OLED.
 - Todos los temas usan la misma estructura; solo cambian los valores.
 - Por defecto: seguir el modo claro/oscuro del sistema (papel/noche), con elección manual.
@@ -31,22 +40,26 @@ Valores **validados** (contraste WCAG 2, #118); son los de `ui/theme/Color.kt`.
 
 Ratio WCAG 2 (luminancia relativa sRGB). AA ≥ 4.5:1 y AAA ≥ 7:1 para texto normal.
 
-| Par (primer plano / fondo) | Papel | Sepia | Noche | Estado                       |
-| -------------------------- | ----- | ----- | ----- | ---------------------------- |
-| `text` / `background`      | 15.66 | 12.41 | 13.19 | AAA                          |
-| `text` / `highlight`       | 13.40 | 10.17 | 9.50  | AAA                          |
-| `textMuted` / `background` | 5.28  | 5.55  | 6.30  | AA                           |
-| `textMuted` / `highlight`  | 4.52  | 4.55  | 4.54  | AA                           |
-| `divider` / `background`   | 1.27  | 1.32  | 1.32  | Decorativo (sin texto)       |
-| `highlight` / `background` | 1.17  | 1.22  | 1.39  | Decorativo (sombreado sutil) |
+| Par (primer plano / fondo)     | Papel | Sepia | Noche | Estado                        |
+| ------------------------------ | ----- | ----- | ----- | ----------------------------- |
+| `text` / `background`          | 15.66 | 12.41 | 13.19 | AAA                           |
+| `text` / `surface`             | 13.92 | 10.80 | 11.62 | AAA                           |
+| `text` / `surfaceStrong`       | 11.29 | 8.59  | 8.23  | AAA                           |
+| `textMuted` / `background`     | 6.33  | 6.80  | 7.50  | AA                            |
+| `textMuted` / `surface`        | 5.63  | 5.91  | 6.60  | AA                            |
+| `textMuted` / `surfaceStrong`  | 4.57  | 4.71  | 4.68  | AA                            |
+| `surface` / `background`       | 1.13  | 1.15  | 1.14  | Decorativo (sin texto propio) |
+| `surfaceStrong` / `background` | 1.39  | 1.44  | 1.60  | Decorativo                    |
+| `surfaceStrong` / `surface`    | 1.23  | 1.26  | 1.41  | Decorativo                    |
+| `divider` / `background`       | 1.27  | 1.32  | 1.32  | Decorativo                    |
 
-- `textMuted` se oscureció (claros) o aclaró (noche) lo mínimo para llegar a 4.5:1 también sobre
-  `highlight` (antes: `#6B6A64` 4.26, `#6E6550` 3.90, `#8E8B81` 4.05).
-- `divider` y `highlight` no llevan texto propio: quedan por debajo de 3:1 a propósito, para no
-  añadir estímulo; el texto sobre `highlight` sí cumple.
+- `textMuted` es algo más intenso que antes (`#676661`, `#635B48`, `#96948A`) para llegar a 4.5:1 también
+  sobre `surfaceStrong`.
+- Los tonos no llevan información por sí solos: lo elegido va además en negrita y lo leído, con su
+  porcentaje escrito. Por eso pueden quedar por debajo de 3:1 entre sí.
 - `ReadingPaletteContrastTest` exige estos mínimos en todos los temas: `text` AAA y `textMuted` AA,
-  sobre `background` y sobre `highlight`.
-- Con fondo OLED `#000000` en noche, los ratios sobre el fondo suben (`text` 14.44, `textMuted` 6.90).
+  sobre `background`, `surface` y `surfaceStrong`.
+- Con fondo OLED `#000000` en noche, los ratios sobre el fondo suben (`text` 14.44, `textMuted` 8.21).
 
 ## Tipografía
 
@@ -60,6 +73,20 @@ Ratio WCAG 2 (luminancia relativa sRGB). AA ≥ 4.5:1 y AAA ≥ 7:1 para texto n
 - Tamaño de texto: 14–28 sp, por defecto 18 sp; interlineado 1.5–1.7; alineación a la izquierda (sin justificar, para evitar "ríos" y espacios irregulares).
 - El interlineado nunca baja de la altura propia de la fuente: OpenDyslexic pide 1,82, así que con ella se lee siempre a 1,82 (si no, sus trazos altos se solaparían y la página medida no coincidiría con la dibujada).
 - Se empaquetan los archivos de fuente y se incluye un aviso de licencias dentro de la app.
+
+### Roles de la interfaz
+
+En `sp`, solo Regular y Bold. No afectan al texto del libro, que tiene sus propios estilos (D-31).
+
+| Rol        | Tamaño     | Uso                                            |
+| ---------- | ---------- | ---------------------------------------------- |
+| Cita       | 33         | La frase donde se dejó el libro                |
+| Título     | 36 negrita | Nombre de una sección                          |
+| Subtítulo  | 32 negrita | Páginas interiores de Ajustes                  |
+| Cuerpo     | 18         | Filas y texto corriente                        |
+| Fuerte     | 18 negrita | Título de un libro, botón, fila elegida        |
+| Apoyo      | 15         | Autor, estado, explicación                     |
+| Navegación | 14         | Etiquetas de la barra inferior y de los mandos |
 
 ### Jerarquía tipo Markdown
 
@@ -77,20 +104,56 @@ Libron solo tiene Regular y Bold (más cursivas): los títulos usan Bold en vez 
 
 El texto corriente **no destaca**: color `text` sobre `background`, sin negritas arbitrarias.
 
+## Forma y espacio
+
+- Espacios: 4, 8, 12, 16, 24 y 32 dp. Margen lateral de las secciones: 24 dp.
+- Radios: 12 dp en los lomos, 32 dp en bloques y paneles, píldora en botones y elección activa.
+- Botones de 56 dp de alto como mínimo; cualquier zona táctil, 48 dp. El alto crece con la letra: nunca se
+  corta un texto.
+
+## Navegación
+
+- Barra inferior fija con las secciones **Leyendo**, **Biblioteca** y **Ajustes**; en la v2 se suma
+  **Lecturas** antes de Ajustes. Icono y etiqueta siempre visibles; la activa, en negrita y con el icono
+  sobre una píldora `surfaceStrong`. Fondo `background` y línea `divider` arriba.
+- Se ve en las secciones y en las páginas interiores de Ajustes, salvo «Texto y tema», que necesita el alto
+  para la muestra. En el lector no hay barra: solo la página.
+- Atrás sube un nivel: de una página a su sección, de una sección a Leyendo y de Leyendo sale de la app.
+- Las páginas interiores tienen siempre un botón de volver visible.
+
 ## Pantallas
+
+### Leyendo
+
+- Es lo primero que se ve al abrir la app. Un bloque `surface` con la frase donde se dejó el último libro,
+  su título, autor y capítulo, y el botón principal «Seguir leyendo».
+- Debajo, «También a medias»: dos libros como mucho.
+- Sin libros: «Aún no hay libros.», «Añadir un libro» y «Vigilar una carpeta».
+- Sin rachas, metas, tiempos ni estadísticas.
 
 ### Biblioteca
 
-- Lista de texto: título, autor, y progreso muy tenue (p. ej. `31 %`).
-- Orden: último leído primero. Acción "Añadir libro" como texto, no FAB colorido.
-- Estado vacío: una frase y la acción de importar.
+- Los libros son lomos apilados: el alto indica la extensión (62–116 dp) y la parte en `surfaceStrong`, lo
+  leído. Cada lomo lleva título, autor y estado escrito: `31 %`, «Leído» o nada si no se ha empezado.
+- Orden: último leído primero. Filtros: Todos, A medias, Por leer y Leídos.
+- Añadir es un botón redondo junto al título, con descripción «Añadir un libro».
+- Estado vacío: el mismo de Leyendo.
 - Pulsación larga en un libro → confirmación de texto bajo él, sin ventana ni animación, para quitarlo de la biblioteca (el archivo original no se toca y el progreso se conserva); "Cancelar" o atrás la cierran. TalkBack la anuncia como acción "Quitar de la biblioteca".
 
 ### Lector
 
 - Pantalla completa: solo texto.
-- Toque en el centro → barra mínima (volver, capítulos, ajustes de texto) que se oculta sola.
-  - Los botones van en una sola línea y sus etiquetas nunca se parten; con 360 dp caben todos. Si el ancho o la fuente del sistema no alcanzan, la fila se desplaza en horizontal (sin menús ni color).
+- Toque en el centro → la página **da un paso atrás**: se reduce entera sobre `surface`, con las páginas
+  vecinas asomando a los lados, y aparecen los mandos. Nada tapa el texto y la paginación no cambia. Tocar
+  la página o atrás devuelve a la lectura. Sin animación.
+  - Arriba: salir, título del libro y marcar la página.
+  - Abajo: nombre del capítulo y «Quedan 12 páginas», un deslizador por las páginas **del capítulo** y
+    cuatro mandos con icono y etiqueta: Índice, Texto, Buscar y Notas.
+  - «Texto» abre el panel **Texto y tema** sobre la propia página, que cambia al momento: tema, letra,
+    tamaño, líneas y márgenes, cada opción con su propio aspecto. Es el mismo panel que hay en Ajustes.
+  - Índice, Buscar y Notas ocupan la pantalla, con volver visible. El Índice se abre en el capítulo actual.
+    Los números de página del Índice y de las notas en las láminas son orientativos: darlos exige paginar
+    el libro entero, y de momento no se muestran.
 - Toque en bordes izquierdo/derecho o deslizamiento → cambia de página.
 - Indicador de progreso: línea de 1 px o texto `12 / 148` muy tenue; desactivable.
 - Pulsación larga → selección → acciones "Resaltar" / "Nota" (v1).
@@ -104,17 +167,17 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
   - El punto es el carácter `·` de la fuente de lectura en `textMuted`, dibujado tras el último carácter
     del fragmento anotado (en una nota de posición, en su ancla) sin alterar la paginación. Un resaltado
     sin nota no lleva punto.
-  - Tocar el punto (zona ≥ 48 dp, con prioridad sobre la barra y el cambio de página) abre un panel
+  - Tocar el punto (zona ≥ 48 dp, con prioridad sobre los mandos y el cambio de página) abre un panel
     inferior plano: fondo `background`, línea `divider` arriba, sin sombra, velo ni animación, con el
     texto completo de la nota (desplazable si es largo). Atrás o tocar fuera lo cierra, sin cambiar de página.
   - TalkBack anuncia el punto como acción "Nota". Las notas también aparecen en la lista de marcas y
-    notas (RF-23), que se abre desde la barra.
+    notas (RF-23), que se abre desde los mandos.
   - En esa lista, una pulsación larga sobre una fila abre bajo ella un panel de texto plano, sin ventana ni
     animación (como al quitar un libro): "Editar nota" (solo si tiene nota), "Eliminar" y "Cancelar". Editar
     muestra un campo con la nota y "Guardar"; una nota no puede quedar vacía (para quitarla, se elimina) y un
     resaltado sí, lo que le quita la nota. Eliminar pide confirmación y no se puede deshacer. Atrás o
     "Cancelar" cierran el panel. TalkBack anuncia la pulsación larga como "Editar o eliminar".
-- PDF con poco texto (probable escaneo, RF-06): al abrirlo, la barra de controles se muestra una vez, y cada vez que se vuelve a mostrar, con una línea en `textMuted` bajo los botones («Este PDF tiene poco texto: puede ser un escaneo y lo que se lee, estar incompleto.»). Sin icono, color ni animación; no bloquea la lectura.
+- PDF con poco texto (probable escaneo, RF-06): al abrirlo, los mandos se muestran una vez, y siempre que se muestran llevan encima un aviso sobre `surfaceStrong` («Este PDF tiene poco texto: puede ser un escaneo y lo que se lee, estar incompleto.»). Sin icono, color ni animación; no bloquea la lectura.
   - Bajo el aviso, el botón «Ver el PDF original» abre el visor (D-40, RF-07): una pantalla aparte del lector, a la que solo se entra a mano desde el aviso. Muestra cada página del PDF tal cual, la mayor que cabe en la pantalla, sobre blanco (es el documento, no una imagen decorativa), con el indicador `3 / 20` del lector. Las páginas se pasan como en el lector: deslizar o tocar los bordes, con la misma opción de animación. Solo lectura: sin notas, selección, búsqueda ni zoom. Atrás vuelve al texto.
 
 ### Transición de página
@@ -130,7 +193,10 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 
 ### Ajustes
 
-- Lista plana de texto. Secciones: Lectura, Avisos, Contenido, Datos, Acerca de.
+- Portada por secciones: Lectura, Lecturas cortas, Tus libros y tus datos, y D-TOX. Cada fila lleva icono,
+  nombre y **cómo está ahora** («Libron, 18. Papel.»), y abre su página.
+- «Texto y tema» va la primera, con una muestra real del texto encima del panel.
+- Cada página interior: volver, título, una frase que la explica y sus controles.
 - Avisos: activar, número al día (0–4), horas, horario de silencio.
 - Contenido: categorías (filosofía, ciencia), duraciones (5/10/20 min).
 - Acerca de: versión, licencias (código, fuentes tipográficas, librerías, lecturas).
@@ -146,6 +212,11 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 - Escalado con la fuente del sistema como valor inicial.
 - Etiquetas de contenido para TalkBack en controles; el texto del lector expuesto como contenido legible.
 - Háptica mínima o ninguna.
+
+## Por diseñar
+
+Selección para resaltar, nota y su edición dentro del lector, y visor del PDF original (#254). Hasta entonces
+siguen como se describen arriba, con los tonos nuevos.
 
 ## Referencias de tono
 
