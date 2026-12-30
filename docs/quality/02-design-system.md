@@ -1,6 +1,6 @@
 # Calidad 02 · Propuesta de sistema de diseño
 
-Estado: **propuesta para decidir** (issue #221) · Alcance: solo análisis; no cambia código ni decisiones de producto.
+Estado: **análisis cerrado** (issue #221). El dev eligió la dirección «Tonal» (D-44 a D-46 de [07-decisions.md](../07-decisions.md)): manda [04-design.md](../04-design.md) y el plan son los issues #227 a #254, no el §7. El inventario (§2) y la accesibilidad (§6.13) siguen siendo útiles · Alcance: solo análisis; no cambia código ni decisiones de producto.
 
 Este documento propone un sistema de diseño (tokens, paleta, tipografía, componentes) y la UI «definitiva» de cada pantalla de D-TOX. Parte de lo que hay en el código (con `archivo:línea`) y de las restricciones de producto de [00-vision.md](../00-vision.md) y [04-design.md](../04-design.md), que **mandan**. Todo lo que roza una de esas restricciones aparece marcado como **decisión del dev** (§8), con pros y contras, nunca como hecho.
 
