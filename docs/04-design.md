@@ -139,7 +139,9 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
   aún, el lomo es de grosor medio. Al pulsarlo, todo el lomo pasa a `surfaceStrong`.
 - Orden: último leído primero. Filtros: Todos, A medias, Por leer y Leídos.
 - Añadir es un botón redondo junto al título, con descripción «Añadir un libro».
-- Estado vacío: el mismo de Leyendo.
+- Estado vacío: el mismo de Leyendo. Con carpetas ya vigiladas, «Buscar libros ahora» ocupa el lugar de
+  «Vigilar una carpeta»; con libros, está al final de la lista.
+- Mientras se cargan los libros no se dice que la biblioteca está vacía.
 - Pulsación larga en un libro → confirmación de texto bajo él, sin ventana ni animación, para quitarlo de la biblioteca (el archivo original no se toca y el progreso se conserva); "Cancelar" o atrás la cierran. TalkBack la anuncia como acción "Quitar de la biblioteca".
 
 ### Lector

@@ -8,6 +8,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,15 +19,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.ReadingPalette
 import dev.d1ito.dtox.ui.theme.Spacing
 
 private val minimumButtonHeight = 56.dp
+private val iconSize = 24.dp
 
 /** Fully rounded ends in one or two lines; taller, a true pill would cut the first line. */
 internal val buttonShape: Shape = Corners.panel
@@ -90,17 +95,51 @@ fun PlainButton(
 }
 
 /**
- * The shared shape of every button (docs/04-design.md, Forma y espacio). Pressing it changes its
- * tone at once: a ripple would be an animation. It grows with its text and never cuts it.
+ * The main action of a screen as a round button, when its place already says enough.
  *
+ * @param description what it does, for TalkBack; nothing on screen says it.
  * @param onClick `null` disables the button.
  */
+@Composable
+fun PrimaryIconButton(
+    icon: LineIcon,
+    description: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = buttonColorsOf(ButtonEmphasis.PRIMARY, onClick != null, DTOXTheme.palette)
+    ButtonSurface(colors, onClick, modifier.size(minimumButtonHeight)) { isFocused ->
+        Box(Modifier.focusRing(isFocused, colors.label), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon.resource), description, Modifier.size(iconSize), colors.label)
+        }
+    }
+}
+
 @Composable
 private fun TonalButton(
     label: String,
     colors: ButtonColors,
     onClick: (() -> Unit)?,
     modifier: Modifier,
+) {
+    ButtonSurface(colors, onClick, modifier.heightIn(min = minimumButtonHeight)) { isFocused ->
+        ButtonLabel(label, colors.label, isFocused)
+    }
+}
+
+/**
+ * The shared shape of every button (docs/04-design.md, Forma y espacio). Pressing it changes its
+ * tone at once: a ripple would be an animation. It grows with its text and never cuts it.
+ *
+ * @param onClick `null` disables the button.
+ * @param content what it holds; receives whether the button has the keyboard focus.
+ */
+@Composable
+private fun ButtonSurface(
+    colors: ButtonColors,
+    onClick: (() -> Unit)?,
+    modifier: Modifier,
+    content: @Composable (isFocused: Boolean) -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()
@@ -111,7 +150,6 @@ private fun TonalButton(
         propagateMinConstraints = true,
         modifier =
             modifier
-                .heightIn(min = minimumButtonHeight)
                 .clip(buttonShape)
                 .background(if (isPressed) colors.pressedContainer else colors.container)
                 .clickable(
@@ -121,7 +159,7 @@ private fun TonalButton(
                     role = Role.Button,
                 ) { onClick?.invoke() },
     ) {
-        ButtonLabel(label, colors.label, isFocused)
+        content(isFocused)
     }
 }
 

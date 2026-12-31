@@ -60,6 +60,17 @@ class WatchedFoldersViewModelTest {
     }
 
     @Test
+    fun add_tellsWhetherTheFolderIsWatched() {
+        val results = mutableListOf<Boolean>()
+
+        viewModel.add(BOOKS_URI, { isWatched -> results += isWatched })
+        folderAccess.refuse = true
+        viewModel.add(BOOKS_URI, { isWatched -> results += isWatched })
+
+        assertEquals(listOf(true, false), results)
+    }
+
+    @Test
     fun remove_dropsTheFolderAndGivesTheAccessBack() {
         viewModel.add(BOOKS_URI)
 
