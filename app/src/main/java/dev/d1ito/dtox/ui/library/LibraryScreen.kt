@@ -7,7 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,14 +15,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +38,7 @@ import dev.d1ito.dtox.R
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.Spacing
 import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 /** Types offered in the picker. Markdown often arrives as octet-stream; the importer checks. */
@@ -58,7 +56,7 @@ private val screenMargin = 24.dp
 private val entrySpacing = 16.dp
 
 /**
- * The library (docs/04-design.md §Biblioteca): a plain text list and "Añadir libro".
+ * The library (docs/04-design.md §Biblioteca): the books as spines and "Añadir libro".
  *
  * @param onOpenBook opens the touched book in the reader.
  */
@@ -144,9 +142,9 @@ private fun BookListWithRemoval(
     var pendingRemovalHex by rememberSaveable { mutableStateOf<String?>(null) }
     if (pendingRemovalHex != null) BackHandler { pendingRemovalHex = null }
     val removeLabel = stringResource(R.string.library_remove_action)
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(entrySpacing)) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
         items(books, key = { entry -> entry.bookIdentifier.value }) { entry ->
-            BookRow(
+            BookSpine(
                 entry = entry,
                 removeLabel = removeLabel,
                 onOpen = { actions.onOpenBook(entry) },
@@ -209,7 +207,6 @@ private fun RemoveConfirmation(
             ConfirmationButton(R.string.library_remove_cancel, onCancel)
             ConfirmationButton(R.string.library_remove_confirm, onConfirm)
         }
-        HorizontalDivider(color = DTOXTheme.palette.divider)
     }
 }
 
@@ -223,34 +220,6 @@ private fun ConfirmationButton(
         modifier = Modifier.sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget),
     ) {
         Text(stringResource(label), color = DTOXTheme.palette.text)
-    }
-}
-
-/** One book: tap to open it, long press to ask about removing it. */
-@Composable
-private fun BookRow(
-    entry: LibraryEntry,
-    removeLabel: String,
-    onOpen: () -> Unit,
-    onAskToRemove: () -> Unit,
-) {
-    Column(
-        modifier =
-            Modifier.fillMaxWidth().heightIn(min = minimumTouchTarget).combinedClickable(
-                onLongClickLabel = removeLabel,
-                onLongClick = onAskToRemove,
-                onClick = onOpen,
-            ),
-    ) {
-        Text(
-            text = entry.title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = DTOXTheme.palette.text,
-        )
-        entry.author?.let { author -> MutedText(author) }
-        if (entry.source?.missing == true) MutedText(stringResource(R.string.library_book_missing))
-        Spacer(Modifier.height(entrySpacing))
-        HorizontalDivider(color = DTOXTheme.palette.divider)
     }
 }
 

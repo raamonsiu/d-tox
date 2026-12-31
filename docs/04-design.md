@@ -135,6 +135,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 
 - Los libros son lomos apilados: el alto indica la extensión (62–116 dp) y la parte en `surfaceStrong`, lo
   leído. Cada lomo lleva título, autor y estado escrito: `31 %`, «Leído» o nada si no se ha empezado.
+- El lomo más alto es el de un libro de dos millones de caracteres o más, como el Quijote entero. Sin medir
+  aún, el lomo es de grosor medio. Al pulsarlo, todo el lomo pasa a `surfaceStrong`.
 - Orden: último leído primero. Filtros: Todos, A medias, Por leer y Leídos.
 - Añadir es un botón redondo junto al título, con descripción «Añadir un libro».
 - Estado vacío: el mismo de Leyendo.
