@@ -24,6 +24,8 @@ import java.time.Instant
  *   hand, and after the index is rebuilt until the next folder scan finds it again.
  * @property percentRead fraction read, `0.0..1.0`, where the reader last left it; `null` until its
  *   data file could be read.
+ * @property textLength characters of text in the book; `null` until it has been measured, e.g. for
+ *   books listed by an older version.
  */
 data class LibraryEntry(
     val bookIdentifier: BookIdentifier,
@@ -34,6 +36,7 @@ data class LibraryEntry(
     val finished: Boolean,
     val source: FolderSource? = null,
     val percentRead: Double? = null,
+    val textLength: Int? = null,
 ) {
     /** How far the book has been read; a book whose data is unknown counts as not started. */
     val readingStatus: ReadingStatus

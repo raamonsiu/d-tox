@@ -4,6 +4,7 @@ import dev.d1ito.dtox.data.storage.AtomicFileWriter
 import dev.d1ito.dtox.data.storage.FolderSource
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.Book
+import dev.d1ito.dtox.domain.textLength
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -51,6 +52,7 @@ fun ImportedBook.newLibraryEntry(source: FolderSource? = null): LibraryEntry =
         lastOpenedAt = null,
         finished = false,
         source = source,
+        textLength = book.textLength(),
     )
 
 /** Why a file could not be imported (besides the [BookParseError]s of the parsers). */

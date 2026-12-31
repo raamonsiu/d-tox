@@ -6,7 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.importing.BookImportError
-import dev.d1ito.dtox.data.importing.BookImporter
+import dev.d1ito.dtox.data.importing.BookMeasurer
 import dev.d1ito.dtox.data.importing.BookParseError
 import dev.d1ito.dtox.data.importing.ImportedBook
 import dev.d1ito.dtox.data.importing.WatchedFolderScanner
@@ -16,7 +16,6 @@ import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.data.storage.LibraryIndex
 import dev.d1ito.dtox.data.storage.WatchedFolderDocuments
 import dev.d1ito.dtox.domain.BookIdentifier
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,24 +26,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.io.InputStream
-
-/**
- * A file the user picked in the system document picker. Every function blocks (it asks the
- * document provider), so the ViewModel only calls them off the main thread; they may throw
- * [IOException] or [SecurityException].
- *
- * @property displayName the name shown by the provider, e.g. `cartas.epub`.
- * @property mimeType the type reported by the provider, `null` if unknown.
- * @property openStream opens the content.
- */
-class PickedDocument(
-    val displayName: () -> String,
-    val mimeType: () -> String?,
-    val openStream: () -> InputStream,
-)
 
 /** Feedback after loading, importing or removing; the screen turns it into a sentence. */
 enum class LibraryMessage {
@@ -78,15 +59,14 @@ data class LibraryUiState(
  * removals and scans run one at a time, so removing a book while the same file is being imported
  * again cannot leave a copy without its index entry.
  *
- * @param ioDispatcher where the picked file is opened; never the main thread.
  * @param scope runs the work and is cancelled when the ViewModel is cleared.
  */
 class LibraryViewModel(
     private val libraryIndex: LibraryIndex,
-    private val bookImporter: BookImporter,
+    private val documentImporter: PickedDocumentImporter,
     private val bookRemover: LibraryBookRemover,
     private val folderScanner: WatchedFolderScanner,
-    private val ioDispatcher: CoroutineDispatcher,
+    private val bookMeasurer: BookMeasurer,
     private val scope: CoroutineScope,
 ) : ViewModel(scope) {
     private val libraryChanges = Mutex()
@@ -108,8 +88,20 @@ class LibraryViewModel(
         scope.launch {
             libraryIndex
                 .load()
-                .onSuccess { scanWatchedFolders() }
-                .onFailure { message.value = LibraryMessage.LibraryUnavailable }
+                .onSuccess {
+                    scanWatchedFolders()
+                    measureBooks()
+                }.onFailure { message.value = LibraryMessage.LibraryUnavailable }
+        }
+    }
+
+    /**
+     * Measures the books that lack a length, letting other changes in between books. One that fails
+     * is tried again the next time the library opens, so there is nothing to tell the reader.
+     */
+    private suspend fun measureBooks() {
+        for (bookIdentifier in bookMeasurer.unmeasuredBooks()) {
+            libraryChanges.withLock { bookMeasurer.measure(bookIdentifier) }
         }
     }
 
@@ -138,7 +130,8 @@ class LibraryViewModel(
         message.value = null
         scope.launch {
             libraryChanges.withLock {
-                importedBookOf(document)
+                documentImporter
+                    .import(document)
                     .fold(onSuccess = { book ->
                         addToIndex(book)
                     }, onFailure = { Result.failure(it) })
@@ -159,21 +152,6 @@ class LibraryViewModel(
             removal.onFailure { message.value = LibraryMessage.RemoveFailed }
         }
     }
-
-    private suspend fun importedBookOf(document: PickedDocument): Result<ImportedBook> =
-        withContext(ioDispatcher) {
-            try {
-                val displayName = document.displayName()
-                val mimeType = document.mimeType()
-                document.openStream().use { source ->
-                    bookImporter.import(source, displayName, mimeType)
-                }
-            } catch (unreadable: IOException) {
-                Result.failure(unreadable)
-            } catch (accessRevoked: SecurityException) {
-                Result.failure(accessRevoked)
-            }
-        }
 
     /** Lists [imported] unless it already is; an index write failure fails the import. */
     private suspend fun addToIndex(imported: ImportedBook): Result<Unit> {
@@ -199,7 +177,11 @@ class LibraryViewModel(
                 initializer {
                     LibraryViewModel(
                         libraryIndex = container.libraryIndex,
-                        bookImporter = container.bookImporter,
+                        documentImporter =
+                            PickedDocumentImporter(
+                                container.bookImporter,
+                                container.dispatchers.io,
+                            ),
                         bookRemover = container.libraryBookRemover,
                         folderScanner =
                             WatchedFolderScanner(
@@ -208,7 +190,11 @@ class LibraryViewModel(
                                 container.bookImporter,
                                 container.libraryIndex,
                             ),
-                        ioDispatcher = container.dispatchers.io,
+                        bookMeasurer =
+                            BookMeasurer(
+                                container.libraryIndex,
+                                container.libraryBookLoader::load,
+                            ),
                         scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
                     )
                 }

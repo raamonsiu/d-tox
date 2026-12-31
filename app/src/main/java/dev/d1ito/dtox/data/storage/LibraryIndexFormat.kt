@@ -64,6 +64,7 @@ private data class EntryDocument(
     val finished: Boolean = false,
     val source: FolderSourceDocument? = null,
     val percentRead: Double? = null,
+    val textLength: Int? = null,
 ) {
     /**
      * @throws IllegalArgumentException for an invalid identifier.
@@ -79,6 +80,7 @@ private data class EntryDocument(
             finished = finished,
             source = source?.toSource(),
             percentRead = percentRead?.takeIf { it in 0.0..1.0 },
+            textLength = textLength?.takeIf { it >= 0 },
         )
 
     companion object {
@@ -92,6 +94,7 @@ private data class EntryDocument(
                 finished = entry.finished,
                 source = entry.source?.toDocument(),
                 percentRead = entry.percentRead,
+                textLength = entry.textLength,
             )
     }
 }

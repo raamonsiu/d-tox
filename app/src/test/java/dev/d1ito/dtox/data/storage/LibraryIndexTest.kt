@@ -55,6 +55,19 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun textLength_isStored_andIsUnknownInOlderIndexes() {
+        val measured = entry(QUIJOTE_HEX, "Don Quijote").copy(textLength = 2_034_611)
+        index().apply { loadNow().getOrThrow() }.addNow(measured).getOrThrow()
+
+        val reloaded = index().apply { loadNow().getOrThrow() }
+        indexFile.writeText(indexFile.readText().replace("textLength", "unknownField"))
+        val older = index().apply { loadNow().getOrThrow() }
+
+        assertEquals(listOf(measured), reloaded.entries.value)
+        assertEquals(listOf(measured.copy(textLength = null)), older.entries.value)
+    }
+
+    @Test
     fun addingTheSameBookAgain_replacesItsEntry() {
         val index = index().apply { loadNow().getOrThrow() }
         index.addNow(entry(QUIJOTE_HEX, "Quijote")).getOrThrow()
