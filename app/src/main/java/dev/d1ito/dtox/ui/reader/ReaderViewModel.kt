@@ -220,14 +220,7 @@ class ReaderViewModel(
                     ReaderViewModel(
                         savedState = createSavedStateHandle(),
                         loadBook = container.libraryBookLoader::load,
-                        newProgressKeeper = {
-                            ReadingProgressKeeper(
-                                store = container.bookDataStore,
-                                clock = Clock.systemUTC(),
-                                waitBeforeSaving = { delay(PROGRESS_SAVE_DELAY) },
-                                scope = scope,
-                            )
-                        },
+                        newProgressKeeper = { progressKeeper(container, scope) },
                         // Failing to stamp the time only affects the library order.
                         onBookOpened = { bookIdentifier ->
                             container.libraryIndex.markOpened(bookIdentifier)
@@ -244,6 +237,22 @@ class ReaderViewModel(
             }
     }
 }
+
+/** A keeper for one open book that, once closed, brings its progress to the library. */
+private fun progressKeeper(
+    container: AppContainer,
+    scope: CoroutineScope,
+): ReadingProgressKeeper =
+    ReadingProgressKeeper(
+        store = container.bookDataStore,
+        clock = Clock.systemUTC(),
+        waitBeforeSaving = { delay(PROGRESS_SAVE_DELAY) },
+        scope = scope,
+        // Failing to refresh only leaves the library's figure behind.
+        onFlushed = { bookIdentifier ->
+            container.libraryIndex.refreshProgress(bookIdentifier)
+        },
+    )
 
 /** [position] with the quote that lets it be relocated later. */
 private fun Book.withQuote(position: Anchor): Anchor =

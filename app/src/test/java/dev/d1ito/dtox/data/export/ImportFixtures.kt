@@ -142,5 +142,8 @@ internal class RecordingLibraryIndex : LibraryIndex {
         return Result.success(Unit)
     }
 
+    override suspend fun refreshProgress(bookIdentifier: BookIdentifier): Result<Unit> =
+        Result.success(Unit)
+
     override suspend fun rebuild(): Result<Unit> = Result.failure(IllegalStateException("rebuilt"))
 }

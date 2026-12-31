@@ -101,5 +101,8 @@ private class EmptyLibraryIndex : LibraryIndex {
     override suspend fun update(change: (List<LibraryEntry>) -> List<LibraryEntry>): Result<Unit> =
         Result.success(Unit)
 
+    override suspend fun refreshProgress(bookIdentifier: BookIdentifier): Result<Unit> =
+        Result.success(Unit)
+
     override suspend fun rebuild(): Result<Unit> = Result.success(Unit)
 }

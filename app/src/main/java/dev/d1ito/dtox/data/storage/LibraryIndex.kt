@@ -22,6 +22,8 @@ import java.time.Instant
  * @property finished whether the reader has reached its end.
  * @property source the watched-folder document the book was found in; `null` for a book added by
  *   hand, and after the index is rebuilt until the next folder scan finds it again.
+ * @property percentRead fraction read, `0.0..1.0`, where the reader last left it; `null` until its
+ *   data file could be read.
  */
 data class LibraryEntry(
     val bookIdentifier: BookIdentifier,
@@ -31,7 +33,20 @@ data class LibraryEntry(
     val lastOpenedAt: Instant?,
     val finished: Boolean,
     val source: FolderSource? = null,
-)
+    val percentRead: Double? = null,
+) {
+    /** How far the book has been read; a book whose data is unknown counts as not started. */
+    val readingStatus: ReadingStatus
+        get() =
+            when {
+                finished -> ReadingStatus.READ
+                (percentRead ?: 0.0) > 0.0 -> ReadingStatus.IN_PROGRESS
+                else -> ReadingStatus.TO_READ
+            }
+}
+
+/** The three groups the library sorts its books into. */
+enum class ReadingStatus { TO_READ, IN_PROGRESS, READ }
 
 /**
  * Where a book of a watched folder came from (RF-05). The library keeps its own copy, so a book
@@ -73,6 +88,12 @@ interface LibraryIndex {
     /** Sets [LibraryEntry.lastOpenedAt] of [bookIdentifier] to now; succeeds when there is none. */
     suspend fun markOpened(bookIdentifier: BookIdentifier): Result<Unit>
 
+    /**
+     * Copies the stored progress of [bookIdentifier] into its entry, e.g. after reading it;
+     * succeeds without writing when nothing changed or there is no entry.
+     */
+    suspend fun refreshProgress(bookIdentifier: BookIdentifier): Result<Unit>
+
     /** Replaces the index with one rebuilt from the library files and the per-book data. */
     suspend fun rebuild(): Result<Unit>
 }
@@ -113,6 +134,8 @@ class FileLibraryIndex(
                 }
             stored?.getOrNull()?.let { loaded ->
                 mutableEntries.value = libraryOrder(loaded)
+                // An index from before progress was kept: failing to add it only delays it.
+                if (loaded.any { entry -> entry.percentRead == null }) replaceWith(loaded)
                 Result.success(Unit)
             } ?: replaceWith(rebuiltEntries())
         }
@@ -144,6 +167,19 @@ class FileLibraryIndex(
             )
         }
 
+    override suspend fun refreshProgress(bookIdentifier: BookIdentifier): Result<Unit> =
+        locked {
+            val refreshed =
+                current().map { entry ->
+                    if (entry.bookIdentifier == bookIdentifier) {
+                        bookDataStore.withStoredProgress(entry)
+                    } else {
+                        entry
+                    }
+                }
+            if (refreshed == current()) Result.success(Unit) else replaceWith(refreshed)
+        }
+
     override suspend fun rebuild(): Result<Unit> = locked { replaceWith(rebuiltEntries()) }
 
     private fun current(): List<LibraryEntry> = mutableEntries.value
@@ -160,11 +196,16 @@ class FileLibraryIndex(
             }
         }
 
-    /** Stores [newEntries] durably, then publishes them. */
-    private suspend fun replaceWith(newEntries: List<LibraryEntry>): Result<Unit> =
-        fileWriter
-            .write(indexFile, LibraryIndexFormat.encode(newEntries).toByteArray(Charsets.UTF_8))
-            .onSuccess { mutableEntries.value = libraryOrder(newEntries) }
+    /** Completes [newEntries] with their unknown progress, stores them durably and shows them. */
+    private suspend fun replaceWith(newEntries: List<LibraryEntry>): Result<Unit> {
+        val complete =
+            newEntries.map { entry ->
+                if (entry.percentRead == null) bookDataStore.withStoredProgress(entry) else entry
+            }
+        return fileWriter
+            .write(indexFile, LibraryIndexFormat.encode(complete).toByteArray(Charsets.UTF_8))
+            .onSuccess { mutableEntries.value = libraryOrder(complete) }
+    }
 
     /** @throws IOException if the library directory cannot be listed. */
     private suspend fun rebuiltEntries(): List<LibraryEntry> {
@@ -177,24 +218,37 @@ class FileLibraryIndex(
                 } else {
                     emptyArray()
                 }
-        return files.mapNotNull { file -> rebuiltEntryOf(file) }
-    }
-
-    private suspend fun rebuiltEntryOf(file: File): LibraryEntry? {
-        val identifier =
-            BookIdentifier.fromHex(file.nameWithoutExtension).getOrNull() ?: return null
-        // Unreadable or newer-format data still lists the book, with what the file name tells.
-        val bookData = bookDataStore.read(identifier).getOrNull()
-        return LibraryEntry(
-            bookIdentifier = identifier,
-            title = bookData?.title ?: file.name,
-            author = bookData?.author,
-            fileName = file.name,
-            lastOpenedAt = bookData?.progress?.updatedAt,
-            finished = bookData?.progress?.finished ?: false,
-        )
+        return files.mapNotNull { file -> bookDataStore.rebuiltEntryOf(file) }
     }
 }
+
+/** @return the entry of a library file and its stored data; `null` if no identifier names it. */
+private suspend fun BookDataStore.rebuiltEntryOf(file: File): LibraryEntry? {
+    val identifier = BookIdentifier.fromHex(file.nameWithoutExtension).getOrNull() ?: return null
+    // Unreadable or newer-format data still lists the book, with what the file name tells.
+    val bookData = read(identifier).getOrNull()
+    return LibraryEntry(
+        bookIdentifier = identifier,
+        title = bookData?.title ?: file.name,
+        author = bookData?.author,
+        fileName = file.name,
+        lastOpenedAt = bookData?.progress?.updatedAt,
+        finished = bookData?.progress?.finished ?: false,
+        percentRead = bookData?.progress?.percent,
+    )
+}
+
+/** [entry] with the progress of its data file, or as it is when the file cannot be read. */
+private suspend fun BookDataStore.withStoredProgress(entry: LibraryEntry): LibraryEntry =
+    read(entry.bookIdentifier).fold(
+        onSuccess = { bookData ->
+            entry.copy(
+                percentRead = bookData?.progress?.percent ?: 0.0,
+                finished = bookData?.progress?.finished ?: false,
+            )
+        },
+        onFailure = { entry },
+    )
 
 /** RF-02: last opened first; books never opened after them, alphabetically. */
 private fun libraryOrder(entries: List<LibraryEntry>): List<LibraryEntry> =
