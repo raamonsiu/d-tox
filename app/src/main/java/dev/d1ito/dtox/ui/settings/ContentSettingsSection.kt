@@ -20,6 +20,7 @@ import dev.d1ito.dtox.domain.feed.ContentPreferences
 import dev.d1ito.dtox.domain.feed.ShortReadCategory
 import dev.d1ito.dtox.domain.feed.ShortReadDuration
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 private val categoryLabels =
     mapOf(

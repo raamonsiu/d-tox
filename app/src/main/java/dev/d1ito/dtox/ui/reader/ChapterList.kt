@@ -28,12 +28,10 @@ import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 private val screenMargin = 24.dp
 private val rowVerticalPadding = 12.dp
-
-/** Minimum touch target of each row (docs/04-design.md: zonas táctiles ≥ 48 dp). */
-private val minimumTouchTarget = 48.dp
 
 /** Marks the current chapter next to its weight, so it is not told by color alone. */
 private const val CURRENT_CHAPTER_MARK = "· "
