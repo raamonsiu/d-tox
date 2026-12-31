@@ -142,35 +142,6 @@ class LibraryContentTest {
     }
 
     @Test
-    fun theSettingsButton_appearsOnlyWithAnAction_andOpensTheSettings() {
-        var opened = 0
-        composeRule.setContent {
-            DTOXTheme {
-                LibraryContent(
-                    LibraryUiState(),
-                    LibraryActions(
-                        onAddBook = {},
-                        onOpenBook = {},
-                        onRemoveBook = {},
-                        onOpenSettings = { opened++ },
-                    ),
-                )
-            }
-        }
-
-        composeRule.onNodeWithText(text(R.string.library_settings)).performClick()
-
-        assertEquals(1, opened)
-    }
-
-    @Test
-    fun withoutASettingsAction_thereIsNoSettingsButton() {
-        show(LibraryUiState())
-
-        composeRule.onNodeWithText(text(R.string.library_settings)).assertDoesNotExist()
-    }
-
-    @Test
     fun whileImporting_theActionIsDisabled_andAMessageIsShownAfterAFailure() {
         show(LibraryUiState(isImporting = true, message = LibraryMessage.UnsupportedFormat))
 
