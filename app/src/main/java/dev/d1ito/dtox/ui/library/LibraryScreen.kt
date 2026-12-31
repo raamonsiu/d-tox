@@ -63,6 +63,16 @@ fun LibraryScreen(
     onWatchFolder: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    LibraryContent(state, libraryActionsOf(viewModel, onOpenBook, onWatchFolder))
+}
+
+/** The actions of [viewModel], with the system pickers of books and folders. */
+@Composable
+internal fun libraryActionsOf(
+    viewModel: LibraryViewModel,
+    onOpenBook: (BookIdentifier) -> Unit,
+    onWatchFolder: (String) -> Unit,
+): LibraryActions {
     val contentResolver = LocalContext.current.contentResolver
     val bookPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -72,15 +82,12 @@ fun LibraryScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let { picked -> onWatchFolder(picked.toString()) }
         }
-    LibraryContent(
-        state,
-        LibraryActions(
-            onAddBook = { bookPicker.launch(pickableMimeTypes) },
-            onOpenBook = { entry -> onOpenBook(entry.bookIdentifier) },
-            onRemoveBook = { entry -> viewModel.removeBook(entry.bookIdentifier) },
-            onScanFolders = viewModel::scanWatchedFolders,
-            onWatchFolder = { folderPicker.launch(null) },
-        ),
+    return LibraryActions(
+        onAddBook = { bookPicker.launch(pickableMimeTypes) },
+        onOpenBook = { entry -> onOpenBook(entry.bookIdentifier) },
+        onRemoveBook = { entry -> viewModel.removeBook(entry.bookIdentifier) },
+        onScanFolders = viewModel::scanWatchedFolders,
+        onWatchFolder = { folderPicker.launch(null) },
     )
 }
 

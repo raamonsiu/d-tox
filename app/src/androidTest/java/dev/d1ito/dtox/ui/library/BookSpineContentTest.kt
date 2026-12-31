@@ -76,7 +76,14 @@ class BookSpineContentTest {
         composeRule.setContent {
             val density = Density(LocalDensity.current.density, fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
-                DTOXTheme { BookSpine(entry, "Quitar", onOpen = {}, onAskToRemove = {}) }
+                DTOXTheme {
+                    BookSpine(
+                        entry,
+                        onOpen = {},
+                        removeLabel = "Quitar",
+                        onAskToRemove = {},
+                    )
+                }
             }
         }
     }

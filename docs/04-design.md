@@ -118,7 +118,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
   sobre una píldora `surfaceStrong`. Fondo `background` y línea `divider` arriba.
 - Se ve en las secciones y en las páginas interiores de Ajustes, salvo «Texto y tema», que necesita el alto
   para la muestra. En el lector no hay barra: solo la página.
-- Atrás sube un nivel: de una página a su sección, de una sección a Leyendo y de Leyendo sale de la app.
+- Atrás sube un nivel: de una página a su sección, de una sección a Leyendo y de Leyendo sale de la app. Al
+  cerrar un libro se vuelve a la sección desde la que se abrió.
 - Las páginas interiores tienen siempre un botón de volver visible.
 
 ## Pantallas
@@ -127,7 +128,9 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 
 - Es lo primero que se ve al abrir la app. Un bloque `surface` con la frase donde se dejó el último libro,
   su título, autor y capítulo, y el botón principal «Seguir leyendo».
+- La frase se busca en segundo plano; mientras tanto ya se puede pulsar «Seguir leyendo».
 - Debajo, «También a medias»: dos libros como mucho.
+- Con libros y ninguno empezado, o todos leídos: «Elige un libro para empezar.» y «Ir a la Biblioteca».
 - Sin libros: «Aún no hay libros.», «Añadir un libro» y «Vigilar una carpeta».
 - Sin rachas, metas, tiempos ni estadísticas.
 

@@ -29,15 +29,10 @@ internal fun EmptyLibrary(
     state: LibraryUiState,
     actions: LibraryActions,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.Bottom),
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.screenMargin),
+    FirstStep(
+        stringResource(R.string.library_empty),
+        stringResource(R.string.library_empty_hint),
     ) {
-        EmptyLibraryText()
         LibraryStatus(state)
         PrimaryButton(
             stringResource(R.string.library_add),
@@ -57,18 +52,37 @@ internal fun EmptyLibrary(
     }
 }
 
+/**
+ * A screen with nothing to show yet: a sentence, a line of help and, under them, what to do.
+ *
+ * @param actions full-width buttons, the main one first.
+ */
 @Composable
-private fun EmptyLibraryText() {
-    Text(
-        stringResource(R.string.library_empty),
-        style = DTOXTheme.typography.quote,
-        color = DTOXTheme.palette.text,
-        modifier = Modifier.semantics { heading() },
-    )
-    Text(
-        stringResource(R.string.library_empty_hint),
-        style = DTOXTheme.typography.body,
-        color = DTOXTheme.palette.textMuted,
-        modifier = Modifier.padding(bottom = Spacing.screenMargin),
-    )
+internal fun FirstStep(
+    sentence: String,
+    help: String,
+    actions: @Composable () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.Bottom),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.screenMargin),
+    ) {
+        Text(
+            sentence,
+            style = DTOXTheme.typography.quote,
+            color = DTOXTheme.palette.text,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            help,
+            style = DTOXTheme.typography.body,
+            color = DTOXTheme.palette.textMuted,
+            modifier = Modifier.padding(bottom = Spacing.screenMargin),
+        )
+        actions()
+    }
 }

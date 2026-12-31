@@ -1,0 +1,10 @@
+<resources>
+    <string name="reading_title">Leyendo</string>
+    <string name="reading_left_here">Lo dejaste aquí</string>
+    <string name="reading_continue">Seguir leyendo</string>
+    <string name="reading_others">También a medias</string>
+    <string name="reading_author_and_chapter">%1$s · %2$s</string>
+    <string name="reading_choose_book">Elige un libro para empezar.</string>
+    <string name="reading_choose_book_hint">Aquí verás la frase donde lo dejes.</string>
+    <string name="reading_go_to_library">Ir a la Biblioteca</string>
+</resources>

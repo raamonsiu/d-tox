@@ -71,6 +71,7 @@ enum class AppSection(
     val icon: LineIcon,
     @StringRes val label: Int,
 ) {
+    READING(LineIcon.READING, R.string.reading_title),
     LIBRARY(LineIcon.LIBRARY, R.string.library_title),
     SETTINGS(LineIcon.SETTINGS, R.string.settings_title),
 }
