@@ -44,9 +44,20 @@ class WatchedFoldersViewModel(
     /** `true` after the last add or remove failed and the list was left as it was. */
     val changeFailed: StateFlow<Boolean> = mutableChangeFailed.asStateFlow()
 
-    /** Watches the folder the picker returned as [treeUri]. */
-    fun add(treeUri: String) {
-        scope.launch { mutableChangeFailed.value = keepAndStore(WatchedFolder(treeUri)).isFailure }
+    /**
+     * Watches the folder the picker returned as [treeUri].
+     *
+     * @param onFinished receives whether the folder is watched now.
+     */
+    fun add(
+        treeUri: String,
+        onFinished: (Boolean) -> Unit = {},
+    ) {
+        scope.launch {
+            val added = keepAndStore(WatchedFolder(treeUri))
+            mutableChangeFailed.value = added.isFailure
+            onFinished(added.isSuccess)
+        }
     }
 
     /** @return success once [folder] is stored with its access kept; on failure, neither is. */

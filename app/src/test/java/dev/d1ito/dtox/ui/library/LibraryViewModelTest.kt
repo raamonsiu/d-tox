@@ -182,11 +182,38 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun aFolderWatchedFromTheLibrary_isScannedAtOnce() {
+        val viewModel = viewModel()
+        library.folderStore.current.value = listOf(novels)
+        library.folderDocuments.put(novels, "cartas.md", MARKDOWN_BOOK)
+
+        viewModel.onFolderPicked(isWatched = true)
+
+        assertEquals(
+            listOf("Cartas a Lucilio"),
+            viewModel.state.value.books
+                .map { it.title },
+        )
+    }
+
+    @Test
+    fun aFolderThatCouldNotBeWatched_isSaid() {
+        val viewModel = viewModel()
+
+        viewModel.onFolderPicked(isWatched = false)
+
+        assertEquals(LibraryMessage.FolderNotWatched, viewModel.state.value.message)
+    }
+
+    @Test
     fun unreadableLibrary_showsLibraryUnavailable() {
         // A file where the library directory should be cannot be listed for a rebuild.
         library.libraryDirectory.writeText("not a directory")
 
-        assertEquals(LibraryMessage.LibraryUnavailable, viewModel().state.value.message)
+        val state = viewModel().state.value
+
+        assertEquals(LibraryMessage.LibraryUnavailable, state.message)
+        assertFalse(state.isLoaded)
     }
 
     private fun viewModel(): LibraryViewModel = library.viewModel()

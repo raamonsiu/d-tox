@@ -1,5 +1,8 @@
 package dev.d1ito.dtox.ui.library
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,6 +13,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -44,6 +48,54 @@ class LibraryContentTest {
 
         composeRule.onNodeWithText(text(R.string.library_empty)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.library_add)).assertIsEnabled().performClick()
+
+        assertEquals(1, addRequests)
+    }
+
+    @Test
+    fun emptyLibrary_offersToWatchAFolder_orToLookInTheWatchedOnes() {
+        val actions = mutableListOf<String>()
+        var state by mutableStateOf(LibraryUiState())
+        composeRule.setContent {
+            DTOXTheme {
+                LibraryContent(
+                    state,
+                    LibraryActions(
+                        onAddBook = {},
+                        onOpenBook = {},
+                        onRemoveBook = {},
+                        onScanFolders = { actions += "scan" },
+                        onWatchFolder = { actions += "watch" },
+                    ),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.library_watch_folder)).performClick()
+        state = LibraryUiState(hasWatchedFolders = true)
+        composeRule.onNodeWithText(text(R.string.library_scan)).performClick()
+
+        assertEquals(listOf("watch", "scan"), actions)
+    }
+
+    @Test
+    fun libraryStillLoading_doesNotSayItIsEmpty() {
+        show(LibraryUiState(isLoaded = false))
+
+        composeRule.onNodeWithText(text(R.string.library_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.library_empty)).assertDoesNotExist()
+    }
+
+    @Test
+    fun withBooks_theAddButtonIsNamedForTalkBack() {
+        var addRequests = 0
+        val niebla = entry("fedcba9876543210fedcba9876543210", "Niebla", author = null)
+        show(LibraryUiState(books = listOf(niebla)), onAddBook = { addRequests++ })
+
+        composeRule
+            .onNodeWithContentDescription(text(R.string.library_add))
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
 
         assertEquals(1, addRequests)
     }
@@ -143,9 +195,16 @@ class LibraryContentTest {
 
     @Test
     fun whileImporting_theActionIsDisabled_andAMessageIsShownAfterAFailure() {
-        show(LibraryUiState(isImporting = true, message = LibraryMessage.UnsupportedFormat))
+        var state by mutableStateOf(LibraryUiState(isImporting = true))
+        composeRule.setContent {
+            DTOXTheme { LibraryContent(state, LibraryActions({}, {}, {})) }
+        }
 
-        composeRule.onNodeWithText(text(R.string.library_importing)).assertIsNotEnabled()
+        composeRule.onNodeWithText(text(R.string.library_add)).assertIsNotEnabled()
+        composeRule.onNodeWithText(text(R.string.library_importing)).assertIsDisplayed()
+
+        state = LibraryUiState(message = LibraryMessage.UnsupportedFormat)
+
         composeRule.onNodeWithText(text(R.string.library_unsupported_format)).assertIsDisplayed()
     }
 

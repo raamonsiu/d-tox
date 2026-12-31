@@ -110,6 +110,11 @@ class MainActivity : ComponentActivity() {
         WatchedFoldersViewModel.factory(container, folderAccess)
     }
 
+    /** Watches the folder picked in the library, which then looks for books in it. */
+    private val watchFolder: (String) -> Unit = { treeUri ->
+        watchedFoldersViewModel.add(treeUri, libraryViewModel::onFolderPicked)
+    }
+
     private val dataExportViewModel: DataExportViewModel by viewModels {
         DataExportViewModel.factory(container, applicationContext)
     }
@@ -150,6 +155,14 @@ class MainActivity : ComponentActivity() {
         ReminderSettingsViewModel.factory(container)
     }
 
+    private val settingsViewModels by lazy {
+        SettingsViewModels(
+            settingsViewModel,
+            contentPreferencesViewModel,
+            reminderSettingsViewModel,
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -166,12 +179,9 @@ class MainActivity : ComponentActivity() {
             DTOXTheme(palette, font = (settings ?: ReadingSettings.Default).font) {
                 App(
                     libraryViewModel,
+                    watchFolder,
                     readerViewModel,
-                    SettingsViewModels(
-                        settingsViewModel,
-                        contentPreferencesViewModel,
-                        reminderSettingsViewModel,
-                    ),
+                    settingsViewModels,
                     container.dispatchers,
                     dataSettings = dataSettings,
                     annotationActions = annotationActions,
@@ -208,6 +218,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(
     libraryViewModel: LibraryViewModel,
+    onWatchFolder: (String) -> Unit,
     readerViewModel: ReaderViewModel,
     settingsViewModels: SettingsViewModels,
     dispatchers: AppDispatchers,
@@ -259,6 +270,7 @@ private fun App(
                             navigation = AppNavigation()
                             readerViewModel.open(identifier)
                         },
+                        onWatchFolder = onWatchFolder,
                     )
                 }
             }

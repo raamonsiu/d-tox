@@ -35,6 +35,7 @@ enum class LibraryMessage {
     LibraryUnavailable,
     RemoveFailed,
     FolderScanIncomplete,
+    FolderNotWatched,
 }
 
 /**
@@ -44,6 +45,7 @@ enum class LibraryMessage {
  *   removal or folder scan clears it.
  * @property hasWatchedFolders there are folders to scan, so the scan action is offered.
  * @property isScanning a folder scan is running; the scan action is disabled meanwhile.
+ * @property isLoaded [books] is the whole library; until then an empty list means nothing.
  */
 data class LibraryUiState(
     val books: List<LibraryEntry> = emptyList(),
@@ -51,6 +53,7 @@ data class LibraryUiState(
     val message: LibraryMessage? = null,
     val hasWatchedFolders: Boolean = false,
     val isScanning: Boolean = false,
+    val isLoaded: Boolean = true,
 )
 
 /**
@@ -73,6 +76,7 @@ class LibraryViewModel(
     private val importing = MutableStateFlow(false)
     private val message = MutableStateFlow<LibraryMessage?>(null)
     private val scanning = MutableStateFlow(false)
+    private val loaded = MutableStateFlow(false)
 
     val state: StateFlow<LibraryUiState> =
         combine(
@@ -82,13 +86,15 @@ class LibraryViewModel(
             folderScanner.hasFolders,
             scanning,
             ::LibraryUiState,
-        ).stateIn(scope, SharingStarted.Eagerly, LibraryUiState())
+        ).combine(loaded) { state, isLoaded -> state.copy(isLoaded = isLoaded) }
+            .stateIn(scope, SharingStarted.Eagerly, LibraryUiState(isLoaded = false))
 
     init {
         scope.launch {
             libraryIndex
                 .load()
                 .onSuccess {
+                    loaded.value = true
                     scanWatchedFolders()
                     measureBooks()
                 }.onFailure { message.value = LibraryMessage.LibraryUnavailable }
@@ -121,6 +127,11 @@ class LibraryViewModel(
             }
             scanning.value = false
         }
+    }
+
+    /** Looks for books after watching a folder chosen here, or says that it could not be done. */
+    fun onFolderPicked(isWatched: Boolean) {
+        if (isWatched) scanWatchedFolders() else message.value = LibraryMessage.FolderNotWatched
     }
 
     /** Copies [document] into the library and lists it; ignored while another import runs. */
