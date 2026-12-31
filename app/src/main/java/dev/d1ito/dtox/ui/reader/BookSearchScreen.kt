@@ -49,6 +49,7 @@ import dev.d1ito.dtox.domain.MAXIMUM_SEARCH_RESULTS
 import dev.d1ito.dtox.domain.SearchResult
 import dev.d1ito.dtox.domain.search
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -57,9 +58,6 @@ import kotlin.time.Duration.Companion.milliseconds
 private val screenMargin = 24.dp
 private val rowVerticalPadding = 12.dp
 private val fieldVerticalPadding = 8.dp
-
-/** Minimum touch target of each row (docs/04-design.md: zonas táctiles ≥ 48 dp). */
-private val minimumTouchTarget = 48.dp
 
 /** Pause after the last keystroke before searching, so typing does not search every letter. */
 private val TYPING_PAUSE = 300.milliseconds

@@ -2,7 +2,6 @@ package dev.d1ito.dtox
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -34,7 +33,9 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
 import dev.d1ito.dtox.ui.AppNavigation
+import dev.d1ito.dtox.ui.NavigationBackHandler
 import dev.d1ito.dtox.ui.ReaderOverlay
+import dev.d1ito.dtox.ui.SectionScaffold
 import dev.d1ito.dtox.ui.SettingsPage
 import dev.d1ito.dtox.ui.library.LibraryScreen
 import dev.d1ito.dtox.ui.library.LibraryViewModel
@@ -196,7 +197,8 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Library while no book is open, the reader otherwise; the settings screen over either of them.
+ * The sections with their bottom bar while no book is open, the reader otherwise, which takes the
+ * whole screen; the settings can also open over the book.
  * Back goes up one level: the settings first, then a screen over the pages, then the book.
  */
 @Suppress(
@@ -219,33 +221,48 @@ private fun App(
     var navigation by rememberSaveable(stateSaver = AppNavigation.Saver) {
         mutableStateOf(AppNavigation())
     }
-    val previous = navigation.back(isReading = readerState is ReaderUiState.Reading)
     // Registered before any screen, so a panel open inside one closes before the screen does.
-    BackHandler(enabled = previous != null || readerState != ReaderUiState.Closed) {
-        if (previous != null) navigation = previous else readerViewModel.close()
-    }
+    NavigationBackHandler(
+        previous = navigation.back(isReading = readerState is ReaderUiState.Reading),
+        isBookOpen = readerState != ReaderUiState.Closed,
+        onNavigate = { navigation = it },
+        onCloseBook = readerViewModel::close,
+    )
     val showSettings = { page: SettingsPage? -> navigation = navigation.copy(settingsPage = page) }
     val loadedSettings = settings
     val settingsPage = navigation.settingsPage
+    val settingsScreen: (@Composable () -> Unit)? =
+        if (settingsPage != null && loadedSettings != null) {
+            {
+                Settings(
+                    settingsViewModels,
+                    loadedSettings,
+                    dispatchers.io,
+                    dataSettings,
+                    settingsPage,
+                    isOverABook = readerState != ReaderUiState.Closed,
+                    showSettings,
+                )
+            }
+        } else {
+            null
+        }
     when {
-        settingsPage != null && loadedSettings != null ->
-            Settings(
-                settingsViewModels,
-                loadedSettings,
-                dispatchers.io,
-                dataSettings,
-                settingsPage,
-                showSettings,
-            )
         readerState == ReaderUiState.Closed ->
-            LibraryScreen(
-                libraryViewModel,
-                onOpenBook = { identifier ->
-                    navigation = AppNavigation()
-                    readerViewModel.open(identifier)
-                },
-                onOpenSettings = { showSettings(SettingsPage.HOME) },
-            )
+            SectionScaffold(navigation.section, { navigation = navigation.show(it) }) {
+                if (settingsScreen != null) {
+                    settingsScreen()
+                } else {
+                    LibraryScreen(
+                        libraryViewModel,
+                        onOpenBook = { identifier ->
+                            navigation = AppNavigation()
+                            readerViewModel.open(identifier)
+                        },
+                    )
+                }
+            }
+        settingsScreen != null -> settingsScreen()
         loadedSettings == null -> EmptyScreen()
         else -> {
             val reading =
@@ -271,6 +288,7 @@ private fun App(
  * @param ioDispatcher where "Acerca de" reads the version and license texts.
  * @param dataSettings the "Datos" section.
  * @param page the page to show.
+ * @param isOverABook opened from the reader, without the bottom bar: the screen offers a way back.
  * @param onShowPage opens another page; `null` closes the settings.
  */
 @Suppress("LongParameterList") // The reading settings plus the sections from other features.
@@ -281,6 +299,7 @@ private fun Settings(
     ioDispatcher: CoroutineDispatcher,
     dataSettings: @Composable () -> Unit,
     page: SettingsPage,
+    isOverABook: Boolean,
     onShowPage: (SettingsPage?) -> Unit,
 ) {
     if (page == SettingsPage.ABOUT) {
@@ -293,7 +312,7 @@ private fun Settings(
             onChange = viewModels.reading::change,
             content = viewModels.content.contentSettings(),
             reminders = viewModels.reminders.reminderSettings(),
-            onBack = { onShowPage(null) },
+            onBack = { onShowPage(null) }.takeIf { isOverABook },
             onOpenAbout = { onShowPage(SettingsPage.ABOUT) },
             data = dataSettings,
         )

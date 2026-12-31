@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -47,9 +48,6 @@ private val noticeHorizontalPadding = 16.dp
  */
 private val buttonHorizontalPadding = 4.dp
 private val buttonContentPadding = PaddingValues(horizontal = buttonHorizontalPadding)
-
-/** Minimum touch target for every control (docs/04-design.md: zonas táctiles ≥ 48 dp). */
-private val minimumTouchTarget = 48.dp
 
 /**
  * What the reader controls can do. A `null` action has no button, so the bar never shows a

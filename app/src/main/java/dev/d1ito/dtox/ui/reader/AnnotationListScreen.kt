@@ -33,14 +33,12 @@ import dev.d1ito.dtox.domain.AnnotationIdentifier
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 private val screenMargin = 24.dp
 private val rowVerticalPadding = 12.dp
-
-/** Minimum touch target of each row (docs/04-design.md: zonas táctiles ≥ 48 dp). */
-private val minimumTouchTarget = 48.dp
 
 /** Lines of a long highlight shown in its row; the whole text is on its page. */
 private const val EXCERPT_MAXIMUM_LINES = 3

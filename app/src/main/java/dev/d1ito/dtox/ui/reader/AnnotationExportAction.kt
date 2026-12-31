@@ -16,8 +16,8 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.ui.settings.ExportStatus
 import dev.d1ito.dtox.ui.settings.MutedText
-import dev.d1ito.dtox.ui.settings.minimumTouchTarget
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 private const val MARKDOWN_MIME_TYPE = "text/markdown"
 
