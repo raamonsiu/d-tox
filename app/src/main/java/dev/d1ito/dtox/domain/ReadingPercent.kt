@@ -21,6 +21,9 @@ fun Book.readingPercentAt(anchor: Anchor): Double {
     return (readLength.toDouble() / totalLength).coerceIn(0.0, 1.0)
 }
 
+/** @return whether no text is left after [anchor]; never for a book without text. */
+fun Book.endsAt(anchor: Anchor): Boolean = readingPercentAt(anchor) >= 1.0
+
 /** Characters before [anchor] inside its chapter, which must exist. */
 private fun Book.lengthReadInChapter(anchor: Anchor): Int {
     val blocks = chapters[anchor.chapter].blocks
