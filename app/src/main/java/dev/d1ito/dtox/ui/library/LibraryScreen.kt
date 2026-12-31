@@ -129,10 +129,10 @@ fun LibraryContent(
 }
 
 /**
- * The header, the books and, with watched folders, "Buscar libros ahora", all scrolling together.
- * A long press on a book opens, right under it, a text confirmation before removing it: no dialog
- * window, so nothing animates (only the page turn does, docs/04-design.md). Back or "Cancelar"
- * closes it.
+ * The header, the filters, the books and, with watched folders, "Buscar libros ahora", all
+ * scrolling together. A long press on a book opens, right under it, a text confirmation before
+ * removing it: no dialog window, so nothing animates (only the page turn does, docs/04-design.md).
+ * Back or "Cancelar" closes it.
  */
 @Composable
 private fun BookShelf(
@@ -142,48 +142,56 @@ private fun BookShelf(
     // The identifier text survives rotation and process death; the entry is looked up again.
     var pendingRemovalHex by rememberSaveable { mutableStateOf<String?>(null) }
     if (pendingRemovalHex != null) BackHandler { pendingRemovalHex = null }
+    var filter by rememberSaveable { mutableStateOf(LibraryFilter.ALL) }
+    val shownBooks = filter.booksFrom(state.books)
     LazyColumn(
         contentPadding = PaddingValues(Spacing.screenMargin),
         verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
     ) {
         item { LibraryHeader(state, actions.onAddBook) }
-        items(state.books, key = { entry -> entry.bookIdentifier.value }) { entry ->
-            ShelvedBook(
-                entry,
-                actions,
-                isAskingToRemove = entry.bookIdentifier.hex == pendingRemovalHex,
-                onAskToRemove = { isAsking ->
-                    pendingRemovalHex = entry.bookIdentifier.hex.takeIf { isAsking }
-                },
-            )
+        if (state.books.isNotEmpty()) {
+            item {
+                LibraryFilters(filter, hasBooks = shownBooks.isNotEmpty()) { chosen ->
+                    filter = chosen
+                    pendingRemovalHex = null // Its book may not be in sight any more.
+                }
+            }
+        }
+        items(shownBooks, key = { entry -> entry.bookIdentifier.value }) { entry ->
+            ShelvedBook(entry, actions, pendingRemovalHex) { pendingRemovalHex = it }
         }
         if (state.hasWatchedFolders) item { ScanFoldersButton(state, actions.onScanFolders) }
     }
 }
 
-/** @param onAskToRemove opens (`true`) or closes the confirmation under the book. */
+/**
+ * A spine and, when it is the one asked about, the confirmation under it.
+ *
+ * @param pendingRemovalHex identifier of the book asked about, `null` for none.
+ * @param onPendingRemovalChange receives the identifier to ask about, `null` to stop asking.
+ */
 @Composable
 private fun ShelvedBook(
     entry: LibraryEntry,
     actions: LibraryActions,
-    isAskingToRemove: Boolean,
-    onAskToRemove: (Boolean) -> Unit,
+    pendingRemovalHex: String?,
+    onPendingRemovalChange: (String?) -> Unit,
 ) {
     Column {
         BookSpine(
             entry = entry,
             removeLabel = stringResource(R.string.library_remove_action),
             onOpen = { actions.onOpenBook(entry) },
-            onAskToRemove = { onAskToRemove(true) },
+            onAskToRemove = { onPendingRemovalChange(entry.bookIdentifier.hex) },
         )
-        if (isAskingToRemove) {
+        if (entry.bookIdentifier.hex == pendingRemovalHex) {
             RemoveConfirmation(
                 entry = entry,
                 onConfirm = {
-                    onAskToRemove(false)
+                    onPendingRemovalChange(null)
                     actions.onRemoveBook(entry)
                 },
-                onCancel = { onAskToRemove(false) },
+                onCancel = { onPendingRemovalChange(null) },
             )
         }
     }
