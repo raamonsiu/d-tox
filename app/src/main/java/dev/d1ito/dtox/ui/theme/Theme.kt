@@ -16,6 +16,9 @@ import dev.d1ito.dtox.domain.ReadingTheme
 
 private val LocalReadingPalette = staticCompositionLocalOf { ReadingPalettes.Paper }
 
+private val LocalInterfaceTypography =
+    staticCompositionLocalOf { interfaceTypographyOf(LibronFontFamily) }
+
 /**
  * Applies the D-TOX theme: a [ReadingPalette] plus the reading typography in one font family.
  *
@@ -31,11 +34,13 @@ fun DTOXTheme(
     content: @Composable () -> Unit,
 ) {
     val typography = remember(font) { typographyOf(fontFamilyOf(font)) }
+    val interfaceTypography = remember(font) { interfaceTypographyOf(fontFamilyOf(font)) }
     MaterialTheme(colorScheme = palette.toColorScheme(), typography = typography) {
         // Text without an explicit color takes the palette's text color, not Material's default
         // black (screens have no Surface to provide it), so titles stay readable in Night.
         CompositionLocalProvider(
             LocalReadingPalette provides palette,
+            LocalInterfaceTypography provides interfaceTypography,
             LocalContentColor provides palette.text,
             content = content,
         )
@@ -53,6 +58,11 @@ object DTOXTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalReadingPalette.current
+
+    val typography: InterfaceTypography
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalInterfaceTypography.current
 }
 
 /**
