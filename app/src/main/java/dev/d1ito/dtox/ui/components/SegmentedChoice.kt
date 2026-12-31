@@ -75,8 +75,9 @@ private val equalShares =
         }
     }
 
+/** One option: a pill in ink when chosen, announced as a radio button of its group. */
 @Composable
-private fun Segment(
+internal fun Segment(
     label: String,
     isSelected: Boolean,
     onSelect: () -> Unit,
