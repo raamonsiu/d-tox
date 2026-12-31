@@ -138,6 +138,25 @@ class ReadingProgressKeeperTest {
         assertEquals(listOf(bookmark), saved.annotations)
     }
 
+    @Test
+    fun finishedBook_staysFinishedAfterGoingBackAndReopening() {
+        val store = InMemoryBookDataStore()
+        val keeper = keeper(store)
+        runBlocking { keeper.open(book, "libro.md") }
+        keeper.onEndShown(anchor(30))
+        keeper.onPositionChanged(anchor(10))
+        keeper.flush()
+
+        val reopened = keeper(store)
+        runBlocking { reopened.open(book, "libro.md") }
+        reopened.onEndShown(anchor(10))
+        reopened.flush()
+
+        val saved = requireNotNull(store.writes.single().progress)
+        assertEquals(anchor(10), saved.anchor)
+        assertTrue(saved.finished)
+    }
+
     private fun keeper(store: InMemoryBookDataStore) =
         ReadingProgressKeeper(
             store = store,

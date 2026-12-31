@@ -431,6 +431,7 @@ private fun readingPositionOf(
         onCenterTap = onCenterTap,
         onPageShown = { page ->
             viewModel.annotations.onPageShown(page.startAnchor, page.endAnchor)
+            viewModel.onPageShown(page.endAnchor)
         },
     )
 

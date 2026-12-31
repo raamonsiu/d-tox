@@ -19,7 +19,7 @@ import java.time.Instant
  *
  * @property fileName name of the book's copy inside the library directory.
  * @property lastOpenedAt when the reader last opened it; `null` if never.
- * @property finished whether the reader marked it as finished.
+ * @property finished whether the reader has reached its end.
  * @property source the watched-folder document the book was found in; `null` for a book added by
  *   hand, and after the index is rebuilt until the next folder scan finds it again.
  */

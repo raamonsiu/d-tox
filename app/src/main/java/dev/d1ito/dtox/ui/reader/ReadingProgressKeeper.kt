@@ -40,6 +40,7 @@ class ReadingProgressKeeper(
     /** Contents for a new data file; `null` until [open] could read the stored one. */
     private var dataForNewFile: BookData? = null
     private var unsavedPosition: Anchor? = null
+    private var finished = false
     private var pendingSave: Job? = null
 
     /**
@@ -56,6 +57,7 @@ class ReadingProgressKeeper(
         val stored = store.read(book.identifier).getOrElse { return null }
         openBook = book
         dataForNewFile = newBookData(book, sourceFileName)
+        finished = stored?.progress?.finished ?: false
         val storedAnchor = stored?.progress?.anchor ?: return null
         val relocated = book.relocate(storedAnchor)
         if (relocated != storedAnchor) {
@@ -75,6 +77,16 @@ class ReadingProgressKeeper(
                 waitBeforeSaving()
                 saveUnsavedPosition()
             }
+    }
+
+    /**
+     * Records that the page at [position] shows the end of the book: from then on the book is
+     * finished, also after going back to earlier pages.
+     */
+    fun onEndShown(position: Anchor) {
+        if (finished) return
+        finished = true
+        onPositionChanged(position)
     }
 
     /** Saves the latest position now, e.g. when the app goes to the background. */
@@ -105,7 +117,7 @@ class ReadingProgressKeeper(
             anchor = position,
             percent = book.readingPercentAt(position),
             updatedAt = clock.instant(),
-            finished = current.progress?.finished ?: false,
+            finished = finished || current.progress?.finished == true,
         )
 
     private fun newBookData(
