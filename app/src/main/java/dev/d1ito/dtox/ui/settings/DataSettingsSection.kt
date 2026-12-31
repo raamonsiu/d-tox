@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.WatchedFolder
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 /**
  * The "Datos" section (docs/04-design.md §Ajustes) with [viewModel]'s watched folders; "Añadir

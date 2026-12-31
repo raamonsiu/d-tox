@@ -14,6 +14,7 @@ import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.pagination.Page
 import dev.d1ito.dtox.pagination.PagePosition
 import dev.d1ito.dtox.pagination.positionOf
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import kotlin.math.abs
 
 /**
@@ -38,9 +39,6 @@ private val noteDotRadius = 2.dp
 
 /** Space between the annotated text and its dot. */
 private val noteDotGap = 6.dp
-
-/** Side of the square around a dot that opens its note when tapped (docs/04-design.md). */
-private val noteDotTouchTarget = 48.dp
 
 /** A note drawn on the page: [position] is right after its text, or before it for a position. */
 internal class NoteDot(
@@ -95,7 +93,7 @@ internal fun Modifier.drawsNoteDots(
     }
 
 /**
- * A tap within [noteDotTouchTarget] of a dot opens its note and is consumed, so it neither turns
+ * A tap within [minimumTouchTarget] of a dot opens its note and is consumed, so it neither turns
  * the page nor shows the controls.
  */
 internal fun Modifier.tapOpensNote(
@@ -104,7 +102,7 @@ internal fun Modifier.tapOpensNote(
     onOpen: (ReaderNote) -> Unit,
 ): Modifier =
     pointerInput(layouts, dots) {
-        val reach = noteDotTouchTarget.toPx() / 2
+        val reach = minimumTouchTarget.toPx() / 2
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val tapped =

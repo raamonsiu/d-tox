@@ -39,9 +39,9 @@ import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 private val panelPadding = 16.dp
-private val minimumTouchTarget = 48.dp
 private val readingTextMaxHeight = 240.dp
 
 /** What the note panel at the bottom of the reader shows. */
