@@ -48,6 +48,27 @@ class AppNavigationTest {
     }
 
     @Test
+    fun everySection_opensAsTheCurrentOne() {
+        AppSection.entries.forEach { section ->
+            assertEquals(section, AppNavigation().show(section).section)
+        }
+    }
+
+    @Test
+    fun touchingTheCurrentSection_goesToItsFirstPage() {
+        val about = AppNavigation(SettingsPage.ABOUT)
+
+        assertEquals(AppNavigation(SettingsPage.HOME), about.show(AppSection.SETTINGS))
+    }
+
+    @Test
+    fun anotherSection_backReturnsToTheLibrary() {
+        val settings = AppNavigation().show(AppSection.SETTINGS)
+
+        assertEquals(AppSection.LIBRARY, settings.back(isReading = false)?.section)
+    }
+
+    @Test
     fun everyCombination_survivesSaving() {
         val pages = SettingsPage.entries + null
         val overlays = ReaderOverlay.entries + null

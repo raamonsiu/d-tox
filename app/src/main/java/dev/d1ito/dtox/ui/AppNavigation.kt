@@ -1,5 +1,7 @@
 package dev.d1ito.dtox.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 
@@ -20,6 +22,17 @@ data class AppNavigation(
     val settingsPage: SettingsPage? = null,
     val readerOverlay: ReaderOverlay? = null,
 ) {
+    /** The section the bottom bar marks while no book is open. */
+    val section: AppSection
+        get() = if (settingsPage == null) AppSection.LIBRARY else AppSection.SETTINGS
+
+    /** @return the first page of [section]; touching the current one goes back to it. */
+    fun show(section: AppSection): AppNavigation =
+        when (section) {
+            AppSection.LIBRARY -> copy(settingsPage = null)
+            AppSection.SETTINGS -> copy(settingsPage = SettingsPage.HOME)
+        }
+
     /**
      * Goes up one level.
      *
@@ -44,5 +57,24 @@ data class AppNavigation(
                     AppNavigation(settingsPage as SettingsPage?, readerOverlay as ReaderOverlay?)
                 },
             )
+    }
+}
+
+/**
+ * Makes the system's back go up one level or, with nothing open there, close the book. In the
+ * library, without a book, back is left to the system and leaves the app.
+ *
+ * @param previous where [AppNavigation.back] leads now; `null` when it has nowhere to go.
+ * @param isBookOpen a book is open, even if it is loading or cannot be shown.
+ */
+@Composable
+fun NavigationBackHandler(
+    previous: AppNavigation?,
+    isBookOpen: Boolean,
+    onNavigate: (AppNavigation) -> Unit,
+    onCloseBook: () -> Unit,
+) {
+    BackHandler(enabled = previous != null || isBookOpen) {
+        if (previous != null) onNavigate(previous) else onCloseBook()
     }
 }
