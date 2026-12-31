@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import java.time.LocalDate
 
 private const val ZIP_MIME_TYPE = "application/zip"

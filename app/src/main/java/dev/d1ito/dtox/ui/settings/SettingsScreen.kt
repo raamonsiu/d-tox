@@ -32,6 +32,7 @@ import dev.d1ito.dtox.domain.ReadingFont
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import java.util.Locale
 
 /** Step of the line spacing buttons; the allowed range is 1.5–1.7. */
@@ -40,9 +41,6 @@ private const val TENTHS_PER_UNIT = 10.0
 
 internal val screenMargin = 24.dp
 internal val settingSpacing = 20.dp
-
-/** Minimum touch target (docs/04-design.md: zonas táctiles ≥ 48 dp). */
-internal val minimumTouchTarget = 48.dp
 
 private val themeLabels =
     listOf(
@@ -77,7 +75,7 @@ internal val switchLabels = listOf(true to R.string.settings_on, false to R.stri
  * @param onChange receives each edit of the current settings.
  * @param content the "Contenido" section, `null` until it is read.
  * @param reminders the "Avisos" section, `null` until it is read.
- * @param onBack closes the screen.
+ * @param onBack closes the screen; `null` hides its button, when the bottom bar is there.
  * @param onOpenAbout opens the version and licenses screen.
  * @param data the "Datos" section, shown just before "Acerca de".
  */
@@ -89,7 +87,7 @@ fun SettingsContent(
     onChange: SettingsEdit,
     content: ContentSettings?,
     reminders: ReminderSettingsSectionState?,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
     data: @Composable () -> Unit = {},
@@ -104,7 +102,7 @@ fun SettingsContent(
                 .padding(screenMargin),
         verticalArrangement = Arrangement.spacedBy(settingSpacing),
     ) {
-        TextAction(stringResource(R.string.settings_back), onBack)
+        if (onBack != null) TextAction(stringResource(R.string.settings_back), onBack)
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge)
         Text(
             stringResource(R.string.settings_section_reading),

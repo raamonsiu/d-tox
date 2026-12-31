@@ -28,6 +28,7 @@ import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.ReminderSettings
 import dev.d1ito.dtox.domain.ReminderSettingsError
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
