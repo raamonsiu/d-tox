@@ -2,6 +2,7 @@ package dev.d1ito.dtox
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -10,7 +11,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +54,7 @@ import dev.d1ito.dtox.ui.reader.ReaderControlsBar
 import dev.d1ito.dtox.ui.reader.ReaderMessage
 import dev.d1ito.dtox.ui.reader.ReaderNotice
 import dev.d1ito.dtox.ui.reader.ReaderScreen
+import dev.d1ito.dtox.ui.reader.ReaderStage
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingPosition
@@ -473,7 +474,7 @@ private fun readingPositionOf(
         },
     )
 
-/** The pages, and the controls bar a tap in the center shows; turning a page hides it. */
+/** The pages, which step back and show the controls bar after a tap in the center. */
 @Suppress("LongMethod") // Every action of the controls bar is listed here, in one place.
 @Composable
 private fun PagesWithControls(
@@ -487,9 +488,41 @@ private fun PagesWithControls(
         viewModel.annotations.annotations
             .collectAsState()
             .value != null
-    LaunchedEffect(state.position) { controlsVisible = false }
     RevealBarForLittleText(state.book) { controlsVisible = true }
-    Box {
+    BackHandler(enabled = controlsVisible) { controlsVisible = false }
+    ReaderStage(
+        isSteppedBack = controlsVisible,
+        above = {
+            ReaderControlsBar(
+                visible = controlsVisible,
+                actions =
+                    ReaderControlActions(
+                        onBack = viewModel::close,
+                        onChapters = { setup.navigation.onShowOverlay(ReaderOverlay.CHAPTERS) },
+                        onTextSettings = setup.navigation.onOpenSettings,
+                        onSearch = { setup.navigation.onShowOverlay(ReaderOverlay.SEARCH) },
+                        bookmark =
+                            pageBookmarked?.let { bookmarked ->
+                                BookmarkToggle(bookmarked, viewModel.annotations::toggleBookmark)
+                            },
+                        onAnnotations =
+                            {
+                                setup.navigation.onShowOverlay(
+                                    ReaderOverlay.ANNOTATIONS,
+                                )
+                            }.takeIf { canAnnotate },
+                    ),
+                onHide = { controlsVisible = false },
+                notice =
+                    ReaderNotice(
+                        stringResource(R.string.reader_little_text_notice),
+                        stringResource(R.string.reader_original_pdf_action),
+                        { setup.navigation.onShowOverlay(ReaderOverlay.ORIGINAL_PDF) },
+                    ).takeIf { state.book.metadata.hasLittleText },
+            )
+        },
+        below = {},
+    ) {
         ReaderScreen(
             chapter = state.chapter,
             position = readingPositionOf(state, viewModel) { controlsVisible = !controlsVisible },
@@ -503,33 +536,7 @@ private fun PagesWithControls(
                     .collectAsState()
                     .value,
             onAddNote = if (canAnnotate) viewModel.annotations::addNote else null,
-        )
-        ReaderControlsBar(
-            visible = controlsVisible,
-            actions =
-                ReaderControlActions(
-                    onBack = viewModel::close,
-                    onChapters = { setup.navigation.onShowOverlay(ReaderOverlay.CHAPTERS) },
-                    onTextSettings = setup.navigation.onOpenSettings,
-                    onSearch = { setup.navigation.onShowOverlay(ReaderOverlay.SEARCH) },
-                    bookmark =
-                        pageBookmarked?.let { bookmarked ->
-                            BookmarkToggle(bookmarked, viewModel.annotations::toggleBookmark)
-                        },
-                    onAnnotations =
-                        {
-                            setup.navigation.onShowOverlay(
-                                ReaderOverlay.ANNOTATIONS,
-                            )
-                        }.takeIf { canAnnotate },
-                ),
-            onHide = { controlsVisible = false },
-            notice =
-                ReaderNotice(
-                    stringResource(R.string.reader_little_text_notice),
-                    stringResource(R.string.reader_original_pdf_action),
-                    { setup.navigation.onShowOverlay(ReaderOverlay.ORIGINAL_PDF) },
-                ).takeIf { state.book.metadata.hasLittleText },
+            isSteppedBack = controlsVisible,
         )
     }
 }

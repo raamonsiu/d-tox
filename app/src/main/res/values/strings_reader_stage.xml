@@ -1,0 +1,5 @@
+<resources>
+    <string name="reader_back_to_reading">Volver a leer</string>
+    <string name="reader_previous_page">Página anterior</string>
+    <string name="reader_next_page">Página siguiente</string>
+</resources>
