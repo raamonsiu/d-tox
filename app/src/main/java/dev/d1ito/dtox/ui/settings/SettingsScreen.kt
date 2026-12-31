@@ -77,7 +77,7 @@ internal val switchLabels = listOf(true to R.string.settings_on, false to R.stri
  * @param onChange receives each edit of the current settings.
  * @param content the "Contenido" section, `null` until it is read.
  * @param reminders the "Avisos" section, `null` until it is read.
- * @param onBack closes the screen.
+ * @param onBack closes the screen; `null` hides its button, when the bottom bar is there.
  * @param onOpenAbout opens the version and licenses screen.
  * @param data the "Datos" section, shown just before "Acerca de".
  */
@@ -89,7 +89,7 @@ fun SettingsContent(
     onChange: SettingsEdit,
     content: ContentSettings?,
     reminders: ReminderSettingsSectionState?,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
     data: @Composable () -> Unit = {},
@@ -104,7 +104,7 @@ fun SettingsContent(
                 .padding(screenMargin),
         verticalArrangement = Arrangement.spacedBy(settingSpacing),
     ) {
-        TextAction(stringResource(R.string.settings_back), onBack)
+        if (onBack != null) TextAction(stringResource(R.string.settings_back), onBack)
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge)
         Text(
             stringResource(R.string.settings_section_reading),

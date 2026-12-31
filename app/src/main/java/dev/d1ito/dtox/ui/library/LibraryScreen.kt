@@ -68,7 +68,6 @@ private val minimumTouchTarget = 48.dp
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onOpenBook: (BookIdentifier) -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val contentResolver = LocalContext.current.contentResolver
@@ -82,7 +81,6 @@ fun LibraryScreen(
             onAddBook = { picker.launch(pickableMimeTypes) },
             onOpenBook = { entry -> onOpenBook(entry.bookIdentifier) },
             onRemoveBook = { entry -> viewModel.removeBook(entry.bookIdentifier) },
-            onOpenSettings = onOpenSettings,
             onScanFolders = viewModel::scanWatchedFolders,
         ),
     )
@@ -94,14 +92,12 @@ fun LibraryScreen(
  * @property onAddBook opens the document picker.
  * @property onOpenBook opens the touched book.
  * @property onRemoveBook removes a book the user confirmed to remove.
- * @property onOpenSettings opens the settings; `null` hides the button.
  * @property onScanFolders looks for books in the watched folders now.
  */
 class LibraryActions(
     val onAddBook: () -> Unit,
     val onOpenBook: (LibraryEntry) -> Unit,
     val onRemoveBook: (LibraryEntry) -> Unit,
-    val onOpenSettings: (() -> Unit)? = null,
     val onScanFolders: () -> Unit = {},
 )
 
@@ -174,7 +170,7 @@ private fun BookListWithRemoval(
 
 /**
  * The title, "Añadir libro" (disabled while importing), "Buscar libros ahora" when there are
- * watched folders (disabled while scanning), "Ajustes" and the last message.
+ * watched folders (disabled while scanning) and the last message.
  */
 @Composable
 private fun LibraryHeader(
@@ -194,9 +190,6 @@ private fun LibraryHeader(
             val label = if (state.isScanning) R.string.library_scanning else R.string.library_scan
             Text(stringResource(label))
         }
-    }
-    actions.onOpenSettings?.let { open ->
-        TextButton(onClick = open) { Text(stringResource(R.string.library_settings)) }
     }
     state.message?.let { message -> MutedText(stringResource(message.textResource())) }
 }
