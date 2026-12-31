@@ -6,6 +6,7 @@ import dev.d1ito.dtox.data.storage.BookSource
 import dev.d1ito.dtox.data.storage.ReadingProgress
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Book
+import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.readingPercentAt
 import dev.d1ito.dtox.domain.relocate
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,8 @@ import java.time.Clock
  * the file as stored at that moment, so annotations written meanwhile are kept.
  *
  * @param waitBeforeSaving suspends for the debounce time, e.g. `delay(2.seconds)`.
+ * @param onFlushed called after each [flush], once the latest position is stored, e.g. to show it
+ *   in the library.
  * @param scope runs the saves; cancelling it drops a pending save, so [flush] first.
  */
 class ReadingProgressKeeper(
@@ -33,6 +36,7 @@ class ReadingProgressKeeper(
     private val clock: Clock,
     private val waitBeforeSaving: suspend () -> Unit,
     private val scope: CoroutineScope,
+    private val onFlushed: suspend (BookIdentifier) -> Unit = {},
 ) {
     private val saveLock = Mutex()
     private var openBook: Book? = null
@@ -91,9 +95,13 @@ class ReadingProgressKeeper(
 
     /** Saves the latest position now, e.g. when the app goes to the background. */
     fun flush() {
-        if (unsavedPosition == null) return
+        val book = openBook ?: return
         pendingSave?.cancel()
-        pendingSave = scope.launch { saveUnsavedPosition() }
+        pendingSave =
+            scope.launch {
+                saveUnsavedPosition()
+                onFlushed(book.identifier)
+            }
     }
 
     private suspend fun saveUnsavedPosition() =

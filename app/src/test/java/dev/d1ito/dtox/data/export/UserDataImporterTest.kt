@@ -111,6 +111,10 @@ class UserDataImporterTest {
 
         val indexed = indexedAfterImport(listOf(listed), added = listOf(listed), listOf(merged))
 
-        assertEquals(listOf(listed.copy(lastOpenedAt = LATER)), indexed)
+        val percentRead = merged.progress?.percent
+        assertEquals(
+            listOf(listed.copy(lastOpenedAt = LATER, percentRead = percentRead)),
+            indexed,
+        )
     }
 }

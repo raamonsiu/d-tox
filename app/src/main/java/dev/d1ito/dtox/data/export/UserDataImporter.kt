@@ -131,7 +131,7 @@ private inline fun Result<Unit>.andThen(next: () -> Result<Unit>): Result<Unit> 
 
 /**
  * The library after an import: [current] (folder sources included) plus the [added] books it did
- * not list, each with `finished` and the last reading time refreshed from the [merged] progress.
+ * not list, each with its progress and the last reading time refreshed from the [merged] progress.
  */
 internal fun indexedAfterImport(
     current: List<LibraryEntry>,
@@ -153,6 +153,7 @@ internal fun indexedAfterImport(
         val progress = progressByBook[entry.bookIdentifier] ?: return@map entry
         entry.copy(
             finished = progress.finished,
+            percentRead = progress.percent,
             lastOpenedAt = laterOf(entry.lastOpenedAt, progress.updatedAt),
         )
     }

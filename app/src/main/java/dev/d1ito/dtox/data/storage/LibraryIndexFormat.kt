@@ -63,6 +63,7 @@ private data class EntryDocument(
     val lastOpenedAt: String? = null,
     val finished: Boolean = false,
     val source: FolderSourceDocument? = null,
+    val percentRead: Double? = null,
 ) {
     /**
      * @throws IllegalArgumentException for an invalid identifier.
@@ -77,6 +78,7 @@ private data class EntryDocument(
             lastOpenedAt = lastOpenedAt?.let(Instant::parse),
             finished = finished,
             source = source?.toSource(),
+            percentRead = percentRead?.takeIf { it in 0.0..1.0 },
         )
 
     companion object {
@@ -89,6 +91,7 @@ private data class EntryDocument(
                 lastOpenedAt = entry.lastOpenedAt?.toString(),
                 finished = entry.finished,
                 source = entry.source?.toDocument(),
+                percentRead = entry.percentRead,
             )
     }
 }

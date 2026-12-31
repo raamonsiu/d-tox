@@ -113,6 +113,7 @@ class LibraryIndexTest {
                 "$QUIJOTE_HEX.epub",
                 NOW,
                 true,
+                percentRead = 0.4,
             )
         val withoutData =
             LibraryEntry(
@@ -122,6 +123,7 @@ class LibraryIndexTest {
                 "$NIEBLA_HEX.md",
                 null,
                 false,
+                percentRead = 0.0,
             )
         assertEquals(listOf(withData, withoutData), index.entries.value)
     }
@@ -193,6 +195,7 @@ class LibraryIndexTest {
         fileName = "$hex.epub",
         lastOpenedAt,
         finished = false,
+        percentRead = 0.0,
     )
 
     private fun bookData(

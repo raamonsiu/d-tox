@@ -157,13 +157,30 @@ class ReadingProgressKeeperTest {
         assertTrue(saved.finished)
     }
 
-    private fun keeper(store: InMemoryBookDataStore) =
-        ReadingProgressKeeper(
-            store = store,
-            clock = Clock.fixed(NOW, ZoneOffset.UTC),
-            waitBeforeSaving = { debounceEnds.receive() },
-            scope = CoroutineScope(Dispatchers.Unconfined),
-        )
+    @Test
+    fun flush_tellsOnceTheLatestPositionIsStored_evenIfItAlreadyWas() {
+        val store = InMemoryBookDataStore()
+        val writesWhenTold = mutableListOf<Int>()
+        val keeper = keeper(store) { writesWhenTold += store.writes.size }
+        runBlocking { keeper.open(book, "libro.md") }
+
+        keeper.onPositionChanged(anchor(10))
+        keeper.flush()
+        keeper.flush()
+
+        assertEquals(listOf(1, 1), writesWhenTold)
+    }
+
+    private fun keeper(
+        store: InMemoryBookDataStore,
+        onFlushed: suspend (BookIdentifier) -> Unit = {},
+    ) = ReadingProgressKeeper(
+        store = store,
+        clock = Clock.fixed(NOW, ZoneOffset.UTC),
+        waitBeforeSaving = { debounceEnds.receive() },
+        scope = CoroutineScope(Dispatchers.Unconfined),
+        onFlushed = onFlushed,
+    )
 
     private fun anchor(offset: Int): Anchor =
         Anchor
