@@ -26,9 +26,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 private val panelVerticalPadding = 8.dp
-private val minimumTouchTarget = 48.dp
 
 /** The step of the panel under an annotation row of the list (docs/04-design.md). */
 private enum class PanelMode { ACTIONS, EDITING, CONFIRMING_DELETE }

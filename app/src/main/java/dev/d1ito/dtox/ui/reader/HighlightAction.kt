@@ -18,9 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-
-/** Minimum touch target, as every reader control (docs/04-design.md: zonas táctiles ≥ 48 dp). */
-private val minimumTouchTarget = 48.dp
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 private val dividerThickness = 1.dp
 

@@ -41,6 +41,7 @@ import dev.d1ito.dtox.R
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 /** Types offered in the picker. Markdown often arrives as octet-stream; the importer checks. */
 private val pickableMimeTypes =
@@ -55,9 +56,6 @@ private val pickableMimeTypes =
 
 private val screenMargin = 24.dp
 private val entrySpacing = 16.dp
-
-/** Minimum touch target of each book row (docs/04-design.md: zonas táctiles ≥ 48 dp). */
-private val minimumTouchTarget = 48.dp
 
 /**
  * The library (docs/04-design.md §Biblioteca): a plain text list and "Añadir libro".
