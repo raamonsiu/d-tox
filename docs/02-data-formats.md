@@ -122,6 +122,7 @@ Reglas:
 - Campos desconocidos se **preservan** al reescribir (compatibilidad hacia delante); dentro de `annotations`, emparejando cada anotación por `id`.
 - Escritura atómica: escribir a `*.tmp`, `fsync`, `rename`.
 - Guardado del progreso con _debounce_ (p. ej. 2 s tras cambiar de página y al pasar a segundo plano), no en cada cambio.
+- `finished` pasa a `true` al mostrarse la última página con texto, aunque sea la única, y no vuelve a `false` por leer páginas anteriores.
 - `version` entero; se migra al abrir si es menor.
 
 **Por qué JSON por libro y no una línea global `[idlibro, pos, nota]`:** sigue siendo plano y legible, pero es más fácil de fusionar, de borrar por libro y de validar.

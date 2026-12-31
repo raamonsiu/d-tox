@@ -13,6 +13,7 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.domain.anchorAt
+import dev.d1ito.dtox.domain.endsAt
 import dev.d1ito.dtox.domain.textOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -143,11 +144,19 @@ class ReaderViewModel(
                 pageStart.chapter in current.book.chapters.indices
             ) {
                 saved.savePosition(pageStart)
-                progressKeeper?.onPositionChanged(withQuote(current.book, pageStart))
+                progressKeeper?.onPositionChanged(current.book.withQuote(pageStart))
                 current.copy(position = pageStart)
             } else {
                 current
             }
+        }
+    }
+
+    /** Marks the book as finished when the page on screen, which ends at [pageEnd], is its last. */
+    fun onPageShown(pageEnd: Anchor) {
+        val reading = mutableState.value as? ReaderUiState.Reading ?: return
+        if (reading.book.endsAt(pageEnd)) {
+            progressKeeper?.onEndShown(reading.book.withQuote(reading.position))
         }
     }
 
@@ -199,13 +208,6 @@ class ReaderViewModel(
         return ReaderUiState.Reading(book, restored ?: bookStart)
     }
 
-    /** The same position with the quote that lets it be relocated later. */
-    private fun withQuote(
-        book: Book,
-        position: Anchor,
-    ): Anchor =
-        book.anchorAt(position.chapter, position.block, position.offset).getOrDefault(position)
-
     companion object {
         /**
          * @param container source of the book loader, the stores and the main dispatcher.
@@ -242,6 +244,10 @@ class ReaderViewModel(
             }
     }
 }
+
+/** [position] with the quote that lets it be relocated later. */
+private fun Book.withQuote(position: Anchor): Anchor =
+    anchorAt(position.chapter, position.block, position.offset).getOrDefault(position)
 
 /** The first position of any book. Zeros are never negative, so creating it cannot fail. */
 private val bookStart: Anchor = chapterStart(0)

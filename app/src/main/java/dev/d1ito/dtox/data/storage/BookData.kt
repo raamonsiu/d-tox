@@ -38,7 +38,7 @@ data class BookSource(
 /**
  * @property anchor position in the document; its quote helps relocate it if the text changes.
  * @property percent fraction read, `0.0..1.0`.
- * @property finished the user marked the book as read.
+ * @property finished the reader has reached the end of the book at some point.
  */
 data class ReadingProgress(
     val anchor: Anchor,

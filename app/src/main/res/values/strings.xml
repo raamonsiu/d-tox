@@ -22,7 +22,6 @@
     <string name="library_remove_confirm">Quitar</string>
     <string name="library_remove_cancel">Cancelar</string>
     <string name="library_remove_failed">No se pudo quitar el libro.</string>
-    <string name="library_settings">Ajustes</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_back">Volver</string>
     <string name="settings_section_reading">Lectura</string>
