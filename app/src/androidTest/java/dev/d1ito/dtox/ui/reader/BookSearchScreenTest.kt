@@ -88,14 +88,17 @@ class BookSearchScreenTest {
     }
 
     @Test
-    fun theControlsBar_opensTheSearch() {
+    fun theDock_opensTheSearch() {
         var opened = false
         composeRule.setContent {
             DTOXTheme {
-                ReaderControlsBar(
-                    visible = true,
-                    ReaderControlActions(onBack = {}, onSearch = { opened = true }),
-                    onHide = {},
+                ReaderDock(
+                    ReaderControlActions(
+                        onLeave = {},
+                        onChapters = {},
+                        onTextSettings = {},
+                        onSearch = { opened = true },
+                    ),
                 )
             }
         }

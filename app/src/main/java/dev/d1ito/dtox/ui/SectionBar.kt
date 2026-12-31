@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -40,10 +38,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.ui.components.NavigationLabel
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon
 
@@ -53,7 +50,6 @@ private val pillHeight = 34.dp
 private val iconSize = 24.dp
 private val labelSpacing = 4.dp
 private val barPadding = 8.dp
-private val smallestLabel = 10.sp
 private val barSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
 
 /** What the system covers, except the keyboard: the bar stays under it instead of riding up. */
@@ -146,7 +142,7 @@ private fun RowScope.SectionTab(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SectionIcon(section.icon, color, pillTone(selected, interactions))
-        SectionLabel(section, selected, color)
+        NavigationLabel(stringResource(section.label), color, isBold = selected)
     }
 }
 
@@ -182,24 +178,4 @@ private fun SectionIcon(
             modifier = Modifier.size(iconSize),
         )
     }
-}
-
-/** The section's name in one line; it only shrinks when a very large system font needs it. */
-@Composable
-private fun SectionLabel(
-    section: AppSection,
-    selected: Boolean,
-    color: Color,
-) {
-    val style = DTOXTheme.typography.navigation
-    BasicText(
-        text = stringResource(section.label),
-        style =
-            style.copy(
-                color = color,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            ),
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(smallestLabel, style.fontSize),
-    )
 }

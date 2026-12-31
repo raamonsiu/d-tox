@@ -153,7 +153,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 - Toque en el centro → la página **da un paso atrás**: se reduce entera sobre `surface`, con las páginas
   vecinas asomando a los lados, y aparecen los mandos. Nada tapa el texto y la paginación no cambia. Tocar
   la página o atrás devuelve a la lectura. Sin animación.
-  - Arriba: salir, título del libro y marcar la página.
+  - Arriba: salir, título del libro (dos líneas como mucho) y marcar la página, con el icono relleno si
+    ya lo está. Los mandos no se ocultan solos.
   - Abajo: nombre del capítulo y «Quedan 12 páginas», un deslizador por las páginas **del capítulo** y
     cuatro mandos con icono y etiqueta: Índice, Texto, Buscar y Notas.
   - «Texto» abre el panel **Texto y tema** sobre la propia página, que cambia al momento: tema, letra,

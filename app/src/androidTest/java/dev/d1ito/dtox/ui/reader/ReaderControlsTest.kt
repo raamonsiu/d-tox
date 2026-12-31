@@ -1,23 +1,28 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
@@ -26,7 +31,6 @@ import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,26 +42,18 @@ class ReaderControlsTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val calls = mutableListOf<String>()
+
     private fun text(resource: Int): String =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resource)
 
     @Test
-    fun noticeShowsUnderTheButtons_onlyWhenGiven_andItsActionRunsAndHidesTheBar() {
+    fun noticeShowsOverTheTools_onlyWhenGiven_andItsActionRuns() {
         val notice = text(R.string.reader_little_text_notice)
         val action = text(R.string.reader_original_pdf_action)
         var withNotice by mutableStateOf<ReaderNotice?>(null)
         var actionRuns = 0
-        var hides = 0
-        composeRule.setContent {
-            DTOXTheme {
-                ReaderControlsBar(
-                    visible = true,
-                    ReaderControlActions(onBack = {}),
-                    onHide = { hides++ },
-                    notice = withNotice,
-                )
-            }
-        }
+        composeRule.setContent { DTOXTheme { ReaderDock(actions(), withNotice) } }
         composeRule.onNodeWithText(notice).assertDoesNotExist()
 
         withNotice = ReaderNotice(notice, action) { actionRuns++ }
@@ -65,69 +61,42 @@ class ReaderControlsTest {
         composeRule.onNodeWithText(notice).assertIsDisplayed()
         composeRule.onNodeWithText(action).performClick()
         assertEquals(1, actionRuns)
-        assertEquals(1, hides)
     }
 
     @Test
-    fun hiddenBar_showsNothing_andAVisibleOneShowsOnlyActionsItHas() {
-        var visible by mutableStateOf(false)
-        composeRule.setContent {
-            DTOXTheme { ReaderControlsBar(visible, ReaderControlActions(onBack = {}), onHide = {}) }
+    fun everyTool_hasATouchTarget_andRunsItsAction() {
+        composeRule.setContent { DTOXTheme { ReaderDock(actions()) } }
+
+        toolLabels().forEach { label ->
+            composeRule.onNodeWithText(label).assertHeightIsAtLeast(48.dp).performClick()
         }
-        composeRule.onNodeWithText(text(R.string.reader_controls_back)).assertDoesNotExist()
 
-        visible = true
-
-        composeRule.onNodeWithText(text(R.string.reader_controls_back)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.reader_controls_chapters)).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.reader_controls_text)).assertDoesNotExist()
+        assertEquals(listOf("chapters", "text", "search", "annotations"), calls)
     }
 
     @Test
-    fun buttons_haveTouchTargets_runTheirAction_andHideTheBar() {
-        val calls = mutableListOf<String>()
-        var visible by mutableStateOf(true)
-        composeRule.setContent {
-            DTOXTheme {
-                ReaderControlsBar(
-                    visible,
-                    ReaderControlActions(
-                        onBack = { calls += "back" },
-                        onChapters = { calls += "chapters" },
-                        onTextSettings = { calls += "text" },
-                    ),
-                    onHide = { visible = false },
-                )
-            }
-        }
+    fun withoutStoredAnnotations_notesAreNotOffered() {
+        composeRule.setContent { DTOXTheme { ReaderDock(actions(onAnnotations = null)) } }
 
         composeRule
-            .onNodeWithText(text(R.string.reader_controls_chapters))
+            .onNodeWithText(text(R.string.reader_controls_annotations))
+            .assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.reader_controls_search)).assertIsDisplayed()
+    }
+
+    @Test
+    fun topControls_showTheTitle_andLeaveTheBook() {
+        composeRule.setContent {
+            DTOXTheme { ReaderTopControls("Niebla", onLeave = { calls += "leave" }, null) }
+        }
+
+        composeRule.onNodeWithText("Niebla").assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription(text(R.string.reader_leave_book))
             .assertHeightIsAtLeast(48.dp)
             .performClick()
 
-        assertEquals(listOf("chapters"), calls)
-        composeRule.onNodeWithText(text(R.string.reader_controls_back)).assertDoesNotExist()
-    }
-
-    @Test
-    fun bar_hidesByItself_afterTheTimeout() {
-        var visible by mutableStateOf(true)
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            DTOXTheme {
-                ReaderControlsBar(visible, ReaderControlActions(onBack = {}), onHide = {
-                    visible =
-                        false
-                })
-            }
-        }
-        composeRule.mainClock.advanceTimeByFrame()
-        composeRule.onNodeWithText(text(R.string.reader_controls_back)).assertIsDisplayed()
-
-        composeRule.mainClock.advanceTimeBy(READER_CONTROLS_AUTO_HIDE.inWholeMilliseconds + 100)
-
-        composeRule.onNodeWithText(text(R.string.reader_controls_back)).assertDoesNotExist()
+        assertEquals(listOf("leave"), calls)
     }
 
     @Test
@@ -168,65 +137,41 @@ class ReaderControlsTest {
     }
 
     @Test
-    fun allButtons_fitOneLineWithoutBreakingWords_at360dp() {
-        val labels = allLabels()
+    fun allTools_fitInOneRow_onANarrowScreenWithLargeText() {
         composeRule.setContent {
-            DTOXTheme {
-                ReaderControlsBar(
-                    true,
-                    allActions(),
-                    onHide = {},
-                    modifier = Modifier.requiredWidth(360.dp),
-                )
+            val density = Density(LocalDensity.current.density, fontScale = 2f)
+            CompositionLocalProvider(LocalDensity provides density) {
+                DTOXTheme { Box(Modifier.requiredWidth(320.dp)) { ReaderDock(actions()) } }
             }
         }
 
-        labels.forEach { label ->
-            val bounds = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
-            assertTrue("«$label» starts inside the bar", bounds.left >= 0.dp)
-            assertTrue("«$label» ends inside the bar", bounds.right <= 360.dp)
-            assertTrue("«$label» is on one line", bounds.height <= 48.dp)
-            composeRule.onNodeWithText(label).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        }
-    }
-
-    @Test
-    fun buttons_stayReachableByScrolling_at274dp() {
-        val labels = allLabels()
-        composeRule.setContent {
-            DTOXTheme {
-                ReaderControlsBar(
-                    true,
-                    allActions(),
-                    onHide = {},
-                    modifier = Modifier.requiredWidth(274.dp),
-                )
+        val tops =
+            toolLabels().map { label ->
+                composeRule
+                    .onNodeWithText(label)
+                    .assertIsDisplayed()
+                    .assertWidthIsAtLeast(48.dp)
+                    .getUnclippedBoundsInRoot()
+                    .top
             }
-        }
 
-        labels.forEach { label ->
-            val bounds = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
-            assertTrue("«$label» is on one line", bounds.height <= 48.dp)
-        }
+        assertEquals(1, tops.distinct().size)
     }
 
-    private fun allLabels(): List<String> =
+    private fun toolLabels(): List<String> =
         listOf(
-            R.string.reader_controls_back,
             R.string.reader_controls_chapters,
             R.string.reader_controls_text,
             R.string.reader_controls_search,
-            R.string.reader_controls_bookmarked,
             R.string.reader_controls_annotations,
         ).map(::text)
 
-    private fun allActions() =
+    private fun actions(onAnnotations: (() -> Unit)? = { calls += "annotations" }) =
         ReaderControlActions(
-            onBack = {},
-            onChapters = {},
-            onTextSettings = {},
-            onSearch = {},
-            bookmark = BookmarkToggle(bookmarked = true, onToggle = {}),
-            onAnnotations = {},
+            onLeave = { calls += "leave" },
+            onChapters = { calls += "chapters" },
+            onTextSettings = { calls += "text" },
+            onSearch = { calls += "search" },
+            onAnnotations = onAnnotations,
         )
 }
