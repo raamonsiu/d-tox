@@ -9,7 +9,7 @@ package dev.d1ito.dtox.domain
  *   end of the last block. Positions past the end of a block, chapter or book are clamped.
  */
 fun Book.readingPercentAt(anchor: Anchor): Double {
-    val chapterLengths = chapters.map { chapter -> chapter.blocks.sumOf(Block::textLength) }
+    val chapterLengths = chapters.map(Chapter::textLength)
     val totalLength = chapterLengths.sum()
     if (totalLength == 0) return 0.0
     val readLength =
@@ -20,6 +20,9 @@ fun Book.readingPercentAt(anchor: Anchor): Double {
         }
     return (readLength.toDouble() / totalLength).coerceIn(0.0, 1.0)
 }
+
+/** Characters of block text in the whole book: how long it is, whatever the screen or font. */
+fun Book.textLength(): Int = chapters.sumOf(Chapter::textLength)
 
 /** @return whether no text is left after [anchor]; never for a book without text. */
 fun Book.endsAt(anchor: Anchor): Boolean = readingPercentAt(anchor) >= 1.0
@@ -34,5 +37,7 @@ private fun Book.lengthReadInChapter(anchor: Anchor): Int {
         )
     return blocksBefore + offsetInBlock
 }
+
+private fun Chapter.textLength(): Int = blocks.sumOf(Block::textLength)
 
 private fun Block.textLength(): Int = textOrNull?.length ?: 0

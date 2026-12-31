@@ -19,6 +19,11 @@ class ReadingPercentTest {
         )
 
     @Test
+    fun textLength_countsOnlyBlockText() {
+        assertEquals(40, book.textLength())
+    }
+
+    @Test
     fun start_isZero() {
         assertEquals(0.0, book.readingPercentAt(anchor(0, 0, 0)), TOLERANCE)
     }
