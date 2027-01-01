@@ -1,42 +1,46 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.ui.components.PrimaryButton
+import dev.d1ito.dtox.ui.components.sharedWidths
+import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
+import dev.d1ito.dtox.ui.theme.LineIcon
+import dev.d1ito.dtox.ui.theme.Spacing
 
 private val dividerThickness = 1.dp
 
-/** Height of [HighlightBar]: its touch target and the line between it and the text. */
-internal val highlightBarHeight: Dp = minimumTouchTarget + dividerThickness
+/** Kept free between the actions and the selected text. */
+private val clearance = Spacing.small
 
-/** Where [HighlightBar] goes on the page area. */
+/** Where [SelectionActions] go on the page area. */
 enum class HighlightBarPlacement { BOTTOM, TOP }
 
 /**
- * Chooses where the «Resaltar» bar goes so it does not cover the selected text: at the bottom of
- * the page area, unless the selection reaches into that band and the band at the top is free. A
- * selection that reaches into both leaves the bar at the bottom.
+ * Chooses where the actions go so they do not cover the selected text: at the bottom of the page
+ * area, unless the selection reaches into that band and the band at the top is free. A
+ * selection that reaches into both leaves them at the bottom.
  *
  * @param selectedSpan top and bottom, in pixels from the top of the page area, of the lines that
- *   show the selection; `null` when unknown, which keeps the bar at the bottom.
+ *   show the selection; `null` when unknown, which keeps them at the bottom.
  * @param pageHeight height of the page area in pixels.
- * @param barHeight height of the bar in pixels.
+ * @param barHeight pixels of the page area the actions take, from its top or its bottom edge.
  */
 fun highlightBarPlacement(
     selectedSpan: ClosedFloatingPointRange<Float>?,
@@ -51,52 +55,143 @@ fun highlightBarPlacement(
 }
 
 /**
- * A strip of the page background with plain text actions, «Resaltar» and «Nota», at its end and a
- * divider line on the side of the text (RF-20, RF-21). No accent color, icon, toolbar or
- * animation: it appears and disappears with the selection. Taps on its empty part do nothing, so
- * they neither clear the selection nor turn the page.
+ * What can be done with the selected text.
  *
- * @param placement whether it sits at the bottom or at the top of the page area.
- * @param onHighlight highlights the selected text; `null` leaves «Resaltar» out.
- * @param onNote starts a note on the selected text; `null` leaves «Nota» out.
+ * @property onHighlight highlights it; `null` leaves «Resaltar» out.
+ * @property onNote starts a note on it; `null` leaves «Nota» out.
+ */
+internal class SelectedTextActions(
+    val onHighlight: (() -> Unit)?,
+    val onNote: (() -> Unit)?,
+)
+
+/**
+ * «Resaltar» and «Nota» for the selected text, in a pill in ink at the foot of the page (RF-20,
+ * RF-21, D-48), or at its head if the selection reaches the foot. It appears and disappears with
+ * the selection, without animation.
+ *
+ * @param selectedSpan top and bottom of the selected lines, as in [highlightBarPlacement].
+ * @param overhang how far the pill goes into the margins over and under the page area.
  */
 @Composable
-internal fun HighlightBar(
-    placement: HighlightBarPlacement,
+internal fun SelectionActions(
+    actions: SelectedTextActions,
+    selectedSpan: ClosedFloatingPointRange<Float>?,
+    overhang: Dp,
     modifier: Modifier = Modifier,
-    onHighlight: (() -> Unit)?,
-    onNote: (() -> Unit)?,
 ) {
-    Column(
+    if (actions.onHighlight == null && actions.onNote == null) return
+    Layout(
+        content = { ActionsPill(actions) },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val pill = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val (width, height) = constraints.maxWidth to constraints.maxHeight
+        val covered = pill.height - overhang.roundToPx()
+        val placement =
+            highlightBarPlacement(selectedSpan, height.toFloat(), covered + clearance.toPx())
+        val top =
+            when (placement) {
+                HighlightBarPlacement.BOTTOM -> height - covered
+                HighlightBarPlacement.TOP -> covered - pill.height
+            }
+        layout(width, height) { pill.placeRelative((width - pill.width) / 2, top) }
+    }
+}
+
+/** Touching the pill between its actions does nothing: the selection stays and no page turns. */
+@Composable
+private fun ActionsPill(actions: SelectedTextActions) {
+    val (onHighlight, onNote) = actions.onHighlight to actions.onNote
+    Layout(
+        contents =
+            listOf(
+                {
+                    onHighlight?.let {
+                        PillAction(
+                            LineIcon.HIGHLIGHT,
+                            R.string.reader_highlight,
+                            it,
+                        )
+                    }
+                    onNote?.let { PillAction(LineIcon.NOTE_SHEET, R.string.reader_note, it) }
+                },
+                {
+                    val divides = onHighlight != null && onNote != null
+                    if (divides) Box(Modifier.background(DTOXTheme.palette.textMuted))
+                },
+            ),
         modifier =
-            modifier
-                .fillMaxWidth()
-                .background(DTOXTheme.palette.background)
+            Modifier
+                .clip(Corners.panel)
+                .background(DTOXTheme.palette.text)
                 .pointerInput(Unit) { detectTapGestures {} },
-    ) {
-        if (placement == HighlightBarPlacement.BOTTOM) BarDivider()
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            onHighlight?.let { BarAction(R.string.reader_highlight, it) }
-            onNote?.let { BarAction(R.string.reader_note, it) }
-        }
-        if (placement == HighlightBarPlacement.TOP) BarDivider()
+    ) { (buttons, dividers), constraints ->
+        layoutActions(buttons, dividers.firstOrNull(), constraints.maxWidth)
     }
 }
 
 @Composable
-private fun BarAction(
-    label: Int,
+private fun PillAction(
+    icon: LineIcon,
+    @StringRes label: Int,
     onClick: () -> Unit,
 ) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget),
-    ) {
-        Text(text = stringResource(label), color = DTOXTheme.palette.text)
+    PrimaryButton(stringResource(label), icon, onClick)
+}
+
+/** Side by side, as equal in width as they fit, or else one under another. */
+private fun MeasureScope.layoutActions(
+    actions: List<Measurable>,
+    divider: Measurable?,
+    availableWidth: Int,
+): MeasureResult {
+    val needed = actions.map { action -> action.maxIntrinsicWidth(Constraints.Infinity) }
+    val width = minOf(needed.max() * actions.size, availableWidth)
+    return if (needed.sum() <= availableWidth) {
+        layoutInARow(actions, sharedWidths(needed, width), divider)
+    } else {
+        layoutInAColumn(actions, minOf(needed.max(), availableWidth), divider)
     }
 }
 
-@Composable
-private fun BarDivider() {
-    HorizontalDivider(thickness = dividerThickness, color = DTOXTheme.palette.divider)
+private fun MeasureScope.layoutInARow(
+    actions: List<Measurable>,
+    widths: List<Int>,
+    divider: Measurable?,
+): MeasureResult {
+    val sized = actions.zip(widths)
+    val height = sized.maxOf { (action, width) -> action.maxIntrinsicHeight(width) }
+    val placeables =
+        sized.map { (action, width) -> action.measure(Constraints.fixed(width, height)) }
+    val inset = Spacing.large.roundToPx()
+    val line =
+        divider?.measure(Constraints.fixed(dividerThickness.roundToPx(), height - 2 * inset))
+    return layout(widths.sum(), height) {
+        var start = 0
+        placeables.forEach { action ->
+            action.placeRelative(start, 0)
+            start += action.width
+        }
+        line?.placeRelative(widths.first(), inset)
+    }
+}
+
+private fun MeasureScope.layoutInAColumn(
+    actions: List<Measurable>,
+    width: Int,
+    divider: Measurable?,
+): MeasureResult {
+    val placeables = actions.map { action -> action.measure(Constraints.fixedWidth(width)) }
+    val inset = Spacing.large.roundToPx()
+    val line =
+        divider?.measure(Constraints.fixed(width - 2 * inset, dividerThickness.roundToPx()))
+    return layout(width, placeables.sumOf { action -> action.height }) {
+        var top = 0
+        placeables.forEach { action ->
+            action.placeRelative(0, top)
+            top += action.height
+        }
+        line?.placeRelative(inset, placeables.first().height)
+    }
 }

@@ -43,7 +43,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 /** Page turn duration from docs/04-design.md (~200–250 ms). */
 internal const val PAGE_TURN_MILLIS = 225
 
-private val pageVerticalMargin = 32.dp
+/** Free above and under the text; the page number and the actions of a selection use it. */
+internal val pageVerticalMargin = 32.dp
 
 /** Keeps the reading column narrow on wide screens (docs/04-design.md: ≈ 55–70 characters). */
 private val readingColumnMaxWidth = 600.dp

@@ -19,8 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,6 +110,7 @@ internal fun ChapterPager(
         val initialPage = position.restoredAnchor?.let { anchor -> pageIndexOf(pages, anchor) } ?: 0
         val pagerState = remember { PagerState(currentPage = initialPage) { pages.size } }
         val animationsEnabled = rememberPageTurnAnimates(settings.pageAnimation)
+        var isTextSelected by remember { mutableStateOf(false) }
         // Left there when the chapter changes, so the controls keep their size until the next one.
         LaunchedEffect(pagerState) { stage.pages = PagerChapterPages(pagerState) }
         ReportSettledPages(pagerState, stage, pages, position.onPageSettled)
@@ -118,12 +121,27 @@ internal fun ChapterPager(
             stage.isSteppedBack,
             animationsEnabled,
             position,
-        ) { pageIndex, onTouch -> Leaf(paginated, pageIndex, pagerState.currentPage, onTouch) }
-        if (settings.progressIndicator) {
-            Box(Modifier.fillMaxSize().padding(paginated.leaf.textPadding)) {
-                ChapterPageIndicator(pagerState, paginated.leaf.bottomMargin)
-            }
+        ) { pageIndex, onTouch ->
+            val side = pageIndex.compareTo(pagerState.currentPage)
+            Leaf(
+                paginated,
+                pageIndex,
+                onSelectionChange = { selected -> isTextSelected = selected != null },
+                cover = onTouch?.let { { LeafButton(side, onTouch) } },
+            )
         }
+        // The actions of the selection take its place meanwhile.
+        if (settings.progressIndicator && !isTextSelected) LeafProgress(paginated.leaf, pagerState)
+    }
+}
+
+@Composable
+private fun LeafProgress(
+    leaf: PageLeaf,
+    pagerState: PagerState,
+) {
+    Box(Modifier.fillMaxSize().padding(leaf.textPadding)) {
+        ChapterPageIndicator(pagerState, leaf.bottomMargin)
     }
 }
 
@@ -175,18 +193,19 @@ private fun LeafPager(
 /**
  * One page of [paginated] on its sheet, with the text centered in the reading column.
  *
- * @param onTouch makes the whole sheet a button, so its text cannot be selected meanwhile;
- *   `null` leaves the page to be read.
+ * @param onSelectionChange receives the selected text, or `null` once there is none.
+ * @param cover drawn over the whole sheet and read by TalkBack instead of its text, which cannot be
+ *   selected meanwhile; `null` leaves the page to be read.
  */
 @Composable
 private fun Leaf(
     paginated: PaginatedChapter,
     pageIndex: Int,
-    currentPage: Int,
-    onTouch: (() -> Unit)?,
+    onSelectionChange: (AnchorRange?) -> Unit,
+    cover: (@Composable () -> Unit)?,
 ) {
-    val edges = if (onTouch == null) Modifier else Modifier.clip(Corners.spine)
-    val spoken = if (onTouch == null) Modifier else Modifier.clearAndSetSemantics {}
+    val edges = if (cover == null) Modifier else Modifier.clip(Corners.spine)
+    val spoken = if (cover == null) Modifier else Modifier.clearAndSetSemantics {}
     Box(Modifier.fillMaxSize().then(edges).background(DTOXTheme.palette.background)) {
         Box(
             Modifier.fillMaxSize().padding(paginated.leaf.textPadding).then(spoken),
@@ -198,11 +217,12 @@ private fun Leaf(
                 paginated.styles,
                 Modifier.width(paginated.leaf.columnWidth),
                 paginated.highlighting.highlights,
+                onSelectionChange,
                 onHighlight = paginated.highlighting.onHighlight,
                 pageNotes = paginated.highlighting.notes,
             )
         }
-        if (onTouch != null) LeafButton(pageIndex.compareTo(currentPage), onTouch)
+        cover?.invoke()
     }
 }
 

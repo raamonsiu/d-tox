@@ -4,11 +4,12 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Chapter
@@ -41,6 +40,7 @@ import dev.d1ito.dtox.pagination.extendedTo
 import dev.d1ito.dtox.pagination.highlightShades
 import dev.d1ito.dtox.pagination.length
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.Spacing
 import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
 
@@ -54,10 +54,10 @@ import kotlin.math.abs
  *   shaded the same way as the selection, which toggles that shade where it covers them.
  * @param onSelectionChange receives each new non-empty selection, or `null` when it is cleared.
  * @param onHighlight highlights a selection; while text is selected it is offered as «Resaltar»
- *   in a [HighlightBar] at the bottom (or top) of the page area, which fills the height given,
+ *   in [SelectionActions] at the foot (or head) of the page area, which fills the height given,
  *   unless the selection already lies inside one of [highlights]. Tapping it clears the selection.
  * @param pageNotes the notes to mark with a dot on this page and how to write or read one; «Nota»
- *   joins «Resaltar» in the bar and also clears the selection.
+ *   joins «Resaltar» and also clears the selection.
  *   `null` offers no action, e.g. while annotations cannot be stored.
  */
 @Suppress("LongParameterList") // Six inputs plus the conventional Compose modifier.
@@ -77,7 +77,7 @@ internal fun SelectablePageContent(
     val highlightedOnPage =
         remember(page, chapter, highlights) { page.drawnRangesOf(chapter.index, highlights) }
     ReportSelection(selection, onSelectionChange)
-    BoxWithConstraints(modifier = modifier.fillMaxHeight()) {
+    Box(modifier = modifier.fillMaxHeight()) {
         val layouts = selection.textLayouts
         PageContent(
             page,
@@ -93,13 +93,14 @@ internal fun SelectablePageContent(
                 .longPressSelectsText(selection),
             layouts,
         )
-        if (onHighlight != null || pageNotes.onWrite != null) {
-            HighlightBarFor(selection, highlights, onHighlight, pageNotes.onWrite)
-        }
+        ActionsFor(selection, highlights, onHighlight, pageNotes.onWrite)
     }
 }
 
-/** Passes each new non-empty selection of [selection], or `null` when cleared, to [onChange]. */
+/**
+ * Passes each new non-empty selection of [selection], or `null` when it is cleared or its page
+ * goes away, to [onChange].
+ */
 @Composable
 private fun ReportSelection(
     selection: PageSelection,
@@ -111,15 +112,18 @@ private fun ReportSelection(
             .drop(1)
             .collect { range -> reportSelection(range) }
     }
+    DisposableEffect(selection) {
+        onDispose { if (selection.range != null) reportSelection(null) }
+    }
 }
 
 /**
- * The «Resaltar» and «Nota» bar of [selection], placed where it does not cover the selected text;
- * nothing while no text is selected. «Resaltar» is left out when the selection lies inside one of
- * [highlights]. Tapping an action passes the selection to [onHighlight] or [onNote] and clears it.
+ * The actions of [selection], placed where they do not cover the selected text; nothing while no
+ * text is selected. «Resaltar» is left out when the selection lies inside one of [highlights].
+ * Tapping an action passes the selection to [onHighlight] or [onNote] and clears it.
  */
 @Composable
-private fun BoxWithConstraintsScope.HighlightBarFor(
+private fun BoxScope.ActionsFor(
     selection: PageSelection,
     highlights: List<AnchorRange>,
     onHighlight: ((AnchorRange) -> Unit)?,
@@ -127,25 +131,22 @@ private fun BoxWithConstraintsScope.HighlightBarFor(
 ) {
     val selected = selection.range ?: return
     val alreadyHighlighted = highlights.any { highlighted -> highlighted.covers(selected) }
-    val barHeight = with(LocalDensity.current) { highlightBarHeight.toPx() }
-    val placement =
-        highlightBarPlacement(selection.selectedSpan(), constraints.maxHeight.toFloat(), barHeight)
-    val alignment =
-        when (placement) {
-            HighlightBarPlacement.BOTTOM -> Alignment.BottomCenter
-            HighlightBarPlacement.TOP -> Alignment.TopCenter
-        }
 
     fun clearingAfter(action: (AnchorRange) -> Unit): () -> Unit =
         {
             action(selected)
             selection.clear()
         }
-    HighlightBar(
-        placement,
-        Modifier.align(alignment),
-        onHighlight = onHighlight?.takeUnless { alreadyHighlighted }?.let(::clearingAfter),
-        onNote = onNote?.let(::clearingAfter),
+    val actions =
+        SelectedTextActions(
+            onHighlight = onHighlight?.takeUnless { alreadyHighlighted }?.let(::clearingAfter),
+            onNote = onNote?.let(::clearingAfter),
+        )
+    SelectionActions(
+        actions,
+        selection.selectedSpan(),
+        overhang = pageVerticalMargin - Spacing.tiny,
+        Modifier.matchParentSize(),
     )
 }
 

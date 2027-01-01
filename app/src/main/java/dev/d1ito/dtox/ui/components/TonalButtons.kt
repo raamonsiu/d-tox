@@ -5,7 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon
-import dev.d1ito.dtox.ui.theme.ReadingPalette
 import dev.d1ito.dtox.ui.theme.Spacing
 
 private val minimumButtonHeight = 56.dp
@@ -34,29 +35,6 @@ private val iconSize = 24.dp
 
 /** Fully rounded ends in one or two lines; taller, a true pill would cut the first line. */
 internal val buttonShape: Shape = Corners.panel
-
-/** How much a button stands out. */
-internal enum class ButtonEmphasis {
-    /** Ink with the text in the background color. */
-    PRIMARY,
-
-    /** A block in the soft tone. */
-    SECONDARY,
-
-    /** Only its text until it is pressed. */
-    PLAIN,
-}
-
-/**
- * @property container behind the label.
- * @property pressedContainer the same while the button is pressed.
- * @property label the text, readable on both.
- */
-internal data class ButtonColors(
-    val container: Color,
-    val pressedContainer: Color,
-    val label: Color,
-)
 
 /** The main action of a screen, e.g. "Seguir leyendo"; one per screen at most. */
 @Composable
@@ -68,6 +46,20 @@ fun PrimaryButton(
 ) {
     val colors = buttonColorsOf(ButtonEmphasis.PRIMARY, enabled, DTOXTheme.palette)
     TonalButton(label, colors, onClick.takeIf { enabled }, modifier)
+}
+
+/** A main action with its icon before the label, for a few that go together. */
+@Composable
+fun PrimaryButton(
+    label: String,
+    icon: LineIcon,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = buttonColorsOf(ButtonEmphasis.PRIMARY, enabled = true, DTOXTheme.palette)
+    ButtonSurface(colors, onClick, modifier.heightIn(min = minimumButtonHeight)) { isFocused ->
+        ButtonLabel(label, colors.label, isFocused, icon)
+    }
 }
 
 /** An action next to the main one, or the usual one of a screen without a main action. */
@@ -192,38 +184,21 @@ private fun ButtonLabel(
     label: String,
     color: Color,
     isFocused: Boolean,
+    icon: LineIcon? = null,
 ) {
     Box(Modifier.focusRing(isFocused, color), contentAlignment = Alignment.Center) {
-        Text(
-            label,
-            style = DTOXTheme.typography.strong,
-            color = color,
-            textAlign = TextAlign.Center,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.small),
-        )
+        ) {
+            icon?.let { Icon(painterResource(it.resource), null, Modifier.size(iconSize), color) }
+            Text(
+                label,
+                style = DTOXTheme.typography.strong,
+                color = color,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
-
-/** @return the colors of a button in [palette]; a disabled one keeps a readable label. */
-internal fun buttonColorsOf(
-    emphasis: ButtonEmphasis,
-    enabled: Boolean,
-    palette: ReadingPalette,
-): ButtonColors =
-    when (emphasis) {
-        ButtonEmphasis.PRIMARY ->
-            if (enabled) {
-                ButtonColors(palette.text, palette.textMuted, palette.background)
-            } else {
-                ButtonColors(palette.surface, palette.surface, palette.textMuted)
-            }
-        ButtonEmphasis.SECONDARY ->
-            ButtonColors(palette.surface, palette.surfaceStrong, labelOf(enabled, palette))
-        ButtonEmphasis.PLAIN ->
-            ButtonColors(Color.Transparent, palette.surface, labelOf(enabled, palette))
-    }
-
-private fun labelOf(
-    enabled: Boolean,
-    palette: ReadingPalette,
-): Color = if (enabled) palette.text else palette.textMuted

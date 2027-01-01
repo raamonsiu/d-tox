@@ -1,10 +1,14 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -120,6 +125,30 @@ class PageTextSelectionTest {
     }
 
     @Test
+    fun withVeryLargeText_bothActionsAreWhole_inANarrowPage() {
+        composeRule.setContent {
+            val density = Density(LocalDensity.current.density, fontScale = 2f)
+            CompositionLocalProvider(LocalDensity provides density) {
+                DTOXTheme {
+                    SelectionActions(
+                        SelectedTextActions(onHighlight = {}, onNote = {}),
+                        selectedSpan = null,
+                        overhang = 0.dp,
+                        Modifier.requiredSize(312.dp, 400.dp),
+                    )
+                }
+            }
+        }
+
+        val highlight = composeRule.onNodeWithText(highlightLabel())
+        val note = composeRule.onNodeWithText(noteLabel())
+        highlight.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        note.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        val highlightBottom = highlight.fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(note.fetchSemanticsNode().boundsInRoot.top >= highlightBottom)
+    }
+
+    @Test
     fun selectionInsideAHighlight_offersNoResaltar() {
         val wholeFirstBlock = AnchorRange.create(anchor(0, 0), anchor(0, FIRST.length)).getOrThrow()
         val reported =
@@ -202,6 +231,9 @@ class PageTextSelectionTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(
             R.string.reader_highlight,
         )
+
+    private fun noteLabel(): String =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.reader_note)
 
     private fun boundsOf(text: String): Rect =
         composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
