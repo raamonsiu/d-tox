@@ -59,50 +59,79 @@ fun fontFamilyOf(font: ReadingFont): FontFamily =
         ReadingFont.IBM_PLEX_MONO -> IbmPlexMonoFontFamily
     }
 
+/**
+ * OpenDyslexic needs lines of 1.82 em and is 60 % wider than Libron at the same size. At this scale
+ * its lines are as tall as the 1.4 em of the others, and its words almost as wide as Libron's.
+ */
+private const val OPEN_DYSLEXIC_INTERFACE_SCALE = 0.77f
+
+private fun interfaceScaleOf(font: ReadingFont): Float =
+    when (font) {
+        ReadingFont.LIBRON, ReadingFont.IBM_PLEX_MONO -> 1f
+        ReadingFont.OPEN_DYSLEXIC -> OPEN_DYSLEXIC_INTERFACE_SCALE
+    }
+
+/**
+ * @receiver an interface style with its nominal size (docs/04-design.md, Roles de la interfaz).
+ * @return it in [font], with the size that makes it look like the nominal one and the same line
+ *   height, so changing the typeface does not move the interface.
+ */
+internal fun TextStyle.forInterfaceIn(font: ReadingFont): TextStyle {
+    val scale = interfaceScaleOf(font)
+    return copy(
+        fontFamily = fontFamilyOf(font),
+        fontSize = fontSize * scale,
+        // In em it follows the size: undo the scale.
+        lineHeight = if (lineHeight.isEm) lineHeight / scale else lineHeight,
+    )
+}
+
 // Scale from docs/04-design.md. The bundled families have no medium weight, so headings use bold.
 private val baseFontSize = 18.sp
 private val readingLineHeight = 1.6.em
 private const val HEADING_ONE_SCALE = 1.4f
 private const val HEADING_TWO_SCALE = 1.2f
+private val paragraphStyle =
+    TextStyle(
+        fontWeight = FontWeight.Normal,
+        fontSize = baseFontSize,
+        lineHeight = readingLineHeight,
+    )
 
 /**
  * Typography mapped onto Material roles: `titleLarge` is H1 (book/chapter title), `titleMedium`
  * is H2, `titleSmall` is H3 and `bodyLarge` is the running paragraph. The other roles keep
- * Material's sizes for interface text. Every role uses [fontFamily]: one family for reading and
- * interface (docs/04-design.md, Tipografía).
+ * Material's sizes for interface text. Every role uses the family of [font], one for reading and
+ * interface (docs/04-design.md, Tipografía), sized with [forInterfaceIn]; the book's own text takes
+ * only the proportions between roles from here.
  *
- * @param fontFamily family for every role, usually [fontFamilyOf] the user's choice.
+ * @param font the typeface chosen in the settings.
  * @return the typography for the Material theme.
  */
-fun typographyOf(fontFamily: FontFamily): Typography {
-    val paragraphStyle =
-        TextStyle(
-            fontFamily = fontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = baseFontSize,
-            lineHeight = readingLineHeight,
-        )
+fun typographyOf(font: ReadingFont): Typography {
     val headingStyle = paragraphStyle.copy(fontWeight = FontWeight.Bold)
+    val headingOne = headingStyle.copy(fontSize = baseFontSize * HEADING_ONE_SCALE)
+    val headingTwo = headingStyle.copy(fontSize = baseFontSize * HEADING_TWO_SCALE)
     return Typography().run {
         Typography(
-            displayLarge = displayLarge.copy(fontFamily = fontFamily),
-            displayMedium = displayMedium.copy(fontFamily = fontFamily),
-            displaySmall = displaySmall.copy(fontFamily = fontFamily),
-            headlineLarge = headlineLarge.copy(fontFamily = fontFamily),
-            headlineMedium = headlineMedium.copy(fontFamily = fontFamily),
-            headlineSmall = headlineSmall.copy(fontFamily = fontFamily),
-            titleLarge = headingStyle.copy(fontSize = baseFontSize * HEADING_ONE_SCALE),
-            titleMedium = headingStyle.copy(fontSize = baseFontSize * HEADING_TWO_SCALE),
-            titleSmall = headingStyle,
-            bodyLarge = paragraphStyle,
-            bodyMedium = bodyMedium.copy(fontFamily = fontFamily),
-            bodySmall = bodySmall.copy(fontFamily = fontFamily),
-            labelLarge = labelLarge.copy(fontFamily = fontFamily),
-            labelMedium = labelMedium.copy(fontFamily = fontFamily),
-            labelSmall = labelSmall.copy(fontFamily = fontFamily),
+            displayLarge = displayLarge.forInterfaceIn(font),
+            displayMedium = displayMedium.forInterfaceIn(font),
+            displaySmall = displaySmall.forInterfaceIn(font),
+            headlineLarge = headlineLarge.forInterfaceIn(font),
+            headlineMedium = headlineMedium.forInterfaceIn(font),
+            headlineSmall = headlineSmall.forInterfaceIn(font),
+            titleLarge = headingOne.forInterfaceIn(font),
+            titleMedium = headingTwo.forInterfaceIn(font),
+            titleSmall = headingStyle.forInterfaceIn(font),
+            bodyLarge = paragraphStyle.forInterfaceIn(font),
+            bodyMedium = bodyMedium.forInterfaceIn(font),
+            bodySmall = bodySmall.forInterfaceIn(font),
+            labelLarge = labelLarge.forInterfaceIn(font),
+            labelMedium = labelMedium.forInterfaceIn(font),
+            labelSmall = labelSmall.forInterfaceIn(font),
         )
     }
 }
 
 /** The default typography, in Libron (D-13). */
-val Typography = typographyOf(LibronFontFamily)
+val Typography = typographyOf(ReadingFont.LIBRON)

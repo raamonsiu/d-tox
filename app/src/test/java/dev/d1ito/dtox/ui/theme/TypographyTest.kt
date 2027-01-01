@@ -7,6 +7,8 @@ import dev.d1ito.dtox.domain.ReadingFont
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+private const val TOLERANCE = 0.001f
+
 class TypographyTest {
     @Test
     fun everyTypographyRole_usesLibron() {
@@ -29,7 +31,7 @@ class TypographyTest {
     fun typographyOfEachFont_usesThatFamilyOnEveryRole() {
         ReadingFont.entries.forEach { font ->
             val family = fontFamilyOf(font)
-            rolesOf(typographyOf(family)).forEach { (roleName, style) ->
+            rolesOf(typographyOf(font)).forEach { (roleName, style) ->
                 assertEquals("$roleName must use the $font family", family, style.fontFamily)
             }
         }
@@ -38,11 +40,22 @@ class TypographyTest {
     @Test
     fun headings_useBold_andTheParagraphUsesRegular() {
         ReadingFont.entries.forEach { font ->
-            val typography = typographyOf(fontFamilyOf(font))
+            val typography = typographyOf(font)
 
             listOf(typography.titleLarge, typography.titleMedium, typography.titleSmall)
                 .forEach { heading -> assertEquals(FontWeight.Bold, heading.fontWeight) }
             assertEquals(FontWeight.Normal, typography.bodyLarge.fontWeight)
+        }
+    }
+
+    @Test
+    fun theProportionsTheBookTakes_areTheSameInEveryFont() {
+        ReadingFont.entries.forEach { font ->
+            val typography = typographyOf(font)
+            val paragraphSize = typography.bodyLarge.fontSize.value
+
+            assertEquals(1.4f, typography.titleLarge.fontSize.value / paragraphSize, TOLERANCE)
+            assertEquals(1.2f, typography.titleMedium.fontSize.value / paragraphSize, TOLERANCE)
         }
     }
 

@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.PageMargins
 import dev.d1ito.dtox.domain.ReadingSettings
@@ -49,8 +48,9 @@ private val marginNames =
         PageMargins.WIDE to R.string.settings_margins_wide,
     )
 
-private val smallLetterSize = 16.sp
-private val largeLetterSize = 28.sp
+/** Sizes of the letters at both ends of the size slider, next to the body of the interface. */
+private const val SMALL_LETTER_SCALE = 0.9f
+private const val LARGE_LETTER_SCALE = 1.55f
 
 /**
  * "Texto y tema" (docs/04-design.md, Lector): how the book looks, every option with its own look.
@@ -123,7 +123,7 @@ private fun TextSizeSlider(
     ) {
         val letter = DTOXTheme.typography.body
         val silent = Modifier.clearAndSetSemantics {}
-        Text("A", silent, style = letter.copy(fontSize = smallLetterSize))
+        Text("A", silent, style = letter.copy(fontSize = letter.fontSize * SMALL_LETTER_SCALE))
         ValueSlider(
             label = stringResource(R.string.settings_text_size),
             value = SliderValue(draggedSize ?: size, ReadingSettings.TEXT_SIZE_RANGE),
@@ -134,7 +134,7 @@ private fun TextSizeSlider(
             modifier = Modifier.weight(1f),
             onValueChangeFinished = { draggedSize = null },
         )
-        Text("A", silent, style = letter.copy(fontSize = largeLetterSize))
+        Text("A", silent, style = letter.copy(fontSize = letter.fontSize * LARGE_LETTER_SCALE))
     }
 }
 
