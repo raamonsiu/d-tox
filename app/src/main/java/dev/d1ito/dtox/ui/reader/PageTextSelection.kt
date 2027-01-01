@@ -145,7 +145,8 @@ private fun BoxScope.ActionsFor(
     SelectionActions(
         actions,
         selection.selectedSpan(),
-        overhang = pageVerticalMargin - Spacing.tiny,
+        // The rest of the margin stays free: nothing else separates it from the edge of the screen.
+        overhang = pageVerticalMargin - Spacing.large,
         Modifier.matchParentSize(),
     )
 }
