@@ -2,10 +2,11 @@
 
 Objetivo: **mínimo estímulo visual**. Si un elemento no ayuda a leer, no está.
 
-Dirección visual **«Tonal»**, aprobada por el dev (D-44 a D-46). Se implementa por partes en los issues
-#227 a #253; hasta que se cierre el de una pantalla, el código conserva el diseño anterior. Láminas:
-[leer](design/reading.png), [biblioteca y ajustes](design/library-and-settings.png) y
-[temas](design/themes.png).
+Dirección visual **«Tonal»**, aprobada por el dev (D-44 a D-46 y D-48). Se implementa por partes: #227 a
+#253, hechos, y #293 a #300 para la selección, las notas y el PDF original. Hasta que se cierre el de una
+pantalla, el código conserva el diseño anterior. Láminas: [leer](design/reading.png),
+[biblioteca y ajustes](design/library-and-settings.png), [temas](design/themes.png) y
+[notas y PDF original](design/notes-and-original-pdf.png).
 
 ## Principios visuales
 
@@ -181,10 +182,12 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 - Toque en bordes izquierdo/derecho o deslizamiento → cambia de página.
 - Indicador de progreso: línea de 1 px o texto `12 / 148` muy tenue; desactivable.
 - Pulsación larga → selección → acciones "Resaltar" / "Nota" (v1).
-  - Mientras hay selección, "Resaltar" aparece como texto en una franja del ancho de la columna con fondo
-    `background` y línea `divider` del lado del texto, sin color de acento, icono ni animación. Va abajo
-    del área de la página; si la selección llega a esa franja y arriba hay sitio, va arriba, para no tapar
-    el texto seleccionado. Tocarla guarda el resaltado y quita la selección.
+  - La selección se ve con el sombreado del resaltado y un tirador en cada extremo, en color `text`: una
+    línea y un punto, arriba el del principio y abajo el del final. Arrastrarlos ajusta la selección;
+    tocar fuera la quita.
+  - "Resaltar" y "Nota", con icono y etiqueta, van juntos en una píldora `text` al pie de la página,
+    donde el número. Si la selección llega ahí y arriba hay sitio, va arriba: nunca tapa el texto
+    seleccionado. Tocar una acción quita la selección.
   - Si la selección cae entera dentro de un resaltado ya guardado, "Resaltar" no aparece (no añadiría
     nada). Tampoco aparece si las anotaciones del libro no se pueden guardar (archivo ilegible).
 - Resaltados: sombreado sutil (`highlight`); notas: pequeño punto `·` al final del fragmento (D-39).
@@ -192,17 +195,28 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     del fragmento anotado (en una nota de posición, en su ancla) sin alterar la paginación. Un resaltado
     sin nota no lleva punto.
   - Tocar el punto (zona ≥ 48 dp, con prioridad sobre los mandos y el cambio de página) abre un panel
-    inferior plano: fondo `background`, línea `divider` arriba, sin sombra, velo ni animación, con el
-    texto completo de la nota (desplazable si es largo). Atrás o tocar fuera lo cierra, sin cambiar de página.
+    inferior sobre `surface`, como el de «Texto y tema», sin sombra, velo ni animación: «Tu nota», su texto
+    completo (desplazable si es largo), «Editar» y «Eliminar». Atrás o tocar la página lo cierra, sin
+    cambiar de página. Eliminar pregunta en el mismo panel y avisa de que no se puede deshacer.
+  - El editor de notas es uno solo, en la página y en la lista: encima del teclado, con el fragmento
+    sombreado (dos líneas como mucho), el campo, «Guardar» y «Cancelar». Tocar fuera no lo cierra, para no
+    perder lo escrito.
   - TalkBack anuncia el punto como acción "Nota". Las notas también aparecen en la lista de marcas y
     notas (RF-23), que se abre desde los mandos.
-  - En esa lista, una pulsación larga sobre una fila abre bajo ella sus botones, sin ventana ni
-    animación (como al quitar un libro): "Editar nota" (solo si tiene nota), "Eliminar" y "Cancelar". Editar
-    muestra un campo con la nota y "Guardar"; una nota no puede quedar vacía (para quitarla, se elimina) y un
-    resaltado sí, lo que le quita la nota. Eliminar pide confirmación y no se puede deshacer. Atrás o
-    "Cancelar" cierran el panel. TalkBack anuncia la pulsación larga como "Editar o eliminar".
+  - En esa lista, cada fila tiene un botón `···` («Editar o eliminar») que abre bajo ella sus botones, sin
+    ventana ni animación (como al quitar un libro): "Editar nota" (solo si tiene nota), "Eliminar" y
+    "Cancelar". La pulsación larga sobre la fila hace lo mismo. Una nota no puede quedar vacía (para
+    quitarla, se elimina) y un resaltado sí, lo que le quita la nota. Eliminar pide confirmación y no se
+    puede deshacer. Atrás o "Cancelar" cierran los botones.
 - PDF con poco texto (probable escaneo, RF-06): al abrirlo, los mandos se muestran una vez, y siempre que se muestran llevan encima un aviso sobre `surfaceStrong` («Este PDF tiene poco texto: puede ser un escaneo y lo que se lee, estar incompleto.»). La página se reduce más para hacerle sitio, sin que la tape. Sin icono, color ni animación; no bloquea la lectura.
-  - Bajo el aviso, el botón «Ver el PDF original» abre el visor (D-40, RF-07): una pantalla aparte del lector, a la que solo se entra a mano desde el aviso. Muestra cada página del PDF tal cual, la mayor que cabe en la pantalla, sobre blanco (es el documento, no una imagen decorativa), con el indicador `3 / 20` del lector. Las páginas se pasan como en el lector: deslizar o tocar los bordes, con la misma opción de animación. Solo lectura: sin notas, selección, búsqueda ni zoom. Atrás vuelve al texto.
+  - Bajo el aviso, el botón «Ver el PDF original» abre el visor (D-40, RF-07): una pantalla aparte del
+    lector, a la que solo se entra a mano desde el aviso. Sobre `surface`: arriba, volver, el título y «PDF
+    original»; abajo, «Página 3 de 20», las que quedan y un deslizador. Entre los dos, la página tal cual,
+    la mayor que cabe (es el documento, no una imagen decorativa).
+  - El blanco de la página se atenúa al tono claro del tema: `background` en Papel y Sepia, `text` en Noche.
+    Solo al dibujarla; el archivo no cambia.
+  - Las páginas se pasan también como en el lector: deslizar o tocar los bordes, con la misma opción de
+    animación. Solo lectura: sin notas, selección, búsqueda ni zoom. Atrás o volver llevan al texto.
 
 ### Transición de página
 
@@ -245,11 +259,6 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 - Escalado con la fuente del sistema como valor inicial.
 - Etiquetas de contenido para TalkBack en controles; el texto del lector expuesto como contenido legible.
 - Háptica mínima o ninguna.
-
-## Por diseñar
-
-Selección para resaltar, nota y su edición dentro del lector, y visor del PDF original (#254). Hasta entonces
-siguen como se describen arriba, con los tonos nuevos.
 
 ## Referencias de tono
 
