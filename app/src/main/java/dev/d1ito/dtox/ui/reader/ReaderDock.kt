@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.components.NavigationLabel
-import dev.d1ito.dtox.ui.components.PlainButton
 import dev.d1ito.dtox.ui.components.focusRing
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
@@ -70,7 +68,7 @@ internal fun ReaderDock(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(bottomSides))
                 .padding(horizontal = Spacing.large, vertical = Spacing.medium),
     ) {
-        if (notice != null) NoticeLine(notice)
+        if (notice != null) NoticePanel(notice, Modifier.widthIn(max = dockMaximumWidth))
         chapterPages(Modifier.widthIn(max = dockMaximumWidth).padding(horizontal = Spacing.small))
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
@@ -84,17 +82,6 @@ internal fun ReaderDock(
             }
         }
     }
-}
-
-@Composable
-private fun NoticeLine(notice: ReaderNotice) {
-    Text(
-        notice.text,
-        style = DTOXTheme.typography.support,
-        color = DTOXTheme.palette.textMuted,
-        modifier = Modifier.padding(horizontal = Spacing.small),
-    )
-    PlainButton(notice.actionLabel, notice.onAction)
 }
 
 /** @param label string resource of the text under the icon. */
