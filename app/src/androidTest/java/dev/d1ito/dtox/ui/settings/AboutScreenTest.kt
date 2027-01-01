@@ -3,6 +3,7 @@ package dev.d1ito.dtox.ui.settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -76,11 +77,15 @@ class AboutScreenTest {
             .performClick()
         waitForText("SIL OPEN FONT LICENSE", substring = true)
 
-        composeRule.onNodeWithText(text(R.string.settings_back)).performClick()
+        composeRule
+            .onNodeWithContentDescription(text(R.string.back_to, text(R.string.about_title)))
+            .performClick()
         composeRule.onNodeWithText(text(R.string.about_title)).assertIsDisplayed()
         assertEquals(0, backPresses)
 
-        composeRule.onNodeWithText(text(R.string.settings_back)).performClick()
+        composeRule
+            .onNodeWithContentDescription(text(R.string.back_to, text(R.string.settings_title)))
+            .performClick()
         assertEquals(1, backPresses)
     }
 

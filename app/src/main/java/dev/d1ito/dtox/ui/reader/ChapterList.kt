@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Chapter
+import dev.d1ito.dtox.ui.components.clickableRow
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 
 private const val TITLE_MAXIMUM_LINES = 2

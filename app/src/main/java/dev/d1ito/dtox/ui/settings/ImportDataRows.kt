@@ -18,8 +18,8 @@ private const val ZIP_MIME_TYPE = "application/zip"
 
 /**
  * "Importar datos": the action opens the system "open" dialog (`ACTION_OPEN_DOCUMENT`) for a zip
- * and [viewModel] merges it into the local data. Shown inside the "Datos" section, after
- * exporting.
+ * and [viewModel] merges it into the local data. Shown in "Copia de seguridad",
+ * after exporting.
  */
 @Composable
 fun ImportDataRows(viewModel: DataImportViewModel) {

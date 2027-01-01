@@ -32,7 +32,6 @@ class SettingsContentTest {
 
     private var settings by mutableStateOf(ReadingSettings.Default)
     private var backPresses = 0
-    private var aboutOpenings = 0
 
     private fun text(
         resource: Int,
@@ -43,15 +42,14 @@ class SettingsContentTest {
     private fun showSettings(saveFailed: Boolean = false) {
         composeRule.setContent {
             DTOXTheme {
-                SettingsContent(
-                    settings = settings,
-                    saveFailed = saveFailed,
-                    onChange = { edit -> settings = settings.edit().getOrThrow() },
-                    content = null,
-                    reminders = null,
-                    onBack = { backPresses++ },
-                    onOpenAbout = { aboutOpenings++ },
-                )
+                SettingsPageFrame("Página", backTo = "Ajustes", onBack = { backPresses++ }) {
+                    val onChange: SettingsEdit = { edit ->
+                        settings = settings.edit().getOrThrow()
+                    }
+                    SaveFailure(saveFailed)
+                    TextSettings(settings, onChange)
+                    PageTurnSettings(settings, onChange)
+                }
             }
         }
     }
@@ -102,23 +100,13 @@ class SettingsContentTest {
                 text(R.string.settings_margins_wide),
             ).performScrollTo()
             .performClick()
-        composeRule.onNodeWithText(text(R.string.settings_back)).performClick()
+        composeRule
+            .onNodeWithContentDescription(text(R.string.back_to, "Ajustes"))
+            .assertIsDisplayed()
+            .performClick()
 
         assertEquals(PageMargins.WIDE, settings.margins)
         assertEquals(1, backPresses)
-    }
-
-    @Test
-    fun aboutEntry_opensAbout() {
-        showSettings()
-
-        composeRule
-            .onNodeWithText(
-                text(R.string.settings_about_open),
-            ).performScrollTo()
-            .performClick()
-
-        assertEquals(1, aboutOpenings)
     }
 
     @Test

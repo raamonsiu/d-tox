@@ -7,17 +7,6 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.RawRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -50,13 +38,11 @@ fun AboutScreen(
 ) {
     var openName by rememberSaveable { mutableStateOf<String?>(null) }
     val open = openName?.let(Attributions::named)
-    val context = LocalContext.current
     if (open == null) {
         BackHandler(onBack = onBack)
-        val versionName by produceState<Result<String>?>(null, context) {
-            value = withContext(ioDispatcher) { installedVersionName(context) }
-        }
-        AboutContent(versionName, onOpenLicense = { openName = it.name }, onBack = onBack)
+        AboutContent(rememberInstalledVersion(ioDispatcher), onOpenLicense = {
+            openName = it.name
+        }, onBack = onBack)
     } else {
         BackHandler { openName = null }
         val resources = LocalResources.current
@@ -80,9 +66,11 @@ fun AboutContent(
     onOpenLicense: (Attribution) -> Unit,
     onBack: () -> Unit,
 ) {
-    PlainScrollingScreen {
-        TextAction(stringResource(R.string.settings_back), onBack)
-        Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleLarge)
+    SettingsPageFrame(
+        stringResource(R.string.about_title),
+        backTo = stringResource(R.string.settings_title),
+        onBack,
+    ) {
         versionName?.let { version -> VersionLine(version) }
         Section(R.string.about_section_code)
         MutedText(stringResource(R.string.about_code_notice))
@@ -106,9 +94,7 @@ fun LicenseContent(
     text: Result<String>?,
     onBack: () -> Unit,
 ) {
-    PlainScrollingScreen {
-        TextAction(stringResource(R.string.settings_back), onBack)
-        Text(attribution.name, style = MaterialTheme.typography.titleLarge)
+    SettingsPageFrame(attribution.name, backTo = stringResource(R.string.about_title), onBack) {
         MutedText(attribution.licenseName)
         text?.fold(
             onSuccess = { licenseText -> Text(licenseText, color = DTOXTheme.palette.text) },
@@ -117,19 +103,14 @@ fun LicenseContent(
     }
 }
 
+/** @return the installed version, or `null` while it is read on [ioDispatcher]. */
 @Composable
-private fun PlainScrollingScreen(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(DTOXTheme.palette.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(screenMargin),
-        verticalArrangement = Arrangement.spacedBy(settingSpacing),
-        content = content,
-    )
+internal fun rememberInstalledVersion(ioDispatcher: CoroutineDispatcher): Result<String>? {
+    val context = LocalContext.current
+    val versionName by produceState<Result<String>?>(null, context) {
+        value = withContext(ioDispatcher) { installedVersionName(context) }
+    }
+    return versionName
 }
 
 @Composable

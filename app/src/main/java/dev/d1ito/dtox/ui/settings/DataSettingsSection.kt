@@ -5,7 +5,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,10 +21,10 @@ import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
 /**
- * The "Datos" section (docs/04-design.md §Ajustes) with [viewModel]'s watched folders; "Añadir
+ * The page "Carpetas vigiladas" (docs/04-design.md §Ajustes) with [viewModel]'s folders; "Añadir
  * carpeta" opens the system folder picker (`ACTION_OPEN_DOCUMENT_TREE`).
  *
- * @param extraRows further "Datos" rows shown after the folders, e.g. exporting the user's data.
+ * @param extraRows further rows shown after the folders.
  */
 @Composable
 fun DataSettingsSection(
@@ -64,8 +63,8 @@ class WatchedFolderActions(
 )
 
 /**
- * The "Datos" heading, the watched folders with a "Quitar" action each, "Añadir carpeta", and then
- * [extraRows]. Emits its rows straight into the settings column, like the other sections.
+ * The watched folders with a "Quitar" action each, "Añadir carpeta", and then [extraRows]. Emits
+ * its rows straight into the column of the page, like the other ones.
  */
 @Composable
 internal fun DataSettingsContent(
@@ -73,10 +72,8 @@ internal fun DataSettingsContent(
     actions: WatchedFolderActions,
     extraRows: @Composable () -> Unit = {},
 ) {
-    Text(stringResource(R.string.data_section), style = MaterialTheme.typography.titleMedium)
     if (state.changeFailed) MutedText(stringResource(R.string.data_folders_change_failed))
     Column {
-        MutedText(stringResource(R.string.data_watched_folders))
         if (state.folders.isEmpty()) MutedText(stringResource(R.string.data_no_folders))
         state.folders.forEach { folder -> WatchedFolderRow(folder) { actions.onRemove(folder) } }
         TextAction(stringResource(R.string.data_add_folder), actions.onAdd)

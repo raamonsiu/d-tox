@@ -50,6 +50,7 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.MAXIMUM_SEARCH_RESULTS
 import dev.d1ito.dtox.domain.SearchResult
 import dev.d1ito.dtox.domain.search
+import dev.d1ito.dtox.ui.components.clickableRow
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon

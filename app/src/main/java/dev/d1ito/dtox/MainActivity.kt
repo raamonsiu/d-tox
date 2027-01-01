@@ -40,7 +40,6 @@ import dev.d1ito.dtox.ui.ReaderNavigation
 import dev.d1ito.dtox.ui.ReaderOverlay
 import dev.d1ito.dtox.ui.ReadingSetup
 import dev.d1ito.dtox.ui.SectionScaffold
-import dev.d1ito.dtox.ui.SettingsPage
 import dev.d1ito.dtox.ui.library.LibraryViewModel
 import dev.d1ito.dtox.ui.pdf.OriginalPdfScreen
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
@@ -53,27 +52,20 @@ import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.rememberAnnotationExport
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
-import dev.d1ito.dtox.ui.settings.AboutScreen
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
 import dev.d1ito.dtox.ui.settings.DataExportViewModel
-import dev.d1ito.dtox.ui.settings.DataFolderRows
 import dev.d1ito.dtox.ui.settings.DataFolderViewModel
 import dev.d1ito.dtox.ui.settings.DataImportViewModel
-import dev.d1ito.dtox.ui.settings.DataSettingsSection
-import dev.d1ito.dtox.ui.settings.ExportDataRows
-import dev.d1ito.dtox.ui.settings.ImportDataRows
+import dev.d1ito.dtox.ui.settings.DataViewModels
 import dev.d1ito.dtox.ui.settings.ReadingSettingsViewModel
 import dev.d1ito.dtox.ui.settings.ReminderSettingsViewModel
-import dev.d1ito.dtox.ui.settings.SettingsContent
+import dev.d1ito.dtox.ui.settings.SettingsScreen
 import dev.d1ito.dtox.ui.settings.SettingsViewModels
 import dev.d1ito.dtox.ui.settings.TextSettingsPanel
 import dev.d1ito.dtox.ui.settings.WatchedFoldersViewModel
-import dev.d1ito.dtox.ui.settings.contentSettings
-import dev.d1ito.dtox.ui.settings.reminderSettings
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.WindowMatchesPalette
 import dev.d1ito.dtox.ui.theme.readingPaletteFor
-import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * The only activity. It shows the library, or the reader while a book is open; back closes the
@@ -127,15 +119,6 @@ class MainActivity : ComponentActivity() {
         DataImportViewModel.factory(container, applicationContext)
     }
 
-    /** "Datos": watched folders, export and import of the user data, and the data folder. */
-    private val dataSettings: @Composable () -> Unit = {
-        DataSettingsSection(watchedFoldersViewModel) {
-            ExportDataRows(dataExportViewModel)
-            ImportDataRows(dataImportViewModel)
-            DataFolderRows(dataFolderViewModel)
-        }
-    }
-
     private val annotationExportViewModel: AnnotationExportViewModel by viewModels {
         AnnotationExportViewModel.factory(container, applicationContext)
     }
@@ -157,6 +140,12 @@ class MainActivity : ComponentActivity() {
             settingsViewModel,
             contentPreferencesViewModel,
             reminderSettingsViewModel,
+            DataViewModels(
+                watchedFoldersViewModel,
+                dataFolderViewModel,
+                dataExportViewModel,
+                dataImportViewModel,
+            ),
         )
     }
 
@@ -179,7 +168,6 @@ class MainActivity : ComponentActivity() {
                     readerViewModel,
                     settingsViewModels,
                     container.dispatchers,
-                    dataSettings = dataSettings,
                     annotationExportOf = annotationExportOf,
                     originalPdfOf = container::originalPdfOf,
                 )
@@ -208,7 +196,7 @@ class MainActivity : ComponentActivity() {
  * Back goes up one level: the settings first, then a screen over the pages, then the book.
  */
 @Suppress(
-    "LongParameterList", // Screens' view models plus the settings sections they own.
+    "LongParameterList", // The screens' view models and what the reader opens.
     "LongMethod", // One branch for each screen the app can show.
 )
 @Composable
@@ -217,7 +205,6 @@ private fun App(
     readerViewModel: ReaderViewModel,
     settingsViewModels: SettingsViewModels,
     dispatchers: AppDispatchers,
-    dataSettings: @Composable () -> Unit,
     annotationExportOf: AnnotationExportOf,
     originalPdfOf: (BookIdentifier) -> OriginalPdf,
 ) {
@@ -238,24 +225,14 @@ private fun App(
         onNavigate = { navigation = it },
         onCloseBook = readerViewModel::close,
     )
-    val showSettings = { page: SettingsPage? -> navigation = navigation.copy(settingsPage = page) }
     val loadedSettings = settings
-    val settingsPage = navigation.settingsPage
     val settingsScreen: (@Composable () -> Unit)? =
-        if (settingsPage != null && loadedSettings != null) {
+        navigation.settingsPage?.let { page ->
             {
-                Settings(
-                    settingsViewModels,
-                    loadedSettings,
-                    dispatchers.io,
-                    dataSettings,
-                    settingsPage,
-                    isOverABook = readerState != ReaderUiState.Closed,
-                    showSettings,
-                )
+                SettingsScreen(settingsViewModels, page, dispatchers.io) { opened ->
+                    navigation = navigation.copy(settingsPage = opened)
+                }
             }
-        } else {
-            null
         }
     when {
         readerState == ReaderUiState.Closed ->
@@ -293,43 +270,6 @@ private fun App(
                 )
             Reader(readerState, readerViewModel, reading)
         }
-    }
-}
-
-/**
- * The settings screen, or the "Acerca de" screen it opens; their own buttons close them.
- *
- * @param ioDispatcher where "Acerca de" reads the version and license texts.
- * @param dataSettings the "Datos" section.
- * @param page the page to show.
- * @param isOverABook opened from the reader, without the bottom bar: the screen offers a way back.
- * @param onShowPage opens another page; `null` closes the settings.
- */
-@Suppress("LongParameterList") // The reading settings plus the sections from other features.
-@Composable
-private fun Settings(
-    viewModels: SettingsViewModels,
-    settings: ReadingSettings,
-    ioDispatcher: CoroutineDispatcher,
-    dataSettings: @Composable () -> Unit,
-    page: SettingsPage,
-    isOverABook: Boolean,
-    onShowPage: (SettingsPage?) -> Unit,
-) {
-    if (page == SettingsPage.ABOUT) {
-        AboutScreen(ioDispatcher, onBack = { onShowPage(SettingsPage.HOME) })
-    } else {
-        val saveFailed by viewModels.reading.saveFailed.collectAsState()
-        SettingsContent(
-            settings,
-            saveFailed,
-            onChange = viewModels.reading::change,
-            content = viewModels.content.contentSettings(),
-            reminders = viewModels.reminders.reminderSettings(),
-            onBack = { onShowPage(null) }.takeIf { isOverABook },
-            onOpenAbout = { onShowPage(SettingsPage.ABOUT) },
-            data = dataSettings,
-        )
     }
 }
 

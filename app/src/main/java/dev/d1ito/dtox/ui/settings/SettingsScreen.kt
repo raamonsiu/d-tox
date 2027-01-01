@@ -1,19 +1,10 @@
 package dev.d1ito.dtox.ui.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,7 +33,7 @@ private const val TENTHS_PER_UNIT = 10.0
 internal val screenMargin = 24.dp
 internal val settingSpacing = 20.dp
 
-private val themeLabels =
+internal val themeLabels =
     listOf(
         ReadingTheme.SYSTEM to R.string.settings_theme_system,
         ReadingTheme.PAPER to R.string.settings_theme_paper,
@@ -50,7 +41,7 @@ private val themeLabels =
         ReadingTheme.NIGHT to R.string.settings_theme_night,
     )
 
-private val fontLabels =
+internal val fontLabels =
     listOf(
         ReadingFont.LIBRON to R.string.settings_font_libron,
         ReadingFont.OPEN_DYSLEXIC to R.string.settings_font_open_dyslexic,
@@ -66,61 +57,6 @@ private val marginLabels =
 
 internal val switchLabels = listOf(true to R.string.settings_on, false to R.string.settings_off)
 
-/**
- * Flat text list of settings (docs/04-design.md §Ajustes): Lectura, Contenido, Avisos and Datos,
- * with Acerca de at the end. Changes apply at once.
- *
- * @param settings values shown.
- * @param saveFailed shows that the last change could not be saved.
- * @param onChange receives each edit of the current settings.
- * @param content the "Contenido" section, `null` until it is read.
- * @param reminders the "Avisos" section, `null` until it is read.
- * @param onBack closes the screen; `null` hides its button, when the bottom bar is there.
- * @param onOpenAbout opens the version and licenses screen.
- * @param data the "Datos" section, shown just before "Acerca de".
- */
-@Suppress("LongParameterList") // Inputs and section slots plus the Compose modifier.
-@Composable
-fun SettingsContent(
-    settings: ReadingSettings,
-    saveFailed: Boolean,
-    onChange: SettingsEdit,
-    content: ContentSettings?,
-    reminders: ReminderSettingsSectionState?,
-    onBack: (() -> Unit)?,
-    onOpenAbout: () -> Unit,
-    modifier: Modifier = Modifier,
-    data: @Composable () -> Unit = {},
-) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(DTOXTheme.palette.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(screenMargin),
-        verticalArrangement = Arrangement.spacedBy(settingSpacing),
-    ) {
-        if (onBack != null) TextAction(stringResource(R.string.settings_back), onBack)
-        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge)
-        Text(
-            stringResource(R.string.settings_section_reading),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (saveFailed) MutedText(stringResource(R.string.settings_save_failed))
-        ReadingSection(settings, onChange)
-        ContentSettingsSection(content)
-        ReminderSettingsSection(reminders)
-        data()
-        Text(
-            stringResource(R.string.settings_section_about),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        TextAction(stringResource(R.string.settings_about_open), onOpenAbout)
-    }
-}
-
 /** A plain text button in the text color, at least the minimum touch target high. */
 @Composable
 internal fun TextAction(
@@ -135,14 +71,17 @@ internal fun TextAction(
 /** Receives each edit of the current settings. */
 internal typealias SettingsEdit = (ReadingSettings.() -> Result<ReadingSettings>) -> Unit
 
+/** How the text of the books looks: theme, font, size, line spacing and margins. */
 @Composable
-private fun ReadingSection(
+internal fun TextSettings(
     settings: ReadingSettings,
     onChange: SettingsEdit,
 ) {
     AppearanceSettings(settings, onChange)
     TextSizeSettings(settings, onChange)
-    PageSettings(settings, onChange)
+    ChoiceSetting(R.string.settings_margins, marginLabels, settings.margins) { margins ->
+        onChange { edited(margins = margins) }
+    }
 }
 
 @Composable
@@ -183,14 +122,12 @@ private fun TextSizeSettings(
     ) { step -> onChange { edited(lineSpacing = steppedLineSpacing(lineSpacing, step)) } }
 }
 
+/** How the pages turn and whether their number shows. */
 @Composable
-private fun PageSettings(
+internal fun PageTurnSettings(
     settings: ReadingSettings,
     onChange: SettingsEdit,
 ) {
-    ChoiceSetting(R.string.settings_margins, marginLabels, settings.margins) { margins ->
-        onChange { edited(margins = margins) }
-    }
     ChoiceSetting(R.string.settings_page_animation, switchLabels, settings.pageAnimation) { on ->
         onChange { edited(pageAnimation = on) }
     }

@@ -14,7 +14,7 @@ import dev.d1ito.dtox.domain.WatchedFolder
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 
 /**
- * "Carpeta de datos" (RF-27), inside the "Datos" section: where the progress and notes live,
+ * The page "Dónde se guardan" (RF-27): where the progress and notes live,
  * "Elegir carpeta de datos" (the system folder picker, `ACTION_OPEN_DOCUMENT_TREE`) and, while a
  * folder is in use, "Volver a la memoria interna". Nothing is shown until the location is read.
  */
@@ -48,7 +48,6 @@ internal fun DataFolderContent(
     onUseInternal: () -> Unit,
 ) {
     Column {
-        MutedText(stringResource(R.string.data_folder_title))
         val name =
             when (location) {
                 BookDataLocation.Internal -> stringResource(R.string.data_folder_internal)
