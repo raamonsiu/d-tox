@@ -17,8 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,18 +66,32 @@ fun <Value> SegmentedChoice(
 
 /** Equal columns as tall as the tallest; equal rows when some label needs more than a column. */
 private val equalShares =
-    MeasurePolicy { segments, constraints ->
-        val share = constraints.maxWidth / segments.size
-        val fitInARow = segments.all { it.maxIntrinsicWidth(Constraints.Infinity) <= share }
-        val width = if (fitInARow) share else constraints.maxWidth
-        val height = segments.maxOf { segment -> segment.maxIntrinsicHeight(width) }
-        val placeables = segments.map { it.measure(Constraints.fixed(width, height)) }
-        val columns = if (fitInARow) segments.size else 1
-        layout(width * columns, height * (segments.size / columns)) {
-            placeables.forEachIndexed { index, placeable ->
-                placeable.placeRelative(width * (index % columns), height * (index / columns))
+    object : MeasurePolicy {
+        override fun MeasureScope.measure(
+            measurables: List<Measurable>,
+            constraints: Constraints,
+        ): MeasureResult {
+            val share = constraints.maxWidth / measurables.size
+            val fitInARow = widestOf(measurables) <= share
+            val width = if (fitInARow) share else constraints.maxWidth
+            val height = measurables.maxOf { segment -> segment.maxIntrinsicHeight(width) }
+            val placeables = measurables.map { it.measure(Constraints.fixed(width, height)) }
+            val columns = if (fitInARow) measurables.size else 1
+            return layout(width * columns, height * (measurables.size / columns)) {
+                placeables.forEachIndexed { index, placeable ->
+                    placeable.placeRelative(width * (index % columns), height * (index / columns))
+                }
             }
         }
+
+        /** What it takes to show them all in a row. */
+        override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+            measurables: List<IntrinsicMeasurable>,
+            height: Int,
+        ): Int = widestOf(measurables) * measurables.size
+
+        private fun widestOf(segments: List<IntrinsicMeasurable>): Int =
+            segments.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }
     }
 
 /** One option: a pill in ink when chosen, announced as a radio button of its group. */

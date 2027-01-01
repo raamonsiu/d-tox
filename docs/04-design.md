@@ -159,6 +159,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     que guarda la posición solo al soltarlo, y cuatro mandos con icono y etiqueta: Índice, Texto, Buscar y Notas.
   - «Texto» abre el panel **Texto y tema** sobre la propia página, que cambia al momento: tema, letra,
     tamaño, líneas y márgenes, cada opción con su propio aspecto. Es el mismo panel que hay en Ajustes.
+    En pantallas estrechas o con letra muy grande, las opciones pasan a más filas y los nombres de Líneas y
+    Márgenes se ponen encima; si el panel no cabe, se desplaza. Nada se corta.
   - Índice, Buscar y Notas ocupan la pantalla, con volver visible. El Índice se abre en el capítulo actual.
     Los números de página del Índice y de las notas en las láminas son orientativos: darlos exige paginar
     el libro entero, y de momento no se muestran.
