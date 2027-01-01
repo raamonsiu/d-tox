@@ -1,39 +1,31 @@
 package dev.d1ito.dtox.ui.reader
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnchorRange
@@ -45,10 +37,8 @@ import dev.d1ito.dtox.pagination.CachingPaginator
 import dev.d1ito.dtox.pagination.Page
 import dev.d1ito.dtox.pagination.PageLayout
 import dev.d1ito.dtox.pagination.Viewport
-import dev.d1ito.dtox.pagination.pageIndexOf
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.drop
 
 /** Page turn duration from docs/04-design.md (~200–250 ms). */
 internal const val PAGE_TURN_MILLIS = 225
@@ -79,8 +69,11 @@ private val readingColumnMaxWidth = 600.dp
  *   full note. The dots never change the pagination.
  * @param onAddNote stores a note written on the selected text, offered as «Nota» while there is a
  *   selection; `null` offers nothing, as [onHighlight].
+ * @param isSteppedBack the page is shown whole and reduced (see [ReaderStage]): its neighbours are
+ *   drawn at its sides, touching it goes to [ReadingPosition.onCenterTap] and touching one of them
+ *   turns to it. The pagination does not change.
  */
-@Suppress("LongParameterList") // Seven inputs plus the conventional Compose modifier.
+@Suppress("LongParameterList") // Its inputs plus the conventional Compose modifier.
 @Composable
 fun ReaderScreen(
     chapter: Chapter,
@@ -93,6 +86,7 @@ fun ReaderScreen(
     onHighlight: ((AnchorRange) -> Unit)? = null,
     notes: List<ReaderNote> = emptyList(),
     onAddNote: ((AnchorRange, String) -> Unit)? = null,
+    isSteppedBack: Boolean = false,
 ) {
     var panel by remember { mutableStateOf<NotePanelState?>(null) }
     val pageNotes =
@@ -105,7 +99,7 @@ fun ReaderScreen(
             onOpen = { note -> panel = NotePanelState.Reading(note) },
         )
     Box(modifier = modifier) {
-        PagesArea(chapter, position, paginationDispatcher, settings, book) {
+        PagesArea(chapter, position, paginationDispatcher, settings, book, isSteppedBack) {
             PageHighlighting(highlights, onHighlight, pageNotes)
         }
         NotePanelLayer(
@@ -124,33 +118,32 @@ private fun PagesArea(
     paginationDispatcher: CoroutineDispatcher,
     settings: ReadingSettings,
     book: Book?,
+    isSteppedBack: Boolean,
     highlighting: () -> PageHighlighting,
 ) {
     val styles = rememberReadingStyles(settings)
     val paginator = remember(paginationDispatcher) { CachingPaginator(paginationDispatcher) }
-    BoxWithConstraints(
-        modifier = Modifier.readerPageArea(horizontalMarginOf(settings.margins)),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        val columnWidth = min(maxWidth, readingColumnMaxWidth)
-        val shading = highlighting()
+    val textPadding = textPaddingOf(settings.margins)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewport = viewportOf(textPadding) ?: return@BoxWithConstraints
         val pages =
-            viewportOf(columnWidth)?.let { size ->
-                paginator
-                    .paginatedPages(chapter, book, size, styles)
-                    .value
-                    ?.pagesFor(chapter, size, styles)
-            }
+            paginator
+                .paginatedPages(chapter, book, viewport, styles)
+                .value
+                ?.pagesFor(chapter, viewport, styles)
         when {
             pages == null -> Unit // Still paginating: keep the empty page background.
             pages.isFailure -> ReaderMessage(stringResource(R.string.reader_chapter_unavailable))
-            else ->
+            else -> {
+                val columnWidth = with(LocalDensity.current) { viewport.width.toDp() }
+                val leaf = PageLeaf(maxWidth, columnWidth, textPadding, pageVerticalMargin)
                 ChapterPager(
-                    PaginatedChapter(chapter, pages.getOrThrow(), columnWidth, styles, shading),
+                    PaginatedChapter(chapter, pages.getOrThrow(), leaf, styles, highlighting()),
                     position,
-                    settings.pageAnimation,
-                    settings.progressIndicator,
+                    settings,
+                    isSteppedBack,
                 )
+            }
         }
     }
 }
@@ -163,41 +156,37 @@ private fun horizontalMarginOf(margins: PageMargins): Dp =
         PageMargins.WIDE -> 40.dp
     }
 
-/** The page area in pixels for a column of [columnWidth], or `null` if it is empty. */
+/** Room around the text of a page: what the system covers and the reading margins. */
 @Composable
-private fun BoxWithConstraintsScope.viewportOf(columnWidth: Dp): Viewport? =
-    with(LocalDensity.current) {
-        Viewport.create(columnWidth.roundToPx(), maxHeight.roundToPx()).getOrNull()
+private fun textPaddingOf(margins: PageMargins): PaddingValues {
+    // Without the keyboard: it opens over the page for a note, and must not repaginate it.
+    val insets = WindowInsets.safeDrawing.exclude(WindowInsets.ime).asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    val side = horizontalMarginOf(margins)
+    return PaddingValues.Absolute(
+        left = insets.calculateLeftPadding(direction) + side,
+        top = insets.calculateTopPadding() + pageVerticalMargin,
+        right = insets.calculateRightPadding(direction) + side,
+        bottom = insets.calculateBottomPadding() + pageVerticalMargin,
+    )
+}
+
+/** The text area of a page in pixels, or `null` if [textPadding] leaves no room. */
+@Composable
+private fun BoxWithConstraintsScope.viewportOf(textPadding: PaddingValues): Viewport? {
+    val direction = LocalLayoutDirection.current
+    return with(LocalDensity.current) {
+        val leftAndRight =
+            textPadding.calculateLeftPadding(direction).roundToPx() +
+                textPadding.calculateRightPadding(direction).roundToPx()
+        val topAndBottom =
+            textPadding.calculateTopPadding().roundToPx() +
+                textPadding.calculateBottomPadding().roundToPx()
+        val columnWidth =
+            minOf(constraints.maxWidth - leftAndRight, readingColumnMaxWidth.roundToPx())
+        Viewport.create(columnWidth, constraints.maxHeight - topAndBottom).getOrNull()
     }
-
-/** Page background, room for system insets and the reading margins. */
-@Composable
-private fun Modifier.readerPageArea(horizontalMargin: Dp): Modifier =
-    fillMaxSize()
-        .background(DTOXTheme.palette.background)
-        // Without the keyboard: it opens over the page for a note, and must not repaginate it.
-        .windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime))
-        .padding(horizontal = horizontalMargin, vertical = pageVerticalMargin)
-
-/**
- * The book's highlights to shade on the pages, how to highlight a selection and its notes.
- *
- * @property onHighlight `null` when no highlight can be made.
- */
-private class PageHighlighting(
-    val highlights: List<AnchorRange>,
-    val onHighlight: ((AnchorRange) -> Unit)?,
-    val notes: PageNotes,
-)
-
-/** A chapter with its pages for one column width, and the book's highlights on them. */
-private class PaginatedChapter(
-    val chapter: Chapter,
-    val pages: List<Page>,
-    val columnWidth: Dp,
-    val styles: ReadingStyles,
-    val highlighting: PageHighlighting,
-)
+}
 
 /**
  * @property restoredAnchor position to open at, e.g. after rotation; `null` opens the first page.
@@ -264,87 +253,6 @@ private fun CachingPaginator.paginatedPages(
         val layout = PageLayout(book?.identifier, viewport, styles, measurer)
         value = ChapterPagination(chapter, viewport, styles, pagesOf(chapter, layout))
         prefetchAround(book?.chapters.orEmpty(), chapter.index, layout)
-    }
-}
-
-@Composable
-private fun ChapterPager(
-    paginated: PaginatedChapter,
-    position: ReadingPosition,
-    pageAnimationSetting: Boolean,
-    progressIndicatorShown: Boolean,
-) {
-    val pages = paginated.pages
-    // New pages (rotation, font change) need a new pager opened at the anchor's page. The pager
-    // state is not saveable on purpose: the anchor, not a stale page number, decides the page.
-    key(pages) {
-        val initialPage = position.restoredAnchor?.let { anchor -> pageIndexOf(pages, anchor) } ?: 0
-        val pagerState = remember { PagerState(currentPage = initialPage) { pages.size } }
-        val animationsEnabled = rememberPageTurnAnimates(pageAnimationSetting)
-        ReportSettledPages(pagerState, pages, position.onPageSettled)
-        ReportShownPages(pagerState, pages, position.onPageShown)
-        HorizontalPager(
-            state = pagerState,
-            flingBehavior =
-                PagerDefaults.flingBehavior(
-                    pagerState,
-                    snapAnimationSpec = pageTurnSpec(animationsEnabled),
-                ),
-            modifier =
-                Modifier.fillMaxSize().pageTurnGestures(
-                    pagerState,
-                    animationsEnabled,
-                    position,
-                ),
-        ) { pageIndex -> PageAt(paginated, pageIndex) }
-        if (progressIndicatorShown) ChapterPageIndicator(pagerState, pageVerticalMargin)
-    }
-}
-
-/** One page of [paginated], centered in the reading column. */
-@Composable
-private fun PageAt(
-    paginated: PaginatedChapter,
-    pageIndex: Int,
-) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        SelectablePageContent(
-            paginated.pages[pageIndex],
-            paginated.chapter,
-            paginated.styles,
-            Modifier.width(paginated.columnWidth),
-            paginated.highlighting.highlights,
-            onHighlight = paginated.highlighting.onHighlight,
-            pageNotes = paginated.highlighting.notes,
-        )
-    }
-}
-
-/** Calls [onPageSettled] with the start anchor of each page the reader turns to after opening. */
-@Composable
-private fun ReportSettledPages(
-    pagerState: PagerState,
-    pages: List<Page>,
-    onPageSettled: (Anchor) -> Unit,
-) {
-    LaunchedEffect(pagerState, pages) {
-        // The first value is the page just restored, not a page turn: reporting it would move the
-        // anchor to that page's start and drift a little on every rotation.
-        snapshotFlow { pagerState.settledPage }.drop(1).collect { page ->
-            onPageSettled(pages[page].startAnchor)
-        }
-    }
-}
-
-/** Calls [onPageShown] with the page the pager rests on, the restored one first. */
-@Composable
-private fun ReportShownPages(
-    pagerState: PagerState,
-    pages: List<Page>,
-    onPageShown: (Page) -> Unit,
-) {
-    LaunchedEffect(pagerState, pages) {
-        snapshotFlow { pagerState.settledPage }.collect { page -> onPageShown(pages[page]) }
     }
 }
 

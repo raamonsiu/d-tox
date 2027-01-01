@@ -24,15 +24,40 @@ private const val EDGE_TAP_FRACTION = 0.3f
 /** Drag past the first or last page needed to change chapter, like a deliberate page turn. */
 private val chapterTurnPullDistance = 48.dp
 
-/** Swipes past the chapter edges and edge taps, on top of the pager's own swipes. */
+/**
+ * Swipes past the chapter edges and edge taps, on top of the pager's own swipes.
+ *
+ * @param tapsEnabled `false` leaves the taps to the pages themselves.
+ */
 @Composable
 internal fun Modifier.pageTurnGestures(
     pagerState: PagerState,
     animationsEnabled: Boolean,
     position: ReadingPosition,
-): Modifier =
-    pullingPastTheEdgesTurnsChapters(pagerState, position)
-        .edgeTapsTurnPages(pagerState, animationsEnabled, position)
+    tapsEnabled: Boolean = true,
+): Modifier {
+    val swipes = pullingPastTheEdgesTurnsChapters(pagerState, position)
+    return if (tapsEnabled) {
+        swipes.edgeTapsTurnPages(pagerState, animationsEnabled, position)
+    } else {
+        swipes
+    }
+}
+
+/** Turns to [page], sliding as a swipe does or at once without animations. */
+internal suspend fun PagerState.turnTo(
+    page: Int,
+    animates: Boolean,
+) {
+    if (animates) {
+        animateScrollToPage(
+            page,
+            animationSpec = tween(PAGE_TURN_MILLIS, easing = FastOutSlowInEasing),
+        )
+    } else {
+        scrollToPage(page)
+    }
+}
 
 /**
  * Tapping the left or right [EDGE_TAP_FRACTION] of the page goes to the previous or next page;
@@ -60,16 +85,7 @@ private fun Modifier.edgeTapsTurnPages(
                 target < 0 -> return@detectTapGestures position.onPreviousChapter()
                 target >= pagerState.pageCount -> return@detectTapGestures position.onNextChapter()
             }
-            scope.launch {
-                if (animationsEnabled) {
-                    pagerState.animateScrollToPage(
-                        target,
-                        animationSpec = tween(PAGE_TURN_MILLIS, easing = FastOutSlowInEasing),
-                    )
-                } else {
-                    pagerState.scrollToPage(target)
-                }
-            }
+            scope.launch { pagerState.turnTo(target, animationsEnabled) }
         }
     }
 }
