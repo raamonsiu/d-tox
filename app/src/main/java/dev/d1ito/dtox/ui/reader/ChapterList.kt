@@ -69,7 +69,7 @@ private fun ChapterRow(
                 .semantics { selected = isCurrent }
                 .clickableRow(
                     if (isCurrent) DTOXTheme.palette.surface else Color.Transparent,
-                    onClick,
+                    onClick = onClick,
                 ),
     ) {
         Text(

@@ -142,7 +142,7 @@ private fun PagesArea(
 }
 
 /** Side margin of the page for each [PageMargins] choice. */
-private fun horizontalMarginOf(margins: PageMargins): Dp =
+internal fun horizontalMarginOf(margins: PageMargins): Dp =
     when (margins) {
         PageMargins.NARROW -> 16.dp
         PageMargins.NORMAL -> 24.dp

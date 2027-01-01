@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.components.focusRing
@@ -47,15 +48,27 @@ internal fun TextPanelLayer(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         ClosingPage(onClose)
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .widthIn(max = panelMaximumWidth)
-                .heightIn(max = maxHeight * LARGEST_PANEL_FRACTION),
-        ) {
-            val sides = WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-            panel(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides)))
-        }
+        BottomTextPanel(maxHeight, Modifier.align(Alignment.BottomCenter), panel)
+    }
+}
+
+/**
+ * The [panel] with the room it may take at the bottom of a screen [screenHeight] high, so what it
+ * changes is always in sight over it.
+ */
+@Composable
+internal fun BottomTextPanel(
+    screenHeight: Dp,
+    modifier: Modifier = Modifier,
+    panel: @Composable (Modifier) -> Unit,
+) {
+    Box(
+        modifier
+            .widthIn(max = panelMaximumWidth)
+            .heightIn(max = screenHeight * LARGEST_PANEL_FRACTION),
+    ) {
+        val sides = WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+        panel(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides)))
     }
 }
 

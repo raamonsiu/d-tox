@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,13 +24,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.ui.SettingsPage
 import dev.d1ito.dtox.ui.components.clickableRow
+import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.Spacing
@@ -45,7 +50,7 @@ private enum class SettingsGroup(
     @StringRes val title: Int,
     vararg val pages: SettingsPage,
 ) {
-    READING(R.string.settings_group_reading, SettingsPage.TEXT, SettingsPage.PAGE_TURN),
+    READING(R.string.settings_group_reading, SettingsPage.PAGE_TURN),
     SHORT_READS(
         R.string.settings_group_short_reads,
         SettingsPage.CONTENT,
@@ -91,13 +96,16 @@ private val SettingsPage.icon: LineIcon
         }
 
 /**
- * The home of the settings: its sections, each row with an icon, its name and how it is now.
+ * The home of the settings: "Texto y tema" with a sample of the text, and then the sections, each
+ * row with an icon, its name and how it is now.
  *
+ * @param settings how the sample looks.
  * @param summaries how each page is now, in words; a missing one is still being read.
  * @param onShowPage opens the page of the touched row.
  */
 @Composable
 internal fun SettingsHome(
+    settings: ReadingSettings,
     summaries: Map<SettingsPage, String>,
     scroll: ScrollState,
     onShowPage: (SettingsPage) -> Unit,
@@ -118,6 +126,7 @@ internal fun SettingsHome(
             color = DTOXTheme.palette.text,
             modifier = Modifier.padding(horizontal = Spacing.small).semantics { heading() },
         )
+        TextCard(settings, summaries[SettingsPage.TEXT].orEmpty()) { onShowPage(SettingsPage.TEXT) }
         SettingsGroup.entries.forEach { group ->
             Column {
                 GroupTitle(stringResource(group.title))
@@ -125,6 +134,39 @@ internal fun SettingsHome(
                     SettingsRow(page, summaries[page].orEmpty()) { onShowPage(page) }
                 }
             }
+        }
+    }
+}
+
+/** "Texto y tema", under a sample of how the books look now. */
+@Composable
+private fun TextCard(
+    settings: ReadingSettings,
+    summary: String,
+    onClick: () -> Unit,
+) {
+    val palette = DTOXTheme.palette
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.large),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickableRow(palette.surface, Corners.panel, onClick)
+                .padding(Spacing.medium),
+    ) {
+        // TalkBack goes straight to the name and the values: the sample only shows them.
+        SampleText(
+            stringResource(R.string.text_page_short_sample),
+            settings,
+            Modifier.clearAndSetSemantics {},
+        )
+        HorizontalDivider(color = palette.surfaceStrong)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RowTexts(SettingsPage.TEXT, summary, DTOXTheme.typography.strong, Modifier.weight(1f))
+            RowIcon(LineIcon.FORWARD, palette.text)
         }
     }
 }
@@ -155,15 +197,23 @@ private fun SettingsRow(
         modifier = Modifier.fillMaxWidth().clickableRow(onClick = onClick),
     ) {
         RowIcon(page.icon, palette.text)
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(page.title),
-                style = DTOXTheme.typography.body,
-                color = palette.text,
-            )
-            Text(summary, style = DTOXTheme.typography.support, color = palette.textMuted)
-        }
+        RowTexts(page, summary, DTOXTheme.typography.body, Modifier.weight(1f))
         RowIcon(LineIcon.FORWARD, palette.textMuted)
+    }
+}
+
+/** The name of [page] in [nameStyle] and, under it, how it is now. */
+@Composable
+private fun RowTexts(
+    page: SettingsPage,
+    summary: String,
+    nameStyle: TextStyle,
+    modifier: Modifier,
+) {
+    val palette = DTOXTheme.palette
+    Column(modifier) {
+        Text(stringResource(page.title), style = nameStyle, color = palette.text)
+        Text(summary, style = DTOXTheme.typography.support, color = palette.textMuted)
     }
 }
 

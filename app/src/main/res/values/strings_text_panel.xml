@@ -8,4 +8,7 @@
     <string name="text_panel_lines">Líneas</string>
     <string name="text_panel_margins_narrow">Finos</string>
     <string name="text_panel_margins_normal">Medios</string>
+    <!-- Sample of the text of a book, in "Ajustes". Own text. -->
+    <string name="text_page_sample">Así se verá la página de tus libros. Elige la letra, el tamaño y el espacio con los que leas a gusto: este texto cambia al momento y, la próxima vez que abras un libro, lo encontrarás igual. No hace falta acertar a la primera; también puedes cambiarlo mientras lees.</string>
+    <string name="text_page_short_sample">Así se ve ahora la página de tus libros.</string>
 </resources>

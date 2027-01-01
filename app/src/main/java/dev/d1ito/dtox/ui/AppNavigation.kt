@@ -44,6 +44,9 @@ data class AppNavigation(
                 else -> AppSection.READING
             }
 
+    /** "Texto y tema" needs the height of the bar for its sample (docs/04-design.md). */
+    val hasSectionBar: Boolean get() = settingsPage != SettingsPage.TEXT
+
     /** @return the first page of [section]; touching the current one goes back to it. */
     fun show(section: AppSection): AppNavigation =
         when (section) {
