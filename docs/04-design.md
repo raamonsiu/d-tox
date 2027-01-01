@@ -176,6 +176,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     el libro entero, y de momento no se muestran.
   - Buscar: campo en píldora con su icono, debajo cuántos resultados hay, que TalkBack anuncia, y cada
     uno con su capítulo y la coincidencia en negrita.
+  - Marcas y notas: «Exportar» frente a volver. Cada fila lleva su tipo y capítulo, el fragmento —con el
+    sombreado de la página si es un resaltado— y debajo la nota sobre `surface`.
 - Toque en bordes izquierdo/derecho o deslizamiento → cambia de página.
 - Indicador de progreso: línea de 1 px o texto `12 / 148` muy tenue; desactivable.
 - Pulsación larga → selección → acciones "Resaltar" / "Nota" (v1).
@@ -194,7 +196,7 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     texto completo de la nota (desplazable si es largo). Atrás o tocar fuera lo cierra, sin cambiar de página.
   - TalkBack anuncia el punto como acción "Nota". Las notas también aparecen en la lista de marcas y
     notas (RF-23), que se abre desde los mandos.
-  - En esa lista, una pulsación larga sobre una fila abre bajo ella un panel de texto plano, sin ventana ni
+  - En esa lista, una pulsación larga sobre una fila abre bajo ella sus botones, sin ventana ni
     animación (como al quitar un libro): "Editar nota" (solo si tiene nota), "Eliminar" y "Cancelar". Editar
     muestra un campo con la nota y "Guardar"; una nota no puede quedar vacía (para quitarla, se elimina) y un
     resaltado sí, lo que le quita la nota. Eliminar pide confirmación y no se puede deshacer. Atrás o

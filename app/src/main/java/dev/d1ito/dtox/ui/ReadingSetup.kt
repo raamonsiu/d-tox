@@ -7,13 +7,12 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.ReadingSettings
+import dev.d1ito.dtox.ui.reader.AnnotationExport
+import dev.d1ito.dtox.ui.reader.BackToBook
 import kotlinx.coroutines.CoroutineDispatcher
 
-/**
- * Actions shown above a book's list of marks and notes, given the book and its annotations
- * (`null` while they cannot be read).
- */
-internal typealias AnnotationActions = @Composable (Book, List<BookAnnotation>?) -> Unit
+/** Exporting a book's annotations from their list. */
+internal typealias AnnotationExportOf = @Composable (Book, List<BookAnnotation>) -> AnnotationExport
 
 /**
  * What the reader needs besides its state.
@@ -22,7 +21,7 @@ internal typealias AnnotationActions = @Composable (Book, List<BookAnnotation>?)
  * @property paginationDispatcher where pages are measured and the book is searched; never the
  *   main thread.
  * @property originalPdfOf the original file of a library PDF, for the viewer the notice opens.
- * @property annotationActions shown above the list of marks and notes.
+ * @property annotationExportOf exports the marks and notes their list shows.
  * @property textPanel the panel "Texto y tema" for the current settings.
  * @property navigation the screens the controls open.
  */
@@ -30,7 +29,7 @@ internal class ReadingSetup(
     val settings: ReadingSettings,
     val paginationDispatcher: CoroutineDispatcher,
     val originalPdfOf: (BookIdentifier) -> OriginalPdf,
-    val annotationActions: AnnotationActions,
+    val annotationExportOf: AnnotationExportOf,
     val textPanel: @Composable (Modifier) -> Unit,
     val navigation: ReaderNavigation,
 )
@@ -44,4 +43,8 @@ internal class ReadingSetup(
 internal class ReaderNavigation(
     val overlay: ReaderOverlay?,
     val onShowOverlay: (ReaderOverlay?) -> Unit,
-)
+) {
+    /** @return the way from what is open over the pages of [book] back to them. */
+    fun backTo(book: Book): BackToBook =
+        BackToBook(book.metadata.title, onBack = { onShowOverlay(null) })
+}

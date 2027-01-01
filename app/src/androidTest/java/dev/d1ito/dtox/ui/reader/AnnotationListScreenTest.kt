@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -29,6 +30,7 @@ import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.BookMetadata
 import dev.d1ito.dtox.domain.Chapter
+import dev.d1ito.dtox.ui.settings.ExportStatus
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -81,15 +83,15 @@ class AnnotationListScreenTest {
             )
         show(listOf(bookmark, highlight), onSelect = { anchor -> chosen += anchor })
         composeRule.waitUntil(ROWS_TIMEOUT_MILLIS) {
-            composeRule.onAllNodes(hasText("«Corazón»")).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasText("Corazón")).fetchSemanticsNodes().isNotEmpty()
         }
 
         composeRule.onNodeWithText("Marcador · Prólogo").assertIsDisplayed()
-        composeRule.onNodeWithText("«Era un día claro.»").assertIsDisplayed()
+        composeRule.onNodeWithText("Era un día claro.").assertIsDisplayed()
         composeRule.onNodeWithText("Resaltado · Capítulo 2").assertIsDisplayed()
         composeRule.onNodeWithText("Volver aquí").assertIsDisplayed()
         composeRule
-            .onNodeWithText("«Corazón»")
+            .onNodeWithText("Corazón")
             .assertHeightIsAtLeast(48.dp)
             .performClick()
 
@@ -105,9 +107,11 @@ class AnnotationListScreenTest {
                     book,
                     annotations,
                     Dispatchers.Default,
+                    backToBook,
                     onSelect = {},
                     onEditNote = { _, _ -> },
                     onDelete = {},
+                    export = null,
                 )
             }
         }
@@ -151,20 +155,59 @@ class AnnotationListScreenTest {
                 Anchor.create(0, 0, 0).getOrThrow(),
             )
         show(listOf(bookmark), onDelete = { identifier -> deleted += identifier })
-        awaitRow("«Era un día claro.»")
+        awaitRow("Era un día claro.")
 
-        composeRule.onNodeWithText("«Era un día claro.»").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Era un día claro.").performTouchInput { longClick() }
         composeRule.onNodeWithText(text(R.string.annotation_edit_action)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.annotation_delete_action)).performClick()
         composeRule.onNodeWithText(text(R.string.annotation_delete_question)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.annotation_cancel)).performClick()
         assertEquals(emptyList<AnnotationIdentifier>(), deleted)
 
-        composeRule.onNodeWithText("«Era un día claro.»").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Era un día claro.").performTouchInput { longClick() }
         composeRule.onNodeWithText(text(R.string.annotation_delete_action)).performClick()
         composeRule.onNodeWithText(text(R.string.annotation_delete_confirm)).performClick()
 
         assertEquals(listOf(bookmark.metadata.identifier), deleted)
+    }
+
+    @Test
+    fun theWayBack_namesTheBook() {
+        show(emptyList())
+
+        composeRule.onNodeWithContentDescription("Volver a Libro").performClick()
+
+        assertEquals(1, returns)
+    }
+
+    @Test
+    fun exporting_isOffered_whenThereIsSomethingToExport() {
+        var exports = 0
+        show(
+            listOf(noteAt("00000000-0000-4000-8000-000000000005", "Nota")),
+            export = AnnotationExport(ExportStatus.EXPORTED, isExportable = true) { exports++ },
+        )
+
+        composeRule.onNodeWithText(text(R.string.annotations_export_done)).assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription(text(R.string.annotations_export_action))
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(1, exports)
+    }
+
+    @Test
+    fun exporting_isDisabled_withNothingToExport_andWhileItRuns() {
+        var export by mutableStateOf(AnnotationExport(ExportStatus.IDLE, false) {})
+        composeRule.setContent { DTOXTheme { AnnotationExportButton(export) } }
+        val button =
+            composeRule.onNodeWithContentDescription(text(R.string.annotations_export_action))
+        button.assertIsNotEnabled()
+
+        export = AnnotationExport(ExportStatus.RUNNING, isExportable = true) {}
+
+        button.assertIsNotEnabled()
     }
 
     @Test
@@ -192,11 +235,15 @@ class AnnotationListScreenTest {
         assertEquals(true, opened)
     }
 
+    private val backToBook = BackToBook("Libro") { returns++ }
+    private var returns = 0
+
     private fun show(
         annotations: List<BookAnnotation>,
         onSelect: (Anchor) -> Unit = {},
         onEditNote: (AnnotationIdentifier, String) -> Unit = { _, _ -> },
         onDelete: (AnnotationIdentifier) -> Unit = {},
+        export: AnnotationExport? = null,
     ) {
         composeRule.setContent {
             DTOXTheme {
@@ -204,9 +251,11 @@ class AnnotationListScreenTest {
                     book,
                     annotations,
                     Dispatchers.Default,
+                    backToBook,
                     onSelect,
                     onEditNote,
                     onDelete,
+                    export,
                 )
             }
         }
