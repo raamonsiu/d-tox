@@ -316,7 +316,7 @@ Archivo `files/data-folder.json`, escrito de forma atómica; aparte de `settings
 
 ## 12. Exportación de notas a Markdown
 
-RF-26. En «Marcas y notas», «Exportar a Markdown» abre el diálogo «Guardar como» del sistema (`ACTION_CREATE_DOCUMENT`, sin permisos de almacenamiento) con el nombre `<título>-notas.md` (sin los caracteres que rechazan los sistemas de archivos y acortado; `notas.md` si no queda nada) y escribe un archivo UTF-8:
+RF-26. En «Marcas y notas», «Exportar» abre el diálogo «Guardar como» del sistema (`ACTION_CREATE_DOCUMENT`, sin permisos de almacenamiento) con el nombre `<título>-notas.md` (sin los caracteres que rechazan los sistemas de archivos y acortado; `notas.md` si no queda nada) y escribe un archivo UTF-8:
 
 ```markdown
 # Título

@@ -29,7 +29,7 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
-import dev.d1ito.dtox.ui.AnnotationActions
+import dev.d1ito.dtox.ui.AnnotationExportOf
 import dev.d1ito.dtox.ui.AppNavigation
 import dev.d1ito.dtox.ui.AppSection
 import dev.d1ito.dtox.ui.BookSectionModels
@@ -43,16 +43,15 @@ import dev.d1ito.dtox.ui.SectionScaffold
 import dev.d1ito.dtox.ui.SettingsPage
 import dev.d1ito.dtox.ui.library.LibraryViewModel
 import dev.d1ito.dtox.ui.pdf.OriginalPdfScreen
-import dev.d1ito.dtox.ui.reader.AnnotationExportAction
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reader.AnnotationListScreen
-import dev.d1ito.dtox.ui.reader.BackToBook
 import dev.d1ito.dtox.ui.reader.BookSearchScreen
 import dev.d1ito.dtox.ui.reader.ChapterList
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderMessage
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
+import dev.d1ito.dtox.ui.reader.rememberAnnotationExport
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
 import dev.d1ito.dtox.ui.settings.AboutScreen
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
@@ -141,11 +140,8 @@ class MainActivity : ComponentActivity() {
         AnnotationExportViewModel.factory(container, applicationContext)
     }
 
-    /** Actions of the list of marks and notes: exporting them to Markdown, once they are read. */
-    private val annotationActions: AnnotationActions = { book, annotations ->
-        if (annotations != null) {
-            AnnotationExportAction(book, annotations, annotationExportViewModel)
-        }
+    private val annotationExportOf: AnnotationExportOf = { book, annotations ->
+        rememberAnnotationExport(book, annotations, annotationExportViewModel)
     }
 
     private val contentPreferencesViewModel: ContentPreferencesViewModel by viewModels {
@@ -184,7 +180,7 @@ class MainActivity : ComponentActivity() {
                     settingsViewModels,
                     container.dispatchers,
                     dataSettings = dataSettings,
-                    annotationActions = annotationActions,
+                    annotationExportOf = annotationExportOf,
                     originalPdfOf = container::originalPdfOf,
                 )
             }
@@ -222,7 +218,7 @@ private fun App(
     settingsViewModels: SettingsViewModels,
     dispatchers: AppDispatchers,
     dataSettings: @Composable () -> Unit,
-    annotationActions: AnnotationActions,
+    annotationExportOf: AnnotationExportOf,
     originalPdfOf: (BookIdentifier) -> OriginalPdf,
 ) {
     val readerState by readerViewModel.state.collectAsState()
@@ -286,7 +282,7 @@ private fun App(
                     loadedSettings,
                     dispatchers.computation,
                     originalPdfOf,
-                    annotationActions,
+                    annotationExportOf,
                     textPanel = { modifier ->
                         TextSettingsPanel(settingsViewModels.reading, loadedSettings, modifier)
                     },
@@ -363,10 +359,11 @@ private fun AnnotationListHost(
         book = book,
         annotations = annotations,
         rowsDispatcher = setup.paginationDispatcher,
+        backToBook = setup.navigation.backTo(book),
         onSelect = onSelect,
         onEditNote = readerAnnotations::editNote,
         onDelete = readerAnnotations::delete,
-        actions = { setup.annotationActions(book, annotations) },
+        export = annotations?.let { readable -> setup.annotationExportOf(book, readable) },
     )
 }
 
@@ -378,7 +375,7 @@ private fun ReadingWithControls(
     setup: ReadingSetup,
 ) {
     val showPages = { setup.navigation.onShowOverlay(null) }
-    val backToBook = BackToBook(state.book.metadata.title, showPages)
+    val backToBook = setup.navigation.backTo(state.book)
     val goTo = { anchor: Anchor ->
         showPages()
         viewModel.onSearchResultSelected(anchor)

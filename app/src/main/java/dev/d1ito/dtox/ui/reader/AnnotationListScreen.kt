@@ -5,17 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,30 +18,32 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnnotationIdentifier
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
+import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
+import dev.d1ito.dtox.ui.theme.Spacing
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-
-private val screenMargin = 24.dp
-private val rowVerticalPadding = 12.dp
 
 /** Lines of a long highlight shown in its row; the whole text is on its page. */
 private const val EXCERPT_MAXIMUM_LINES = 3
 
 /**
  * The marks and notes of the open book as a plain text list in reading order (RF-23). Each row
- * shows its type and chapter, the excerpt it points at and the note, if any; tapping it opens
- * that page. A long press on a row opens, right under it, a plain text panel to edit its note or
- * delete it, after a confirmation (RF-24). No accent color, no animation.
+ * shows its type and chapter, the excerpt it points at, shaded as in the page when it is a
+ * highlight, and the note, if any; tapping it opens that page. A long press on a row opens, right
+ * under it, a panel to edit its note or delete it, after a confirmation (RF-24). No accent color,
+ * no animation.
  *
  * @param book the open book.
  * @param annotations its annotations in reading order; `null` while they cannot be read, and
@@ -57,7 +53,7 @@ private const val EXCERPT_MAXIMUM_LINES = 3
  * @param onSelect opens the reader at the chosen annotation.
  * @param onEditNote stores a new text for the note of an annotation (see `withNote`).
  * @param onDelete deletes an annotation the user confirmed to delete.
- * @param actions shown under the title, before the list (e.g. exporting the annotations).
+ * @param export `null` while the annotations cannot be read.
  */
 @Suppress("LongParameterList") // The list's data and callbacks plus the standard slots.
 @Composable
@@ -65,11 +61,11 @@ fun AnnotationListScreen(
     book: Book,
     annotations: List<BookAnnotation>?,
     rowsDispatcher: CoroutineDispatcher,
+    backToBook: BackToBook,
     onSelect: (Anchor) -> Unit,
     onEditNote: (AnnotationIdentifier, String) -> Unit,
     onDelete: (AnnotationIdentifier) -> Unit,
-    modifier: Modifier = Modifier,
-    actions: @Composable () -> Unit = {},
+    export: AnnotationExport?,
 ) {
     val rows by produceState<List<AnnotationRow>?>(initialValue = null, book, annotations) {
         value =
@@ -77,21 +73,12 @@ fun AnnotationListScreen(
                 withContext(rowsDispatcher) { book.annotationRows(stored) }
             }
     }
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(DTOXTheme.palette.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = screenMargin),
+    ReaderListScreen(
+        stringResource(R.string.annotations_list_title),
+        backToBook,
+        action = { export?.let { AnnotationExportButton(it) } },
     ) {
-        Text(
-            text = stringResource(R.string.annotations_list_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = DTOXTheme.palette.text,
-            modifier = Modifier.padding(vertical = screenMargin),
-        )
-        actions()
+        export?.let { AnnotationExportStatus(it.status) }
         rows?.let { shown -> AnnotationRows(shown, onSelect, onEditNote, onDelete) }
     }
 }
@@ -138,9 +125,9 @@ private fun AnnotationRows(
 private fun NoAnnotations() {
     Text(
         text = stringResource(R.string.annotations_list_empty),
-        style = MaterialTheme.typography.bodyLarge,
+        style = DTOXTheme.typography.body,
         color = DTOXTheme.palette.textMuted,
-        modifier = Modifier.padding(vertical = rowVerticalPadding),
+        modifier = Modifier.padding(horizontal = Spacing.medium),
     )
 }
 
@@ -151,45 +138,66 @@ private fun AnnotationRowItem(
     onLongClick: () -> Unit,
     onClick: () -> Unit,
 ) {
+    val longClickLabel = stringResource(R.string.annotation_row_actions)
+    HorizontalDivider(
+        color = DTOXTheme.palette.divider,
+        modifier = Modifier.padding(horizontal = Spacing.medium),
+    )
     Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = minimumTouchTarget)
-                .combinedClickable(
-                    onLongClickLabel = stringResource(R.string.annotation_row_actions),
+            Modifier.fillMaxWidth().touchableRow { interactions ->
+                combinedClickable(
+                    interactions,
+                    indication = null,
+                    onLongClickLabel = longClickLabel,
                     onLongClick = onLongClick,
                     onClick = onClick,
-                ),
-        verticalArrangement = Arrangement.Center,
+                )
+            },
     ) {
-        Column(modifier = Modifier.padding(vertical = rowVerticalPadding)) {
-            AnnotationHeading(row)
-            AnnotationTexts(row)
+        AnnotationHeading(row)
+        row.excerpt?.let { excerpt ->
+            AnnotationExcerpt(excerpt, isHighlighted = row.kind == AnnotationKind.HIGHLIGHT)
         }
-        HorizontalDivider(color = DTOXTheme.palette.divider)
+        row.note?.let { note -> AnnotationNote(note) }
     }
 }
 
-/** The excerpt the annotation points at, in «», and the user's note under it, if any. */
+/** The text of the book the annotation points at, shaded as in its page when highlighted. */
 @Composable
-private fun AnnotationTexts(row: AnnotationRow) {
-    row.excerpt?.let { excerpt ->
-        Text(
-            text = stringResource(R.string.annotation_row_excerpt, excerpt),
-            style = MaterialTheme.typography.bodyLarge,
-            color = DTOXTheme.palette.text,
-            maxLines = EXCERPT_MAXIMUM_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-    row.note?.let { note ->
-        Text(
-            text = note,
-            style = MaterialTheme.typography.bodyLarge,
-            color = DTOXTheme.palette.text,
-        )
-    }
+private fun AnnotationExcerpt(
+    excerpt: String,
+    isHighlighted: Boolean,
+) {
+    val shading = if (isHighlighted) DTOXTheme.palette.highlight else Color.Unspecified
+    Text(
+        text =
+            buildAnnotatedString {
+                withStyle(
+                    SpanStyle(background = shading),
+                ) { append(excerpt) }
+            },
+        style = DTOXTheme.typography.body,
+        color = DTOXTheme.palette.text,
+        maxLines = EXCERPT_MAXIMUM_LINES,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** The user's words, on their own tone so they are not taken for the book's. */
+@Composable
+private fun AnnotationNote(note: String) {
+    Text(
+        text = note,
+        style = DTOXTheme.typography.support,
+        color = DTOXTheme.palette.text,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(DTOXTheme.palette.surface, Corners.spine)
+                .padding(Spacing.medium),
+    )
 }
 
 /** The row's type and chapter, muted; untitled chapters read "Capítulo N". */
@@ -204,7 +212,7 @@ private fun AnnotationHeading(row: AnnotationRow) {
                 stringResource(kindLabel(row.kind)),
                 chapterTitle,
             ),
-        style = MaterialTheme.typography.bodyMedium,
+        style = DTOXTheme.typography.support,
         color = DTOXTheme.palette.textMuted,
     )
 }
