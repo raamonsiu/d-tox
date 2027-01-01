@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
+import dev.d1ito.dtox.ui.components.ButtonRow
 import dev.d1ito.dtox.ui.components.PrimaryButton
 import dev.d1ito.dtox.ui.components.SecondaryButton
 import dev.d1ito.dtox.ui.theme.DTOXTheme
@@ -220,12 +220,7 @@ private fun RemoveConfirmation(
             style = DTOXTheme.typography.body,
             color = DTOXTheme.palette.text,
         )
-        // Side by side, or one under the other when a large font leaves no room.
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            val button = Modifier.weight(1f)
+        ButtonRow { button ->
             PrimaryButton(stringResource(R.string.library_remove_confirm), onConfirm, button)
             SecondaryButton(stringResource(R.string.library_remove_cancel), onCancel, button)
         }

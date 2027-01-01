@@ -2,10 +2,8 @@ package dev.d1ito.dtox.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,14 +78,6 @@ internal fun ExportDataContent(
             ExportStatus.IDLE, ExportStatus.RUNNING -> Unit
         }
     }
-}
-
-/** How the last action of a page went, next to its button. */
-@Composable
-internal fun ResultText(
-    @StringRes message: Int,
-) {
-    StatusText(stringResource(message), Modifier.padding(horizontal = rowTextInset))
 }
 
 /** Name suggested in the "save as" dialog, e.g. `dtox-datos-2026-11-21.zip`. */

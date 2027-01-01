@@ -2,13 +2,14 @@ package dev.d1ito.dtox.ui.settings
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -26,8 +27,15 @@ import androidx.compose.ui.semantics.semantics
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.ReminderSettings
 import dev.d1ito.dtox.domain.ReminderSettingsError
+import dev.d1ito.dtox.ui.components.ButtonRow
+import dev.d1ito.dtox.ui.components.PrimaryButton
+import dev.d1ito.dtox.ui.components.SecondaryButton
+import dev.d1ito.dtox.ui.components.StepperRow
+import dev.d1ito.dtox.ui.components.StepperValue
+import dev.d1ito.dtox.ui.components.SwitchRow
+import dev.d1ito.dtox.ui.components.SwitchTexts
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
+import dev.d1ito.dtox.ui.theme.Spacing
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -85,25 +93,53 @@ fun ReminderSettingsSection(
     if (reminders == null) return
     val settings = reminders.settings
     val onChange = reminders.onChange
-    if (reminders.saveFailed) MutedText(stringResource(R.string.reminders_save_failed))
-    reminders.rejectedChange?.let { error -> MutedText(stringResource(messageOf(error))) }
-    ChoiceSetting(R.string.reminders_enabled, switchLabels, settings.enabled) { on ->
-        if (on) notificationPermission.turnOn() else onChange { edited(enabled = false) }
+    ReminderProblem(reminders)
+    Column {
+        RowDivider()
+        SwitchRow(
+            SwitchTexts(
+                stringResource(R.string.reminders_enabled),
+                whenOn = stringResource(R.string.reminders_on),
+                whenOff = stringResource(R.string.settings_summary_reminders_off),
+            ),
+            settings.enabled,
+            onCheckedChange = { on ->
+                if (on) notificationPermission.turnOn() else onChange { edited(enabled = false) }
+            },
+        )
+        if (settings.enabled) {
+            RowDivider()
+            RemindersPerDay(settings, onChange)
+        }
     }
     NotificationRefusalNote(notificationPermission)
     if (settings.enabled) {
-        val count = settings.remindersPerDay
-        StepperSetting(
-            R.string.reminders_per_day,
-            StepperValue(
-                text = count.toString(),
-                canDecrease = count > 0,
-                canIncrease = settings.canAddReminder,
-            ),
-        ) { step -> onChange { if (step > 0) withOneMoreReminder() else withOneReminderLess() } }
         ReminderTimes(settings.times, onChange)
         QuietHoursSetting(settings, onChange)
     }
+}
+
+/** Why the last change was not kept, if it was not. */
+@Composable
+private fun ReminderProblem(reminders: ReminderSettingsSectionState) {
+    if (reminders.saveFailed) ResultText(R.string.reminders_save_failed)
+    reminders.rejectedChange?.let { error -> ResultText(messageOf(error)) }
+}
+
+@Composable
+private fun RemindersPerDay(
+    settings: ReminderSettings,
+    onChange: ReminderEdit,
+) {
+    val count = settings.remindersPerDay
+    StepperRow(
+        stringResource(R.string.reminders_per_day),
+        StepperValue(
+            text = count.toString(),
+            canDecrease = count > 0,
+            canIncrease = settings.canAddReminder,
+        ),
+    ) { step -> onChange { if (step > 0) withOneMoreReminder() else withOneReminderLess() } }
 }
 
 @Composable
@@ -112,8 +148,7 @@ private fun ReminderTimes(
     onChange: ReminderEdit,
 ) {
     if (times.isEmpty()) return
-    Column {
-        MutedText(stringResource(R.string.reminders_times))
+    TimesGroup(R.string.reminders_times) {
         times.forEachIndexed { index, time ->
             TimeSetting(time, R.string.reminders_time_description) { chosen ->
                 onChange { withTimeChanged(index, chosen) }
@@ -128,26 +163,40 @@ private fun QuietHoursSetting(
     onChange: ReminderEdit,
 ) {
     val quietHours = settings.quietHours
-    Column {
-        MutedText(stringResource(R.string.reminders_quiet_hours))
-        FlowRow {
-            TimeSetting(quietHours.start, R.string.reminders_quiet_start_description) { chosen ->
-                onChange { edited(quietHours = quietHours.copy(start = chosen)) }
-            }
-            Text(
-                text = "–",
-                color = DTOXTheme.palette.text,
-                modifier = Modifier.align(Alignment.CenterVertically),
-            )
-            TimeSetting(quietHours.end, R.string.reminders_quiet_end_description) { chosen ->
-                onChange { edited(quietHours = quietHours.copy(end = chosen)) }
-            }
+    TimesGroup(R.string.reminders_quiet_hours) {
+        TimeSetting(quietHours.start, R.string.reminders_quiet_start_description) { chosen ->
+            onChange { edited(quietHours = quietHours.copy(start = chosen)) }
+        }
+        Text(
+            text = "–",
+            style = DTOXTheme.typography.body,
+            color = DTOXTheme.palette.text,
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
+        TimeSetting(quietHours.end, R.string.reminders_quiet_end_description) { chosen ->
+            onChange { edited(quietHours = quietHours.copy(end = chosen)) }
         }
     }
 }
 
+/** Times side by side under their [title]; the one being edited takes the whole width. */
+@Composable
+private fun TimesGroup(
+    @StringRes title: Int,
+    times: @Composable FlowRowScope.() -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        GroupTitle(stringResource(title))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+            content = times,
+        )
+    }
+}
+
 /**
- * A time shown as a text button; tapping it opens a [TimeEditor] in its place.
+ * A time shown as a button; touching it opens a [TimeEditor] in its place.
  *
  * @param description TalkBack label with one `%1$s` for the time.
  */
@@ -166,15 +215,11 @@ private fun TimeSetting(
         }
     } else {
         val label = stringResource(description, shownTime)
-        TextButton(
+        SecondaryButton(
+            shownTime,
             onClick = { editing = true },
-            modifier =
-                Modifier
-                    .sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget)
-                    .semantics { contentDescription = label },
-        ) {
-            Text(shownTime, color = DTOXTheme.palette.text)
-        }
+            Modifier.semantics { contentDescription = label },
+        )
     }
 }
 
@@ -195,13 +240,19 @@ private fun TimeEditor(
             initialMinute = initial.minute,
             is24Hour = DateFormat.is24HourFormat(LocalContext.current),
         )
-    Column {
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.small)) {
         TimeInput(state)
-        Row {
-            TextAction(stringResource(R.string.reminders_time_cancel)) { onDone(null) }
-            TextAction(stringResource(R.string.reminders_time_accept)) {
-                onDone(LocalTime.of(state.hour, state.minute))
-            }
+        ButtonRow { button ->
+            PrimaryButton(
+                stringResource(R.string.reminders_time_accept),
+                onClick = { onDone(LocalTime.of(state.hour, state.minute)) },
+                button,
+            )
+            SecondaryButton(
+                stringResource(R.string.reminders_time_cancel),
+                onClick = { onDone(null) },
+                button,
+            )
         }
     }
 }

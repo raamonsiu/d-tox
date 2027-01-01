@@ -19,6 +19,7 @@ enum class LineIcon(
     BACK(R.drawable.ic_back),
     FORWARD(R.drawable.ic_forward),
     ADD(R.drawable.ic_add),
+    REMOVE(R.drawable.ic_remove),
     BOOKMARK(R.drawable.ic_bookmark),
     BOOKMARK_FILLED(R.drawable.ic_bookmark_filled),
     CONTENTS(R.drawable.ic_contents),

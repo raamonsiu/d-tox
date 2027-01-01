@@ -7,7 +7,10 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.RawRes
 import androidx.annotation.StringRes
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,11 +18,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.ui.components.clickableRow
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.LineIcon
+import dev.d1ito.dtox.ui.theme.Spacing
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -71,14 +79,15 @@ fun AboutContent(
         backTo = stringResource(R.string.settings_title),
         onBack,
     ) {
-        versionName?.let { version -> VersionLine(version) }
-        Section(R.string.about_section_code)
-        MutedText(stringResource(R.string.about_code_notice))
-        AttributionEntry(Attributions.code, onOpenLicense)
-        Section(R.string.about_section_fonts)
-        Attributions.fonts.forEach { font -> AttributionEntry(font, onOpenLicense) }
-        Section(R.string.about_section_libraries)
-        Attributions.libraries.forEach { library -> AttributionEntry(library, onOpenLicense) }
+        PageIntro(stringResource(R.string.settings_intro_about))
+        Column {
+            RowDivider()
+            FactRow(stringResource(R.string.about_version), shownVersion(versionName))
+        }
+        AttributionGroup(R.string.about_section_code, listOf(Attributions.code), onOpenLicense)
+        PageNote(stringResource(R.string.about_code_notice))
+        AttributionGroup(R.string.about_section_fonts, Attributions.fonts, onOpenLicense)
+        AttributionGroup(R.string.about_section_libraries, Attributions.libraries, onOpenLicense)
     }
 }
 
@@ -95,10 +104,10 @@ fun LicenseContent(
     onBack: () -> Unit,
 ) {
     SettingsPageFrame(attribution.name, backTo = stringResource(R.string.about_title), onBack) {
-        MutedText(attribution.licenseName)
+        PageIntro(attribution.licenseName)
         text?.fold(
-            onSuccess = { licenseText -> Text(licenseText, color = DTOXTheme.palette.text) },
-            onFailure = { MutedText(stringResource(R.string.about_license_unavailable)) },
+            onSuccess = { licenseText -> LicenseText(licenseText) },
+            onFailure = { ResultText(R.string.about_license_unavailable) },
         )
     }
 }
@@ -113,32 +122,44 @@ internal fun rememberInstalledVersion(ioDispatcher: CoroutineDispatcher): Result
     return versionName
 }
 
+/** @return the version, empty while it is read so that the page does not move. */
 @Composable
-private fun VersionLine(versionName: Result<String>) {
-    val line =
-        versionName.fold(
-            onSuccess = { version -> stringResource(R.string.about_version, version) },
-            onFailure = { stringResource(R.string.about_version_unavailable) },
-        )
-    Text(line, color = DTOXTheme.palette.text)
-}
+private fun shownVersion(versionName: Result<String>?): String =
+    versionName
+        ?.getOrElse { stringResource(R.string.about_version_unavailable) }
+        .orEmpty()
 
 @Composable
-private fun Section(
+private fun LicenseText(text: String) {
+    Text(
+        text,
+        style = DTOXTheme.typography.support,
+        color = DTOXTheme.palette.text,
+        modifier = Modifier.padding(horizontal = rowTextInset),
+    )
+}
+
+/** The works of a kind, each opening its license. */
+@Composable
+private fun AttributionGroup(
     @StringRes title: Int,
-) {
-    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-}
-
-@Composable
-private fun AttributionEntry(
-    attribution: Attribution,
+    attributions: List<Attribution>,
     onOpenLicense: (Attribution) -> Unit,
 ) {
-    TextAction(
-        stringResource(R.string.about_entry, attribution.name, attribution.licenseName),
-        onClick = { onOpenLicense(attribution) },
-    )
+    Column {
+        GroupTitle(stringResource(title))
+        attributions.forEach { attribution ->
+            RowDivider()
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickableRow { onOpenLicense(attribution) },
+            ) {
+                RowTexts(attribution.name, attribution.licenseName, Modifier.weight(1f))
+                RowIcon(LineIcon.FORWARD, DTOXTheme.palette.textMuted)
+            }
+        }
+    }
 }
 
 /**

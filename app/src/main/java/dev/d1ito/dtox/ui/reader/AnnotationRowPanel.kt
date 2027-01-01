@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,6 +22,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.ui.components.ButtonRow
 import dev.d1ito.dtox.ui.components.PlainButton
 import dev.d1ito.dtox.ui.components.PrimaryButton
 import dev.d1ito.dtox.ui.components.SecondaryButton
@@ -76,7 +76,7 @@ private fun PanelActions(
     onModeChange: (PanelMode) -> Unit,
     onClose: () -> Unit,
 ) {
-    PanelButtons { button ->
+    ButtonRow { button ->
         if (row.note != null) {
             val onEdit = { onModeChange(PanelMode.EDITING) }
             SecondaryButton(stringResource(R.string.annotation_edit_action), onEdit, button)
@@ -109,7 +109,7 @@ private fun NoteEditor(
         decorationBox = { field -> NoteField(field) },
     )
     val canSave = row.kind != AnnotationKind.NOTE || draft.isNotBlank()
-    PanelButtons { button ->
+    ButtonRow { button ->
         PrimaryButton(
             stringResource(R.string.annotation_save),
             onClick = { onSave(draft) },
@@ -144,22 +144,8 @@ private fun DeleteConfirmation(
         style = DTOXTheme.typography.body,
         color = DTOXTheme.palette.text,
     )
-    PanelButtons { button ->
+    ButtonRow { button ->
         PrimaryButton(stringResource(R.string.annotation_delete_confirm), onDelete, button)
         SecondaryButton(stringResource(R.string.annotation_cancel), onClose, button)
     }
-}
-
-/**
- * Buttons side by side, or one under the other when a large font leaves no room.
- *
- * @param content receives what makes each button share the line.
- */
-@Composable
-private fun PanelButtons(content: @Composable (button: Modifier) -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        modifier = Modifier.fillMaxWidth(),
-    ) { content(Modifier.weight(1f)) }
 }

@@ -229,7 +229,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 - Cada página interior: volver, título, una frase que la explica y sus controles.
 - Lo que se activa o desactiva es un interruptor que ocupa la fila y dice con palabras qué pasa ahora
   («La página se desliza»). Los fallos se dicen en tinta, sin color, y TalkBack los anuncia.
-- Avisos: activar, número al día (0–4), horas, horario de silencio.
+- Avisos: activar, número al día (0–4), horas, horario de silencio. Mientras las lecturas cortas no estén
+  en la app (#106, #114, #115), esta página y la de temas lo dicen en su frase; al llegar, se quita.
 - Temas y duración: temas (filosofía, ciencia), duraciones (5/10/20 min); siempre queda uno de cada.
 - Acerca de: versión, licencias (código, fuentes tipográficas, librerías, lecturas).
 
