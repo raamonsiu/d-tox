@@ -168,14 +168,18 @@ class AnnotationListScreenTest {
     }
 
     @Test
-    fun theControlsBar_opensTheList() {
+    fun theDock_opensTheList() {
         var opened = false
         composeRule.setContent {
             DTOXTheme {
-                ReaderControlsBar(
-                    visible = true,
-                    ReaderControlActions(onBack = {}, onAnnotations = { opened = true }),
-                    onHide = {},
+                ReaderDock(
+                    ReaderControlActions(
+                        onLeave = {},
+                        onChapters = {},
+                        onTextSettings = {},
+                        onSearch = {},
+                        onAnnotations = { opened = true },
+                    ),
                 )
             }
         }

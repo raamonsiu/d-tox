@@ -2,7 +2,6 @@ package dev.d1ito.dtox
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -26,18 +25,20 @@ import dev.d1ito.dtox.data.pdf.OriginalPdf
 import dev.d1ito.dtox.data.storage.PersistableFolderAccess
 import dev.d1ito.dtox.data.storage.SafWatchedFolderDocuments
 import dev.d1ito.dtox.domain.Anchor
-import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Book
-import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
+import dev.d1ito.dtox.ui.AnnotationActions
 import dev.d1ito.dtox.ui.AppNavigation
 import dev.d1ito.dtox.ui.AppSection
 import dev.d1ito.dtox.ui.BookSectionModels
 import dev.d1ito.dtox.ui.BookSections
 import dev.d1ito.dtox.ui.NavigationBackHandler
+import dev.d1ito.dtox.ui.PagesWithControls
+import dev.d1ito.dtox.ui.ReaderNavigation
 import dev.d1ito.dtox.ui.ReaderOverlay
+import dev.d1ito.dtox.ui.ReadingSetup
 import dev.d1ito.dtox.ui.SectionScaffold
 import dev.d1ito.dtox.ui.SettingsPage
 import dev.d1ito.dtox.ui.library.LibraryViewModel
@@ -46,19 +47,11 @@ import dev.d1ito.dtox.ui.reader.AnnotationExportAction
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reader.AnnotationListScreen
 import dev.d1ito.dtox.ui.reader.BookSearchScreen
-import dev.d1ito.dtox.ui.reader.BookmarkToggle
 import dev.d1ito.dtox.ui.reader.ChapterList
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
-import dev.d1ito.dtox.ui.reader.ReaderControlActions
-import dev.d1ito.dtox.ui.reader.ReaderControlsBar
 import dev.d1ito.dtox.ui.reader.ReaderMessage
-import dev.d1ito.dtox.ui.reader.ReaderNotice
-import dev.d1ito.dtox.ui.reader.ReaderScreen
-import dev.d1ito.dtox.ui.reader.ReaderStage
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
-import dev.d1ito.dtox.ui.reader.ReadingPosition
-import dev.d1ito.dtox.ui.reader.RevealBarForLittleText
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
 import dev.d1ito.dtox.ui.settings.AboutScreen
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
@@ -80,12 +73,6 @@ import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.WindowMatchesPalette
 import dev.d1ito.dtox.ui.theme.readingPaletteFor
 import kotlinx.coroutines.CoroutineDispatcher
-
-/**
- * Actions shown above a book's list of marks and notes, given the book and its annotations
- * (`null` while they cannot be read).
- */
-private typealias AnnotationActions = @Composable (Book, List<BookAnnotation>?) -> Unit
 
 /**
  * The only activity. It shows the library, or the reader while a book is open; back closes the
@@ -346,37 +333,6 @@ private fun Settings(
     }
 }
 
-/**
- * What the reader needs besides its state.
- *
- * @property settings current reading settings.
- * @property paginationDispatcher where pages are measured and the book is searched; never the
- *   main thread.
- * @property originalPdfOf the original file of a library PDF, for the viewer the notice opens.
- * @property annotationActions shown above the list of marks and notes.
- * @property navigation the screens the controls bar opens.
- */
-private class ReadingSetup(
-    val settings: ReadingSettings,
-    val paginationDispatcher: CoroutineDispatcher,
-    val originalPdfOf: (BookIdentifier) -> OriginalPdf,
-    val annotationActions: AnnotationActions,
-    val navigation: ReaderNavigation,
-)
-
-/**
- * The screens the reader opens.
- *
- * @property overlay the screen open over the pages; `null` shows the pages.
- * @property onShowOverlay opens a screen over the pages; `null` goes back to them.
- * @property onOpenSettings opens the settings.
- */
-private class ReaderNavigation(
-    val overlay: ReaderOverlay?,
-    val onShowOverlay: (ReaderOverlay?) -> Unit,
-    val onOpenSettings: () -> Unit,
-)
-
 @Composable
 private fun Reader(
     state: ReaderUiState,
@@ -410,7 +366,7 @@ private fun AnnotationListHost(
     )
 }
 
-/** The pages with their controls bar, or the screen the bar opened over them. */
+/** The pages with their controls, or the screen they opened over them. */
 @Composable
 private fun ReadingWithControls(
     state: ReaderUiState.Reading,
@@ -454,106 +410,6 @@ private fun OriginalPdfHost(
         pageAnimationSetting = setup.settings.pageAnimation,
         onBack = onBack,
     )
-}
-
-/** Opens the reader at [state]'s position and sends its page turns to [viewModel]. */
-private fun readingPositionOf(
-    state: ReaderUiState.Reading,
-    viewModel: ReaderViewModel,
-    onCenterTap: () -> Unit,
-): ReadingPosition =
-    ReadingPosition(
-        restoredAnchor = state.position,
-        onPageSettled = viewModel::onPageSettled,
-        onNextChapter = viewModel::onNextChapter,
-        onPreviousChapter = viewModel::onPreviousChapter,
-        onCenterTap = onCenterTap,
-        onPageShown = { page ->
-            viewModel.annotations.onPageShown(page.startAnchor, page.endAnchor)
-            viewModel.onPageShown(page.endAnchor)
-        },
-    )
-
-/** The pages, which step back and show the controls bar after a tap in the center. */
-@Suppress("LongMethod") // Every action of the controls bar is listed here, in one place.
-@Composable
-private fun PagesWithControls(
-    state: ReaderUiState.Reading,
-    viewModel: ReaderViewModel,
-    setup: ReadingSetup,
-) {
-    var controlsVisible by remember { mutableStateOf(false) }
-    val pageBookmarked by viewModel.annotations.pageBookmarked.collectAsState()
-    val canAnnotate =
-        viewModel.annotations.annotations
-            .collectAsState()
-            .value != null
-    RevealBarForLittleText(state.book) { controlsVisible = true }
-    BackHandler(enabled = controlsVisible) { controlsVisible = false }
-    ReaderStage(
-        isSteppedBack = controlsVisible,
-        above = {
-            ReaderControlsBar(
-                visible = controlsVisible,
-                actions =
-                    ReaderControlActions(
-                        onBack = viewModel::close,
-                        onChapters = { setup.navigation.onShowOverlay(ReaderOverlay.CHAPTERS) },
-                        onTextSettings = setup.navigation.onOpenSettings,
-                        onSearch = { setup.navigation.onShowOverlay(ReaderOverlay.SEARCH) },
-                        bookmark =
-                            pageBookmarked?.let { bookmarked ->
-                                BookmarkToggle(bookmarked, viewModel.annotations::toggleBookmark)
-                            },
-                        onAnnotations =
-                            {
-                                setup.navigation.onShowOverlay(
-                                    ReaderOverlay.ANNOTATIONS,
-                                )
-                            }.takeIf { canAnnotate },
-                    ),
-                onHide = { controlsVisible = false },
-                notice =
-                    ReaderNotice(
-                        stringResource(R.string.reader_little_text_notice),
-                        stringResource(R.string.reader_original_pdf_action),
-                        { setup.navigation.onShowOverlay(ReaderOverlay.ORIGINAL_PDF) },
-                    ).takeIf { state.book.metadata.hasLittleText },
-            )
-        },
-        below = {},
-    ) {
-        ReaderScreen(
-            chapter = state.chapter,
-            position = readingPositionOf(state, viewModel) { controlsVisible = !controlsVisible },
-            paginationDispatcher = setup.paginationDispatcher,
-            settings = setup.settings,
-            book = state.book,
-            highlights = highlightsOf(viewModel.annotations),
-            onHighlight = highlightActionOf(viewModel.annotations),
-            notes =
-                viewModel.annotations.notes
-                    .collectAsState()
-                    .value,
-            onAddNote = if (canAnnotate) viewModel.annotations::addNote else null,
-            isSteppedBack = controlsVisible,
-        )
-    }
-}
-
-/** The highlight ranges of the book open in the reader, updated as they are stored. */
-@Composable
-private fun highlightsOf(annotations: ReaderAnnotations): List<AnchorRange> =
-    annotations.highlights.collectAsState().value
-
-/**
- * Highlights a selection in the book open in the reader; `null` while its annotations cannot be
- * stored (not read yet, or an unreadable data file), so «Resaltar» is not offered then.
- */
-@Composable
-private fun highlightActionOf(annotations: ReaderAnnotations): ((AnchorRange) -> Unit)? {
-    val available = annotations.annotations.collectAsState().value != null
-    return if (available) annotations::highlight else null
 }
 
 /** Shown while the book loads: only the theme background. */

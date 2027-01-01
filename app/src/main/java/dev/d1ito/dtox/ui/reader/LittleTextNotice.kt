@@ -9,13 +9,13 @@ import androidx.compose.runtime.setValue
 import dev.d1ito.dtox.domain.Book
 
 /**
- * Shows the controls bar once, when [book] is opened, if it has little text (probably a PDF scan),
+ * Shows the controls once, when [book] is opened, if it has little text (probably a PDF scan),
  * so its notice is seen before reading. Rotating the screen does not show it again.
  *
- * @param reveal shows the controls bar.
+ * @param reveal shows the controls.
  */
 @Composable
-fun RevealBarForLittleText(
+fun RevealControlsForLittleText(
     book: Book,
     reveal: () -> Unit,
 ) {

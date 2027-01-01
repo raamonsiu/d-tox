@@ -1,7 +1,7 @@
 package dev.d1ito.dtox.ui.reader
 
 /**
- * The bookmark of the page being read, as the controls bar shows it (RF-22).
+ * The bookmark of the page being read, as the controls show it (RF-22).
  *
  * @property bookmarked whether the page has a bookmark.
  * @property onToggle marks the page, or removes its bookmark.

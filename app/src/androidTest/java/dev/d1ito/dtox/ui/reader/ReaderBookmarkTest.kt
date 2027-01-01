@@ -4,9 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,39 +35,35 @@ class ReaderBookmarkTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resource)
 
     @Test
-    fun bookmarkButton_showsTheState_togglesIt_andLeavesTheBarOpen() {
+    fun bookmark_saysItsState_andTogglesIt() {
         var bookmarked by mutableStateOf(false)
-        var visible by mutableStateOf(true)
         composeRule.setContent {
             DTOXTheme {
-                ReaderControlsBar(
-                    visible,
-                    ReaderControlActions(
-                        onBack = {},
-                        bookmark = BookmarkToggle(bookmarked) { bookmarked = !bookmarked },
-                    ),
-                    onHide = { visible = false },
+                ReaderTopControls(
+                    "Niebla",
+                    onLeave = {},
+                    BookmarkToggle(bookmarked) { bookmarked = !bookmarked },
                 )
             }
         }
+        val bookmark =
+            composeRule.onNodeWithContentDescription(text(R.string.reader_bookmark_page))
 
-        composeRule
-            .onNodeWithText(text(R.string.reader_controls_bookmark))
-            .assertHeightIsAtLeast(48.dp)
-            .performClick()
+        bookmark.assertHeightIsAtLeast(48.dp).assertIsOff().performClick()
 
+        bookmark.assertIsOn()
         assertEquals(true, bookmarked)
-        composeRule.onNodeWithText(text(R.string.reader_controls_bookmarked)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.reader_controls_back)).assertIsDisplayed()
     }
 
     @Test
-    fun barWithoutBookmarkAction_hasNoBookmarkButton() {
+    fun aPageThatCannotBeMarked_hasNoBookmark() {
         composeRule.setContent {
-            DTOXTheme { ReaderControlsBar(true, ReaderControlActions(onBack = {}), onHide = {}) }
+            DTOXTheme { ReaderTopControls("Niebla", onLeave = {}, bookmark = null) }
         }
 
-        composeRule.onNodeWithText(text(R.string.reader_controls_bookmark)).assertDoesNotExist()
+        composeRule
+            .onNodeWithContentDescription(text(R.string.reader_bookmark_page))
+            .assertDoesNotExist()
     }
 
     @Test
