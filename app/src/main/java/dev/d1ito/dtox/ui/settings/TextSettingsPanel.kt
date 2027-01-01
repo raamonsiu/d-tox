@@ -20,9 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import dev.d1ito.dtox.R
@@ -81,7 +79,7 @@ internal fun TextSettingsPanel(
                 .then(modifier)
                 .padding(Spacing.screenMargin),
     ) {
-        if (saveFailed) SaveFailedText()
+        SaveFailure(saveFailed)
         ThemeOptions(settings.theme) { theme -> onChange { edited(theme = theme) } }
         FontOptions(settings.font) { font -> onChange { edited(font = font) } }
         TextSizeSlider(settings.textSizeSp) { size -> onChange { edited(textSizeSp = size) } }
@@ -98,16 +96,6 @@ internal fun TextSettingsPanel(
 ) {
     val saveFailed by viewModel.saveFailed.collectAsState()
     TextSettingsPanel(settings, saveFailed, viewModel::change, modifier)
-}
-
-@Composable
-private fun SaveFailedText() {
-    Text(
-        stringResource(R.string.settings_save_failed),
-        style = DTOXTheme.typography.support,
-        color = DTOXTheme.palette.text,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
 }
 
 /** Between a small and a large letter. The thumb follows the finger without waiting for a save. */

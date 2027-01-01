@@ -50,8 +50,6 @@
     <string name="settings_increase">Aumentar %1$s</string>
     <string name="settings_margins">Márgenes</string>
     <string name="settings_margins_wide">Anchos</string>
-    <string name="settings_page_animation">Animación al pasar página</string>
-    <string name="settings_progress_indicator">Indicador de progreso</string>
     <string name="settings_on">Sí</string>
     <string name="settings_off">No</string>
     <string name="about_title">Acerca de</string>
