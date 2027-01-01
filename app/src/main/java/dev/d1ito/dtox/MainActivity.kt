@@ -66,6 +66,7 @@ import dev.d1ito.dtox.ui.settings.ReadingSettingsViewModel
 import dev.d1ito.dtox.ui.settings.ReminderSettingsViewModel
 import dev.d1ito.dtox.ui.settings.SettingsContent
 import dev.d1ito.dtox.ui.settings.SettingsViewModels
+import dev.d1ito.dtox.ui.settings.TextSettingsPanel
 import dev.d1ito.dtox.ui.settings.WatchedFoldersViewModel
 import dev.d1ito.dtox.ui.settings.contentSettings
 import dev.d1ito.dtox.ui.settings.reminderSettings
@@ -285,10 +286,12 @@ private fun App(
                     dispatchers.computation,
                     originalPdfOf,
                     annotationActions,
+                    textPanel = { modifier ->
+                        TextSettingsPanel(settingsViewModels.reading, loadedSettings, modifier)
+                    },
                     ReaderNavigation(
                         navigation.readerOverlay,
                         onShowOverlay = { navigation = navigation.copy(readerOverlay = it) },
-                        onOpenSettings = { showSettings(SettingsPage.HOME) },
                     ),
                 )
             Reader(readerState, readerViewModel, reading)
@@ -379,7 +382,7 @@ private fun ReadingWithControls(
         viewModel.onSearchResultSelected(anchor)
     }
     when (setup.navigation.overlay) {
-        null -> PagesWithControls(state, viewModel, setup)
+        null, ReaderOverlay.TEXT_SETTINGS -> PagesWithControls(state, viewModel, setup)
         ReaderOverlay.ANNOTATIONS ->
             AnnotationListHost(state.book, viewModel.annotations, setup, onSelect = goTo)
         ReaderOverlay.SEARCH ->

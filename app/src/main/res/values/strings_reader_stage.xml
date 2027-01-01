@@ -9,4 +9,5 @@
         <item quantity="many">Quedan %1$d páginas</item>
         <item quantity="other">Quedan %1$d páginas</item>
     </plurals>
+    <string name="reader_close_text_panel">Cerrar Texto y tema</string>
 </resources>

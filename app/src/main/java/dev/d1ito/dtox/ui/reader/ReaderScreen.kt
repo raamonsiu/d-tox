@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -126,24 +126,17 @@ private fun PagesArea(
     val textPadding = textPaddingOf(settings.margins)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewport = viewportOf(textPadding) ?: return@BoxWithConstraints
-        val pages =
-            paginator
-                .paginatedPages(chapter, book, viewport, styles)
-                .value
-                ?.pagesFor(chapter, viewport, styles)
+        val pages = paginator.paginatedPages(chapter, book, viewport, styles)
+        val columnWidth = with(LocalDensity.current) { viewport.width.toDp() }
+        val leaf = PageLeaf(maxWidth, columnWidth, textPadding, pageVerticalMargin)
+        val ready =
+            pages?.getOrNull()?.let { PaginatedChapter(chapter, it, leaf, styles, highlighting()) }
+        // With neither, the empty page background stays: a new chapter is still paginating.
+        val shown = ready.orPreviousOf(chapter, leaf.width)
         when {
-            pages == null -> Unit // Still paginating: keep the empty page background.
-            pages.isFailure -> ReaderMessage(stringResource(R.string.reader_chapter_unavailable))
-            else -> {
-                val columnWidth = with(LocalDensity.current) { viewport.width.toDp() }
-                val leaf = PageLeaf(maxWidth, columnWidth, textPadding, pageVerticalMargin)
-                ChapterPager(
-                    PaginatedChapter(chapter, pages.getOrThrow(), leaf, styles, highlighting()),
-                    position,
-                    settings,
-                    stage,
-                )
-            }
+            pages?.isFailure == true ->
+                ReaderMessage(stringResource(R.string.reader_chapter_unavailable))
+            shown != null -> ChapterPager(shown, position, settings, stage)
         }
     }
 }
@@ -209,27 +202,31 @@ class ReadingPosition(
  * Pages computed for one chapter and viewport. Kept together because a new chapter or viewport
  * is paginated in the background: until then the previous result is still there, and its pages
  * must never be drawn with the new chapter's text (their offsets would not match).
+ *
+ * @property measuredStyle the [ReadingStyles.measuredStyle] and density they were measured with.
  */
 private data class ChapterPagination(
     private val chapter: Chapter,
     private val viewport: Viewport,
-    private val styles: ReadingStyles,
+    private val measuredStyle: Any,
     private val pages: Result<List<Page>>,
 ) {
-    /** @return the pages if computed for this chapter, viewport and styles, else `null`. */
+    /** @return the pages if computed for this chapter, viewport and style, else `null`. */
     fun pagesFor(
         current: Chapter,
         currentViewport: Viewport,
-        currentStyles: ReadingStyles,
+        currentStyle: Any,
     ): Result<List<Page>>? =
         pages.takeIf {
-            chapter === current && viewport == currentViewport && styles === currentStyles
+            chapter === current && viewport == currentViewport && measuredStyle == currentStyle
         }
 }
 
 /**
- * Paginates [chapter] off the main thread; `null` until the first result is ready. With its
+ * Paginates [chapter] off the main thread, again only when its pages would change. With its
  * [book], the chapters next to it are paginated afterwards into the cache.
+ *
+ * @return its pages, or `null` until they are ready.
  */
 @Composable
 private fun CachingPaginator.paginatedPages(
@@ -237,23 +234,47 @@ private fun CachingPaginator.paginatedPages(
     book: Book?,
     viewport: Viewport,
     styles: ReadingStyles,
-): State<ChapterPagination?> {
+): Result<List<Page>>? {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return produceState<ChapterPagination?>(
+    val measuredStyle = remember(styles, density) { styles.measuredStyle to density }
+    val pagination by produceState<ChapterPagination?>(
         initialValue = null,
         this,
         chapter,
         book,
         viewport,
-        styles,
-        density,
+        measuredStyle,
     ) {
         val measurer = ComposeBlockMeasurer(textMeasurer, styles, density)
-        val layout = PageLayout(book?.identifier, viewport, styles, measurer)
-        value = ChapterPagination(chapter, viewport, styles, pagesOf(chapter, layout))
+        val layout = PageLayout(book?.identifier, viewport, measuredStyle, measurer)
+        value = ChapterPagination(chapter, viewport, measuredStyle, pagesOf(chapter, layout))
         prefetchAround(book?.chapters.orEmpty(), chapter.index, layout)
     }
+    return pagination?.pagesFor(chapter, viewport, measuredStyle)
+}
+
+/** Holds the last pages drawn; not a state, because nothing is drawn again when it changes. */
+private class LastPages(
+    var pages: PaginatedChapter? = null,
+)
+
+/**
+ * Keeps the page on screen while a new size, typeface or margin is paginated, so the text changes
+ * from one look to the next without an empty page in between.
+ *
+ * @receiver the pages that are ready, or `null` while they are paginated.
+ * @return the receiver or, without it, the last pages if they were of [chapter] and as wide as
+ *   the screen still is.
+ */
+@Composable
+private fun PaginatedChapter?.orPreviousOf(
+    chapter: Chapter,
+    leafWidth: Dp,
+): PaginatedChapter? {
+    val last = remember { LastPages() }
+    SideEffect { if (this != null) last.pages = this }
+    return this ?: last.pages?.takeIf { it.chapter === chapter && it.leaf.width == leafWidth }
 }
 
 /** A short centered message in the reading style, e.g. when a chapter cannot be shown. */

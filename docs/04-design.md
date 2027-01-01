@@ -161,6 +161,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     tamaño, líneas y márgenes, cada opción con su propio aspecto. Es el mismo panel que hay en Ajustes.
     En pantallas estrechas o con letra muy grande, las opciones pasan a más filas y los nombres de Líneas y
     Márgenes se ponen encima; si el panel no cabe, se desplaza. Nada se corta.
+    La página vuelve a su tamaño real y el panel le deja al menos el 40 % del alto. Mientras se calculan
+    las páginas nuevas sigue a la vista la de antes, nunca una en blanco. Tocarla o atrás cierra el panel.
   - Índice, Buscar y Notas ocupan la pantalla, con volver visible. El Índice se abre en el capítulo actual.
     Los números de página del Índice y de las notas en las láminas son orientativos: darlos exige paginar
     el libro entero, y de momento no se muestran.

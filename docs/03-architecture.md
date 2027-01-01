@@ -70,7 +70,7 @@ Objetivo: dividir los bloques de un capítulo en páginas que caben en el viewpo
 2. Se mide cada bloque con `TextMeasurer`/`StaticLayout`; si un párrafo no cabe, se parte por líneas (la última línea parcial pasa a la página siguiente).
 3. Salida: lista de `Page(startAnchor, endAnchor, fragments[])`.
 4. Se ejecuta fuera del hilo principal, por capítulo y de forma incremental: primero el capítulo actual y adyacentes; el resto en segundo plano.
-5. Caché en memoria (y opcionalmente en disco) con clave `(bookId, chapter, viewportHash, styleHash)`. Cualquier cambio de fuente/tamaño/rotación invalida y repagina; la posición se conserva por ancla.
+5. Caché en memoria (y opcionalmente en disco) con clave `(bookId, chapter, viewportHash, styleHash)`. Cualquier cambio de fuente/tamaño/rotación invalida y repagina; la posición se conserva por ancla. Cambiar de tema no repagina: los colores no entran en la clave.
 6. La UI usa `HorizontalPager` por capítulo con páginas cargadas bajo demanda; el cambio de capítulo es transparente.
 
 Indicador de progreso global: `percent` se aproxima por caracteres acumulados, no por número de páginas (estable ante cambios de estilo).

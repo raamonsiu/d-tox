@@ -8,15 +8,15 @@ import androidx.compose.runtime.saveable.listSaver
 /** Pages of the settings. */
 enum class SettingsPage { HOME, ABOUT }
 
-/** Screens the reader opens over the pages of a book. */
-enum class ReaderOverlay { CHAPTERS, SEARCH, ANNOTATIONS, ORIGINAL_PDF }
+/** What the reader opens over the pages of a book: screens, and the panel [TEXT_SETTINGS]. */
+enum class ReaderOverlay { CHAPTERS, TEXT_SETTINGS, SEARCH, ANNOTATIONS, ORIGINAL_PDF }
 
 /**
  * The section on screen and what is open over it or over the book being read. Which book is open is
  * not here: it lives in `ReaderViewModel`, which survives process death on its own.
  *
  * @property settingsPage the settings page in front of everything; `null` when they are closed.
- * @property readerOverlay the screen in front of the book's pages; `null` when they are visible.
+ * @property readerOverlay what is in front of the book's pages; `null` when nothing is.
  * @property isInLibrary the library is the section under everything else, instead of "Leyendo",
  *   where the app starts; closing a book goes back to the section it was opened from.
  */
