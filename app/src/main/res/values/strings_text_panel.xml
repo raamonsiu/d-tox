@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_panel_title">Texto y tema</string>
+    <string name="text_panel_theme">Tema: %1$s</string>
+    <string name="text_panel_theme_system">Sistema</string>
+    <string name="text_panel_font">Letra: %1$s</string>
+    <string name="text_panel_font_plex_mono">Plex Mono</string>
+    <string name="text_panel_lines">Líneas</string>
+    <string name="text_panel_margins_narrow">Finos</string>
+    <string name="text_panel_margins_normal">Medios</string>
+</resources>

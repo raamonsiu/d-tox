@@ -133,7 +133,7 @@ internal fun TextAction(
 }
 
 /** Receives each edit of the current settings. */
-private typealias SettingsEdit = (ReadingSettings.() -> Result<ReadingSettings>) -> Unit
+internal typealias SettingsEdit = (ReadingSettings.() -> Result<ReadingSettings>) -> Unit
 
 @Composable
 private fun ReadingSection(
