@@ -3,15 +3,17 @@ package dev.d1ito.dtox.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.data.storage.BookDataLocation
 import dev.d1ito.dtox.domain.WatchedFolder
-import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.components.PrimaryButton
+import dev.d1ito.dtox.ui.components.SecondaryButton
 
 /**
  * The page "Dónde se guardan" (RF-27): where the progress and notes live,
@@ -47,25 +49,35 @@ internal fun DataFolderContent(
     onChoose: () -> Unit,
     onUseInternal: () -> Unit,
 ) {
+    val name =
+        when (location) {
+            BookDataLocation.Internal -> stringResource(R.string.data_folder_internal)
+            is BookDataLocation.Folder -> WatchedFolder(location.treeUri).displayName
+        }
     Column {
-        val name =
-            when (location) {
-                BookDataLocation.Internal -> stringResource(R.string.data_folder_internal)
-                is BookDataLocation.Folder -> WatchedFolder(location.treeUri).displayName
-            }
-        Text(name, color = DTOXTheme.palette.text)
-        MutedText(stringResource(R.string.data_folder_hint))
-        when (status) {
-            DataFolderStatus.MOVING -> MutedText(stringResource(R.string.data_folder_moving))
-            DataFolderStatus.IDLE, DataFolderStatus.FAILED -> {
-                if (status == DataFolderStatus.FAILED) {
-                    MutedText(stringResource(R.string.data_folder_failed))
-                }
-                TextAction(stringResource(R.string.data_folder_choose), onChoose)
-                if (location is BookDataLocation.Folder) {
-                    TextAction(stringResource(R.string.data_folder_use_internal), onUseInternal)
-                }
-            }
+        RowDivider()
+        FactRow(stringResource(R.string.data_folder_now), name)
+    }
+    PageNote(stringResource(R.string.data_folder_hint))
+    PageActions {
+        DataFolderStatusText(status)
+        if (status == DataFolderStatus.MOVING) return@PageActions
+        val fullWidth = Modifier.fillMaxWidth()
+        PrimaryButton(stringResource(R.string.data_folder_choose), onChoose, fullWidth)
+        if (location is BookDataLocation.Folder) {
+            val label = stringResource(R.string.data_folder_use_internal)
+            SecondaryButton(label, onUseInternal, fullWidth)
         }
     }
+}
+
+@Composable
+private fun DataFolderStatusText(status: DataFolderStatus) {
+    val message =
+        when (status) {
+            DataFolderStatus.IDLE -> return
+            DataFolderStatus.MOVING -> R.string.data_folder_moving
+            DataFolderStatus.FAILED -> R.string.data_folder_failed
+        }
+    ResultText(message)
 }

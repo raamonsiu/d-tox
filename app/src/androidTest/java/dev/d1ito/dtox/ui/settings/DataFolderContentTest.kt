@@ -1,5 +1,6 @@
 package dev.d1ito.dtox.ui.settings
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,12 +36,14 @@ class DataFolderContentTest {
     private fun showContent() {
         composeRule.setContent {
             DTOXTheme {
-                DataFolderContent(
-                    location,
-                    status,
-                    onChoose = { choices++ },
-                    onUseInternal = { returns++ },
-                )
+                Column {
+                    DataFolderContent(
+                        location,
+                        status,
+                        onChoose = { choices++ },
+                        onUseInternal = { returns++ },
+                    )
+                }
             }
         }
     }

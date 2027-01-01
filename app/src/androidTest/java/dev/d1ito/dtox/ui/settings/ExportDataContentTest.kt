@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,11 +53,13 @@ class ExportDataContentTest {
     @Test
     fun booksAreLeftOutByDefault_andCanBeIncluded() {
         showContent()
-        composeRule.onNodeWithText(text(R.string.settings_off)).assertIsSelected()
+        val books = composeRule.onNodeWithText(text(R.string.export_data_include_books))
+        books.assertIsOff().assert(hasStateDescription(text(R.string.export_data_without_books)))
 
-        composeRule.onNodeWithText(text(R.string.settings_on)).performClick()
+        books.performClick()
 
-        composeRule.onNodeWithText(text(R.string.settings_on)).assertIsSelected()
+        books.assertIsOn().assert(hasStateDescription(text(R.string.export_data_with_books)))
+        assertTrue(includeBooks)
     }
 
     @Test

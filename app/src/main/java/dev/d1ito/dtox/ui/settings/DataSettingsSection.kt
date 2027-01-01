@@ -2,11 +2,12 @@ package dev.d1ito.dtox.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,8 +18,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.WatchedFolder
+import dev.d1ito.dtox.ui.components.PlainButton
+import dev.d1ito.dtox.ui.components.PrimaryButton
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
+import dev.d1ito.dtox.ui.theme.Spacing
 
 /**
  * The page "Carpetas vigiladas" (docs/04-design.md §Ajustes) with [viewModel]'s folders; "Añadir
@@ -65,12 +68,23 @@ internal fun DataSettingsContent(
     state: WatchedFoldersState,
     actions: WatchedFolderActions,
 ) {
-    if (state.changeFailed) MutedText(stringResource(R.string.data_folders_change_failed))
-    Column {
-        if (state.folders.isEmpty()) MutedText(stringResource(R.string.data_no_folders))
-        state.folders.forEach { folder -> WatchedFolderRow(folder) { actions.onRemove(folder) } }
-        TextAction(stringResource(R.string.data_add_folder), actions.onAdd)
+    if (state.changeFailed) {
+        StatusText(
+            stringResource(R.string.data_folders_change_failed),
+            Modifier.padding(horizontal = rowTextInset),
+        )
     }
+    if (state.folders.isEmpty()) {
+        PageNote(stringResource(R.string.data_no_folders))
+    } else {
+        Column {
+            state.folders.forEach { folder ->
+                RowDivider()
+                WatchedFolderRow(folder) { actions.onRemove(folder) }
+            }
+        }
+    }
+    PrimaryButton(stringResource(R.string.data_add_folder), actions.onAdd, Modifier.fillMaxWidth())
 }
 
 /** The folder's name and a "Quitar" button that names the folder for screen readers. */
@@ -81,16 +95,21 @@ private fun WatchedFolderRow(
 ) {
     val name = folder.displayName
     val removeDescription = stringResource(R.string.data_remove_folder_description, name)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(name, color = DTOXTheme.palette.text, modifier = Modifier.weight(1f))
-        TextButton(
-            onClick = onRemove,
-            modifier =
-                Modifier
-                    .sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget)
-                    .semantics { contentDescription = removeDescription },
-        ) {
-            Text(stringResource(R.string.data_remove_folder), color = DTOXTheme.palette.text)
-        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(start = rowTextInset).padding(vertical = Spacing.tiny),
+    ) {
+        Text(
+            name,
+            style = DTOXTheme.typography.body,
+            color = DTOXTheme.palette.text,
+            modifier = Modifier.weight(1f),
+        )
+        PlainButton(
+            stringResource(R.string.data_remove_folder),
+            onRemove,
+            Modifier.semantics { contentDescription = removeDescription },
+        )
     }
 }

@@ -1,5 +1,9 @@
 package dev.d1ito.dtox.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -61,4 +65,38 @@ internal fun SaveFailure(
     modifier: Modifier = Modifier,
 ) {
     if (saveFailed) StatusText(stringResource(R.string.settings_save_failed), modifier)
+}
+
+/** A plain sentence of a page, lined up with its title. */
+@Composable
+internal fun PageNote(text: String) {
+    Text(
+        text,
+        style = DTOXTheme.typography.support,
+        color = DTOXTheme.palette.textMuted,
+        modifier = Modifier.padding(horizontal = rowTextInset),
+    )
+}
+
+/** What [name] is now; it cannot be touched. */
+@Composable
+internal fun FactRow(
+    name: String,
+    value: String,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = rowTextInset, vertical = Spacing.medium),
+    ) {
+        Text(name, style = DTOXTheme.typography.body, color = DTOXTheme.palette.text)
+        Text(value, style = DTOXTheme.typography.support, color = DTOXTheme.palette.textMuted)
+    }
+}
+
+/** The buttons of a page, one under another, with the result of the last one among them. */
+@Composable
+internal fun PageActions(actions: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small), content = actions)
 }
