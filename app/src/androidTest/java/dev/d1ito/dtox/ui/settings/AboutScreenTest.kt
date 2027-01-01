@@ -1,6 +1,8 @@
 package dev.d1ito.dtox.ui.settings
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,9 +34,6 @@ class AboutScreenTest {
     ): String =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resource, *arguments)
 
-    private fun entry(attribution: Attribution): String =
-        text(R.string.about_entry, attribution.name, attribution.licenseName)
-
     /** The version and license texts arrive from the IO dispatcher, which Compose does not await. */
     private fun waitForText(
         expected: String,
@@ -60,9 +59,13 @@ class AboutScreenTest {
         val versionName = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         showAbout()
 
-        waitForText(text(R.string.about_version, versionName.orEmpty()))
+        waitForText(versionName.orEmpty())
         Attributions.all.forEach { attribution ->
-            composeRule.onNodeWithText(entry(attribution)).performScrollTo().assertIsDisplayed()
+            composeRule
+                .onNodeWithText(attribution.name)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assert(hasText(attribution.licenseName))
         }
     }
 
@@ -72,7 +75,7 @@ class AboutScreenTest {
 
         composeRule
             .onNodeWithText(
-                entry(Attributions.fonts.first()),
+                Attributions.fonts.first().name,
             ).performScrollTo()
             .performClick()
         waitForText("SIL OPEN FONT LICENSE", substring = true)
@@ -93,7 +96,7 @@ class AboutScreenTest {
     fun codeLicense_isGplVersionThreeOrLater() {
         showAbout()
 
-        composeRule.onNodeWithText(entry(Attributions.code)).performScrollTo().performClick()
+        composeRule.onNodeWithText(Attributions.code.name).performScrollTo().performClick()
 
         waitForText("GNU GENERAL PUBLIC LICENSE", substring = true)
     }

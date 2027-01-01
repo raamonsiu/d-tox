@@ -134,7 +134,7 @@ internal fun SettingsPageFrame(
 }
 
 @Composable
-private fun PageIntro(sentence: String) {
+internal fun PageIntro(sentence: String) {
     Text(
         sentence,
         style = DTOXTheme.typography.body,

@@ -105,10 +105,34 @@ fun PrimaryIconButton(
     icon: LineIcon,
     description: String,
     onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
 ) {
-    val colors = buttonColorsOf(ButtonEmphasis.PRIMARY, onClick != null, DTOXTheme.palette)
-    ButtonSurface(colors, onClick, modifier.size(minimumButtonHeight)) { isFocused ->
+    TonalIconButton(icon, description, ButtonEmphasis.PRIMARY, onClick)
+}
+
+/**
+ * A round button for a small step, e.g. one more or one less.
+ *
+ * @param description what it does, for TalkBack; nothing on screen says it.
+ * @param onClick `null` disables the button.
+ */
+@Composable
+fun SecondaryIconButton(
+    icon: LineIcon,
+    description: String,
+    onClick: (() -> Unit)?,
+) {
+    TonalIconButton(icon, description, ButtonEmphasis.SECONDARY, onClick)
+}
+
+@Composable
+private fun TonalIconButton(
+    icon: LineIcon,
+    description: String,
+    emphasis: ButtonEmphasis,
+    onClick: (() -> Unit)?,
+) {
+    val colors = buttonColorsOf(emphasis, onClick != null, DTOXTheme.palette)
+    ButtonSurface(colors, onClick, Modifier.size(minimumButtonHeight)) { isFocused ->
         Box(Modifier.focusRing(isFocused, colors.label), contentAlignment = Alignment.Center) {
             Icon(painterResource(icon.resource), description, Modifier.size(iconSize), colors.label)
         }

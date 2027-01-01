@@ -1,22 +1,32 @@
 package dev.d1ito.dtox.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.Spacing
+
+private val iconSize = 24.dp
 
 /** Lines up the texts of a page with those inside its rows, which keep this room when pressed. */
 internal val rowTextInset = Spacing.small
@@ -84,19 +94,54 @@ internal fun FactRow(
     name: String,
     value: String,
 ) {
-    Column(
+    RowTexts(
+        name,
+        value,
         Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = rowTextInset, vertical = Spacing.medium),
-    ) {
-        Text(name, style = DTOXTheme.typography.body, color = DTOXTheme.palette.text)
+    )
+}
+
+/** The name of a row in [nameStyle] and, under it, how it is now. */
+@Composable
+internal fun RowTexts(
+    name: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    nameStyle: TextStyle = DTOXTheme.typography.body,
+) {
+    Column(modifier) {
+        Text(name, style = nameStyle, color = DTOXTheme.palette.text)
         Text(value, style = DTOXTheme.typography.support, color = DTOXTheme.palette.textMuted)
     }
+}
+
+/** An icon of a row, which says with words the same. */
+@Composable
+internal fun RowIcon(
+    icon: LineIcon,
+    tint: Color,
+) {
+    Icon(
+        painterResource(icon.resource),
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.size(iconSize),
+    )
 }
 
 /** The buttons of a page, one under another, with the result of the last one among them. */
 @Composable
 internal fun PageActions(actions: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small), content = actions)
+}
+
+/** How the last action of a page went, next to its button. */
+@Composable
+internal fun ResultText(
+    @StringRes message: Int,
+) {
+    StatusText(stringResource(message), Modifier.padding(horizontal = rowTextInset))
 }

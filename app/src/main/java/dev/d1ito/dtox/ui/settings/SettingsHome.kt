@@ -11,25 +11,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.ui.SettingsPage
@@ -38,8 +31,6 @@ import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.Spacing
-
-private val iconSize = 24.dp
 
 /**
  * A section of the home.
@@ -81,7 +72,7 @@ internal val SettingsPage.title: Int
             SettingsPage.ABOUT -> R.string.about_title
         }
 
-/** One sentence that explains the page, under its title; `null` when the page explains itself. */
+/** One sentence that explains the page, under its title; `null` for screens of their own. */
 @get:StringRes
 internal val SettingsPage.intro: Int?
     get() =
@@ -91,7 +82,8 @@ internal val SettingsPage.intro: Int?
             SettingsPage.WATCHED_FOLDERS -> R.string.settings_intro_watched_folders
             SettingsPage.DATA_FOLDER -> R.string.settings_intro_data_folder
             SettingsPage.BACKUP -> R.string.settings_intro_backup
-            else -> null
+            SettingsPage.REMINDERS -> R.string.settings_intro_reminders
+            SettingsPage.HOME, SettingsPage.TEXT, SettingsPage.ABOUT -> null
         }
 
 private val SettingsPage.icon: LineIcon
@@ -178,7 +170,8 @@ private fun TextCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RowTexts(SettingsPage.TEXT, summary, DTOXTheme.typography.strong, Modifier.weight(1f))
+            val name = stringResource(SettingsPage.TEXT.title)
+            RowTexts(name, summary, Modifier.weight(1f), DTOXTheme.typography.strong)
             RowIcon(LineIcon.FORWARD, palette.text)
         }
     }
@@ -197,35 +190,7 @@ private fun SettingsRow(
         modifier = Modifier.fillMaxWidth().clickableRow(onClick = onClick),
     ) {
         RowIcon(page.icon, palette.text)
-        RowTexts(page, summary, DTOXTheme.typography.body, Modifier.weight(1f))
+        RowTexts(stringResource(page.title), summary, Modifier.weight(1f))
         RowIcon(LineIcon.FORWARD, palette.textMuted)
     }
-}
-
-/** The name of [page] in [nameStyle] and, under it, how it is now. */
-@Composable
-private fun RowTexts(
-    page: SettingsPage,
-    summary: String,
-    nameStyle: TextStyle,
-    modifier: Modifier,
-) {
-    val palette = DTOXTheme.palette
-    Column(modifier) {
-        Text(stringResource(page.title), style = nameStyle, color = palette.text)
-        Text(summary, style = DTOXTheme.typography.support, color = palette.textMuted)
-    }
-}
-
-@Composable
-private fun RowIcon(
-    icon: LineIcon,
-    tint: Color,
-) {
-    Icon(
-        painterResource(icon.resource),
-        contentDescription = null,
-        tint = tint,
-        modifier = Modifier.size(iconSize),
-    )
 }

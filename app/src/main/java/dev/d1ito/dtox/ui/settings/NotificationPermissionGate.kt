@@ -13,18 +13,21 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.ui.components.SecondaryButton
 
 /**
  * What the "Avisos" switch needs to turn reminders on only when notifications can be shown.
@@ -85,14 +88,15 @@ fun NotificationRefusalNote(gate: NotificationPermissionGate) {
     when (gate.refusal) {
         null -> Unit
         NotificationRefusal.DENIED -> {
-            MutedText(stringResource(R.string.notification_permission_denied))
+            ResultText(R.string.notification_permission_denied)
         }
         NotificationRefusal.BLOCKED -> {
-            MutedText(stringResource(R.string.notification_permission_blocked))
+            ResultText(R.string.notification_permission_blocked)
             if (gate.canOpenSystemSettings) {
-                TextAction(
+                SecondaryButton(
                     stringResource(R.string.notification_permission_open_settings),
                     gate.openSystemSettings,
+                    Modifier.fillMaxWidth(),
                 )
             }
         }
