@@ -43,11 +43,10 @@ class TextSettingsPageTest {
         settings = settings.edited(textSizeSp = 22, margins = PageMargins.WIDE).getOrThrow()
 
         assertEquals(40.dp, sample().getUnclippedBoundsInRoot().left)
-        assertEquals(
-            22f,
+        val fontSize =
             sampleLayout()
-                .layoutInput.style.fontSize.value,
-        )
+                .layoutInput.style.fontSize.value
+        assertEquals(22f, fontSize, 0.01f)
     }
 
     @Test
