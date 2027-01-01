@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,6 +87,17 @@ internal fun TextSettingsPanel(
         TextSizeSlider(settings.textSizeSp) { size -> onChange { edited(textSizeSp = size) } }
         SpaceSettings(settings, onChange)
     }
+}
+
+/** The panel for [settings], which saves each change with [viewModel]. */
+@Composable
+internal fun TextSettingsPanel(
+    viewModel: ReadingSettingsViewModel,
+    settings: ReadingSettings,
+    modifier: Modifier = Modifier,
+) {
+    val saveFailed by viewModel.saveFailed.collectAsState()
+    TextSettingsPanel(settings, saveFailed, viewModel::change, modifier)
 }
 
 @Composable

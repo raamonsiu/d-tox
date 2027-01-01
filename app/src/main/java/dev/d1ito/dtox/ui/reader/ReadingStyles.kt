@@ -82,6 +82,18 @@ class ReadingStyles(
     private val mutedBody = mutedBody.forPagination()
 
     /**
+     * Equal for two styles that give the same pages: it holds everything but the colors, so a new
+     * theme does not paginate the book again.
+     */
+    val measuredStyle: Any =
+        listOf(
+            this.heading.mapValues { (_, style) -> style.withoutColor() },
+            this.body.withoutColor(),
+            this.mutedBody.withoutColor(),
+            listMarkerGutter,
+        )
+
+    /**
      * @param block any block of a chapter.
      * @return the style used both to measure and to draw [block].
      */
@@ -144,6 +156,8 @@ private fun TextStyle.forPagination(): TextStyle =
                 LineHeightStyle.Mode.Minimum,
             ),
     )
+
+private fun TextStyle.withoutColor(): TextStyle = copy(color = Color.Unspecified)
 
 /**
  * Reading styles for the current theme and [settings]: every block uses the chosen font family,

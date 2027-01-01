@@ -22,9 +22,13 @@ import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingPosition
 import dev.d1ito.dtox.ui.reader.RevealControlsForLittleText
+import dev.d1ito.dtox.ui.reader.TextPanelLayer
 import dev.d1ito.dtox.ui.reader.rememberReaderStageState
 
-/** The pages, which step back and show the controls after a tap in the center. */
+/**
+ * The pages, which step back and show the controls after a tap in the center. "Texto" brings them
+ * back to their real size, with its panel over them.
+ */
 @Composable
 internal fun PagesWithControls(
     state: ReaderUiState.Reading,
@@ -32,11 +36,12 @@ internal fun PagesWithControls(
     setup: ReadingSetup,
 ) {
     val stage = rememberReaderStageState()
-    val canAnnotate =
-        viewModel.annotations.annotations
-            .collectAsState()
-            .value != null
-    val actions = readerActionsOf(viewModel, setup.navigation, canAnnotate)
+    val canAnnotate = canAnnotate(viewModel.annotations)
+    val actions =
+        readerActionsOf(viewModel, setup.navigation, canAnnotate) {
+            stage.isSteppedBack = false
+            setup.navigation.onShowOverlay(ReaderOverlay.TEXT_SETTINGS)
+        }
     RevealControlsForLittleText(state.book) { stage.isSteppedBack = true }
     BackHandler(enabled = stage.isSteppedBack) { stage.isSteppedBack = false }
     ReaderStage(
@@ -52,7 +57,15 @@ internal fun PagesWithControls(
     ) {
         Pages(state, viewModel, setup, stage, canAnnotate)
     }
+    if (setup.navigation.overlay == ReaderOverlay.TEXT_SETTINGS) {
+        TextPanelLayer(onClose = { setup.navigation.onShowOverlay(null) }, setup.textPanel)
+    }
 }
+
+/** @return whether the book's marks and notes can be stored: their file was read. */
+@Composable
+private fun canAnnotate(annotations: ReaderAnnotations): Boolean =
+    annotations.annotations.collectAsState().value != null
 
 /** The reader's pages wired to [viewModel], with the marks and notes of the open book. */
 @Suppress("LongParameterList") // The reader's state and wiring, and how the page is shown.
@@ -109,13 +122,14 @@ private fun readerActionsOf(
     viewModel: ReaderViewModel,
     navigation: ReaderNavigation,
     canAnnotate: Boolean,
+    onTextSettings: () -> Unit,
 ): ReaderControlActions {
     val pageBookmarked by viewModel.annotations.pageBookmarked.collectAsState()
     val opening = { overlay: ReaderOverlay -> { navigation.onShowOverlay(overlay) } }
     return ReaderControlActions(
         onLeave = viewModel::close,
         onChapters = opening(ReaderOverlay.CHAPTERS),
-        onTextSettings = navigation.onOpenSettings,
+        onTextSettings = onTextSettings,
         onSearch = opening(ReaderOverlay.SEARCH),
         onAnnotations = opening(ReaderOverlay.ANNOTATIONS).takeIf { canAnnotate },
         bookmark =
