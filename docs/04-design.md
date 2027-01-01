@@ -168,7 +168,10 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     Márgenes se ponen encima; si el panel no cabe, se desplaza. Nada se corta.
     La página vuelve a su tamaño real y el panel le deja al menos el 40 % del alto. Mientras se calculan
     las páginas nuevas sigue a la vista la de antes, nunca una en blanco. Tocarla o atrás cierra el panel.
-  - Índice, Buscar y Notas ocupan la pantalla, con volver visible. El Índice se abre en el capítulo actual.
+  - Índice, Buscar y Notas ocupan la pantalla, con volver y el título del libro siempre visibles. En
+    pantallas bajas, como un móvil en horizontal, el título de la pantalla cede su sitio a la lista.
+  - El Índice se abre en el capítulo actual, en negrita sobre `surface`, con los dos anteriores encima.
+    Cada título ocupa dos líneas como mucho; TalkBack lo lee entero.
     Los números de página del Índice y de las notas en las láminas son orientativos: darlos exige paginar
     el libro entero, y de momento no se muestran.
 - Toque en bordes izquierdo/derecho o deslizamiento → cambia de página.
