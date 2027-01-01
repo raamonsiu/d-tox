@@ -69,9 +69,9 @@ private val readingColumnMaxWidth = 600.dp
  *   full note. The dots never change the pagination.
  * @param onAddNote stores a note written on the selected text, offered as «Nota» while there is a
  *   selection; `null` offers nothing, as [onHighlight].
- * @param isSteppedBack the page is shown whole and reduced (see [ReaderStage]): its neighbours are
- *   drawn at its sides, touching it goes to [ReadingPosition.onCenterTap] and touching one of them
- *   turns to it. The pagination does not change.
+ * @param stage stepped back, the page is shown whole and reduced (see [ReaderStage]): its
+ *   neighbours are drawn at its sides, touching it goes to [ReadingPosition.onCenterTap] and
+ *   touching one of them turns to it. The pagination does not change.
  */
 @Suppress("LongParameterList") // Its inputs plus the conventional Compose modifier.
 @Composable
@@ -86,7 +86,7 @@ fun ReaderScreen(
     onHighlight: ((AnchorRange) -> Unit)? = null,
     notes: List<ReaderNote> = emptyList(),
     onAddNote: ((AnchorRange, String) -> Unit)? = null,
-    isSteppedBack: Boolean = false,
+    stage: ReaderStageState = rememberReaderStageState(),
 ) {
     var panel by remember { mutableStateOf<NotePanelState?>(null) }
     val pageNotes =
@@ -99,7 +99,7 @@ fun ReaderScreen(
             onOpen = { note -> panel = NotePanelState.Reading(note) },
         )
     Box(modifier = modifier) {
-        PagesArea(chapter, position, paginationDispatcher, settings, book, isSteppedBack) {
+        PagesArea(chapter, position, paginationDispatcher, settings, book, stage) {
             PageHighlighting(highlights, onHighlight, pageNotes)
         }
         NotePanelLayer(
@@ -118,7 +118,7 @@ private fun PagesArea(
     paginationDispatcher: CoroutineDispatcher,
     settings: ReadingSettings,
     book: Book?,
-    isSteppedBack: Boolean,
+    stage: ReaderStageState,
     highlighting: () -> PageHighlighting,
 ) {
     val styles = rememberReadingStyles(settings)
@@ -141,7 +141,7 @@ private fun PagesArea(
                     PaginatedChapter(chapter, pages.getOrThrow(), leaf, styles, highlighting()),
                     position,
                     settings,
-                    isSteppedBack,
+                    stage,
                 )
             }
         }

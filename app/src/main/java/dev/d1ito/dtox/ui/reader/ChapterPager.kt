@@ -43,7 +43,10 @@ import dev.d1ito.dtox.ui.components.focusRing
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /** Stepped back, the pager also spans the screen at each side, where the neighbours are drawn. */
@@ -87,15 +90,16 @@ internal class PaginatedChapter(
  * The pages of a chapter, opened at the position to restore and turned by swiping or tapping.
  *
  * @param settings whether page turns slide and whether the progress shows.
- * @param isSteppedBack draws the neighbours at the sides, beyond the edges of the screen, and
- *   makes every page a button. Whoever reduces the pager brings them into view.
+ * @param stage stepped back, the neighbours are drawn at the sides, beyond the edges of the screen,
+ *   and every page is a button; whoever reduces the pager brings them into view. It gets the pages
+ *   to move through them.
  */
 @Composable
 internal fun ChapterPager(
     paginated: PaginatedChapter,
     position: ReadingPosition,
     settings: ReadingSettings,
-    isSteppedBack: Boolean,
+    stage: ReaderStageState,
 ) {
     val pages = paginated.pages
     // New pages (rotation, font change) need a new pager opened at the anchor's page. The pager
@@ -104,12 +108,14 @@ internal fun ChapterPager(
         val initialPage = position.restoredAnchor?.let { anchor -> pageIndexOf(pages, anchor) } ?: 0
         val pagerState = remember { PagerState(currentPage = initialPage) { pages.size } }
         val animationsEnabled = rememberPageTurnAnimates(settings.pageAnimation)
-        ReportSettledPages(pagerState, pages, position.onPageSettled)
-        ReportShownPages(pagerState, pages, position.onPageShown)
+        // Left there when the chapter changes, so the controls keep their size until the next one.
+        LaunchedEffect(pagerState) { stage.pages = PagerChapterPages(pagerState) }
+        ReportSettledPages(pagerState, stage, pages, position.onPageSettled)
+        ReportShownPages(pagerState, stage, pages, position.onPageShown)
         LeafPager(
             pagerState,
             paginated.leaf.width,
-            isSteppedBack,
+            stage.isSteppedBack,
             animationsEnabled,
             position,
         ) { pageIndex, onTouch -> Leaf(paginated, pageIndex, pagerState.currentPage, onTouch) }
@@ -234,13 +240,14 @@ private fun LeafButton(
 @Composable
 private fun ReportSettledPages(
     pagerState: PagerState,
+    stage: ReaderStageState,
     pages: List<Page>,
     onPageSettled: (Anchor) -> Unit,
 ) {
     LaunchedEffect(pagerState, pages) {
         // The first value is the page just restored, not a page turn: reporting it would move the
         // anchor to that page's start and drift a little on every rotation.
-        snapshotFlow { pagerState.settledPage }.drop(1).collect { page ->
+        pagerState.restingPages(stage).drop(1).collect { page ->
             onPageSettled(pages[page].startAnchor)
         }
     }
@@ -250,10 +257,17 @@ private fun ReportSettledPages(
 @Composable
 private fun ReportShownPages(
     pagerState: PagerState,
+    stage: ReaderStageState,
     pages: List<Page>,
     onPageShown: (Page) -> Unit,
 ) {
     LaunchedEffect(pagerState, pages) {
-        snapshotFlow { pagerState.settledPage }.collect { page -> onPageShown(pages[page]) }
+        pagerState.restingPages(stage).collect { page -> onPageShown(pages[page]) }
     }
 }
+
+/** Every page the pager rests on, except the ones only passed over while scrubbing. */
+private fun PagerState.restingPages(stage: ReaderStageState): Flow<Int> =
+    snapshotFlow { settledPage.takeUnless { stage.isScrubbing } }
+        .filterNotNull()
+        .distinctUntilChanged()

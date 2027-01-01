@@ -4,25 +4,25 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.ui.reader.BookmarkToggle
+import dev.d1ito.dtox.ui.reader.ChapterPageSlider
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderControlActions
 import dev.d1ito.dtox.ui.reader.ReaderDock
 import dev.d1ito.dtox.ui.reader.ReaderNotice
 import dev.d1ito.dtox.ui.reader.ReaderScreen
 import dev.d1ito.dtox.ui.reader.ReaderStage
+import dev.d1ito.dtox.ui.reader.ReaderStageState
 import dev.d1ito.dtox.ui.reader.ReaderTopControls
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingPosition
 import dev.d1ito.dtox.ui.reader.RevealControlsForLittleText
+import dev.d1ito.dtox.ui.reader.rememberReaderStageState
 
 /** The pages, which step back and show the controls after a tap in the center. */
 @Composable
@@ -31,24 +31,26 @@ internal fun PagesWithControls(
     viewModel: ReaderViewModel,
     setup: ReadingSetup,
 ) {
-    var controlsVisible by remember { mutableStateOf(false) }
+    val stage = rememberReaderStageState()
     val canAnnotate =
         viewModel.annotations.annotations
             .collectAsState()
             .value != null
     val actions = readerActionsOf(viewModel, setup.navigation, canAnnotate)
-    RevealControlsForLittleText(state.book) { controlsVisible = true }
-    BackHandler(enabled = controlsVisible) { controlsVisible = false }
+    RevealControlsForLittleText(state.book) { stage.isSteppedBack = true }
+    BackHandler(enabled = stage.isSteppedBack) { stage.isSteppedBack = false }
     ReaderStage(
-        isSteppedBack = controlsVisible,
+        isSteppedBack = stage.isSteppedBack,
         above = {
             ReaderTopControls(state.book.metadata.title, actions.onLeave, actions.bookmark)
         },
-        below = { ReaderDock(actions, littleTextNoticeOf(state.book, setup.navigation)) },
+        below = {
+            ReaderDock(actions, littleTextNoticeOf(state.book, setup.navigation)) { modifier ->
+                ChapterPageSlider(state.chapter, stage, modifier)
+            }
+        },
     ) {
-        Pages(state, viewModel, setup, canAnnotate, controlsVisible) {
-            controlsVisible = !controlsVisible
-        }
+        Pages(state, viewModel, setup, stage, canAnnotate)
     }
 }
 
@@ -59,13 +61,16 @@ private fun Pages(
     state: ReaderUiState.Reading,
     viewModel: ReaderViewModel,
     setup: ReadingSetup,
+    stage: ReaderStageState,
     canAnnotate: Boolean,
-    isSteppedBack: Boolean,
-    onCenterTap: () -> Unit,
 ) {
     ReaderScreen(
         chapter = state.chapter,
-        position = readingPositionOf(state, viewModel, onCenterTap),
+        position =
+            readingPositionOf(
+                state,
+                viewModel,
+            ) { stage.isSteppedBack = !stage.isSteppedBack },
         paginationDispatcher = setup.paginationDispatcher,
         settings = setup.settings,
         book = state.book,
@@ -76,7 +81,7 @@ private fun Pages(
                 .collectAsState()
                 .value,
         onAddNote = if (canAnnotate) viewModel.annotations::addNote else null,
-        isSteppedBack = isSteppedBack,
+        stage = stage,
     )
 }
 

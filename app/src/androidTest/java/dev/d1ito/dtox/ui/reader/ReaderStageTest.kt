@@ -1,9 +1,7 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -34,7 +32,7 @@ class ReaderStageTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private var isSteppedBack by mutableStateOf(false)
+    private lateinit var stage: ReaderStageState
     private val shownPages = mutableListOf<Page>()
     private val settledPages = mutableListOf<Anchor>()
 
@@ -45,7 +43,7 @@ class ReaderStageTest {
 
         tapAt(0.5f)
 
-        assertEquals(true, isSteppedBack)
+        assertEquals(true, stage.isSteppedBack)
         composeRule.onNodeWithText("Arriba").assertIsDisplayed()
         composeRule.onNodeWithText("Abajo").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(text(R.string.reader_next_page)).assertExists()
@@ -60,7 +58,7 @@ class ReaderStageTest {
 
         tapAt(0.5f)
 
-        assertEquals(false, isSteppedBack)
+        assertEquals(false, stage.isSteppedBack)
         composeRule.onNodeWithText("Arriba").assertDoesNotExist()
         assertEquals(emptyList<Anchor>(), settledPages)
     }
@@ -73,8 +71,47 @@ class ReaderStageTest {
         tapAt(RIGHT_NEIGHBOUR_FRACTION)
 
         composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) { settledPages.size == 1 }
-        assertEquals(true, isSteppedBack)
+        assertEquals(true, stage.isSteppedBack)
         composeRule.onNodeWithContentDescription(text(R.string.reader_previous_page)).assertExists()
+    }
+
+    @Test
+    fun draggingTheSlider_turnsThePages_butSavesOnlyThePageReached() {
+        showLongChapter()
+        tapAt(0.5f)
+        val slider = composeRule.onNodeWithContentDescription(text(R.string.reader_page_slider))
+
+        slider.performTouchInput {
+            down(centerLeft)
+            moveTo(center)
+            moveTo(centerRight)
+        }
+        composeRule.waitForIdle()
+        assertEquals(stage.pageCount - 1, stage.currentPage)
+        assertEquals(emptyList<Anchor>(), settledPages)
+
+        slider.performTouchInput { up() }
+
+        composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) { settledPages.isNotEmpty() }
+        assertEquals(1, settledPages.size)
+        composeRule.onNodeWithText(text(R.string.reader_last_page)).assertIsDisplayed()
+    }
+
+    @Test
+    fun closingTheControlsWhileDragging_keepsThePageReached() {
+        showLongChapter()
+        tapAt(0.5f)
+        composeRule
+            .onNodeWithContentDescription(text(R.string.reader_page_slider))
+            .performTouchInput {
+                down(centerLeft)
+                moveTo(centerRight)
+            }
+
+        composeRule.runOnIdle { stage.isSteppedBack = false }
+
+        composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) { settledPages.isNotEmpty() }
+        assertEquals(false, stage.isScrubbing)
     }
 
     private fun tapAt(widthFraction: Float) {
@@ -91,17 +128,27 @@ class ReaderStageTest {
             ReadingPosition(
                 restoredAnchor = null,
                 onPageSettled = { anchor -> settledPages += anchor },
-                onCenterTap = { isSteppedBack = !isSteppedBack },
+                onCenterTap = { stage.isSteppedBack = !stage.isSteppedBack },
                 onPageShown = { page -> shownPages += page },
             )
         composeRule.setContent {
             DTOXTheme {
-                ReaderStage(isSteppedBack, above = { Text("Arriba") }, below = { Text("Abajo") }) {
+                stage = rememberReaderStageState()
+                ReaderStage(
+                    stage.isSteppedBack,
+                    above = { Text("Arriba") },
+                    below = {
+                        Column {
+                            Text("Abajo")
+                            ChapterPageSlider(chapter, stage)
+                        }
+                    },
+                ) {
                     ReaderScreen(
                         chapter = chapter,
                         position = position,
                         paginationDispatcher = Dispatchers.Default,
-                        isSteppedBack = isSteppedBack,
+                        stage = stage,
                     )
                 }
             }

@@ -52,12 +52,14 @@ private val bottomSides = WindowInsetsSides.Bottom + WindowInsetsSides.Horizonta
  * Under the reduced page: Índice, Texto, Buscar and Notas, each with its icon and label
  * (docs/04-design.md, Lector). It scrolls when it is taller than the room it gets.
  *
- * @param notice shown over the tools; `null` for none.
+ * @param notice shown over everything else; `null` for none.
+ * @param chapterPages where the reader is in the chapter, over the tools.
  */
 @Composable
 internal fun ReaderDock(
     actions: ReaderControlActions,
     notice: ReaderNotice? = null,
+    chapterPages: @Composable (Modifier) -> Unit = {},
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -69,6 +71,7 @@ internal fun ReaderDock(
                 .padding(horizontal = Spacing.large, vertical = Spacing.medium),
     ) {
         if (notice != null) NoticeLine(notice)
+        chapterPages(Modifier.widthIn(max = dockMaximumWidth).padding(horizontal = Spacing.small))
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
             modifier = Modifier.widthIn(max = dockMaximumWidth),

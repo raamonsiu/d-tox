@@ -155,8 +155,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
   la página o atrás devuelve a la lectura. Sin animación.
   - Arriba: salir, título del libro (dos líneas como mucho) y marcar la página, con el icono relleno si
     ya lo está. Los mandos no se ocultan solos.
-  - Abajo: nombre del capítulo y «Quedan 12 páginas», un deslizador por las páginas **del capítulo** y
-    cuatro mandos con icono y etiqueta: Índice, Texto, Buscar y Notas.
+  - Abajo: nombre del capítulo y «Quedan 12 páginas», un deslizador por las páginas **del capítulo**,
+    que guarda la posición solo al soltarlo, y cuatro mandos con icono y etiqueta: Índice, Texto, Buscar y Notas.
   - «Texto» abre el panel **Texto y tema** sobre la propia página, que cambia al momento: tema, letra,
     tamaño, líneas y márgenes, cada opción con su propio aspecto. Es el mismo panel que hay en Ajustes.
   - Índice, Buscar y Notas ocupan la pantalla, con volver visible. El Índice se abre en el capítulo actual.
