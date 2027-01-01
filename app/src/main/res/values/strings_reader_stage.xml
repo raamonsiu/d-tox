@@ -2,4 +2,11 @@
     <string name="reader_back_to_reading">Volver a leer</string>
     <string name="reader_previous_page">Página anterior</string>
     <string name="reader_next_page">Página siguiente</string>
+    <string name="reader_page_slider">Página del capítulo</string>
+    <string name="reader_last_page">Última página</string>
+    <plurals name="reader_pages_left">
+        <item quantity="one">Queda %1$d página</item>
+        <item quantity="many">Quedan %1$d páginas</item>
+        <item quantity="other">Quedan %1$d páginas</item>
+    </plurals>
 </resources>

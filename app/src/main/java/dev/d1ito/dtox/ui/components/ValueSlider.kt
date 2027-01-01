@@ -39,12 +39,14 @@ private val minimumThumbSize = 34.dp
  *
  * @property current the value, inside [range].
  * @property range every value it can take; at least two.
- * @property text the value as shown in the thumb and read by TalkBack, e.g. "22".
+ * @property text the value as shown in the thumb, e.g. "22".
+ * @property spoken the value as read by TalkBack.
  */
 data class SliderValue(
     val current: Int,
     val range: IntRange,
     val text: String = current.toString(),
+    val spoken: String = text,
 ) {
     /** Stops between both ends. */
     internal val innerSteps: Int get() = range.last - range.first - 1
@@ -60,7 +62,9 @@ data class SliderValue(
  *
  * @param label the setting, read by TalkBack; nothing on the slider shows it.
  * @param onValueChange receives each new value while the thumb moves.
+ * @param onValueChangeFinished called once the thumb is released.
  */
+@Suppress("LongParameterList") // A value with its two events, and the conventional modifier.
 @OptIn(ExperimentalMaterial3Api::class) // The slots that replace Material's thumb and track.
 @Composable
 fun ValueSlider(
@@ -68,6 +72,7 @@ fun ValueSlider(
     value: SliderValue,
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onValueChangeFinished: () -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
     Slider(
@@ -76,6 +81,7 @@ fun ValueSlider(
             val chosen = position.roundToInt()
             if (chosen != value.current) onValueChange(chosen)
         },
+        onValueChangeFinished = onValueChangeFinished,
         valueRange = value.range.first.toFloat()..value.range.last.toFloat(),
         steps = value.innerSteps,
         interactionSource = interactions,
@@ -84,7 +90,7 @@ fun ValueSlider(
         modifier =
             modifier.heightIn(min = minimumTouchTarget).semantics {
                 contentDescription = label
-                stateDescription = value.text
+                stateDescription = value.spoken
             },
     )
 }
