@@ -46,6 +46,7 @@ import dev.d1ito.dtox.ui.pdf.OriginalPdfScreen
 import dev.d1ito.dtox.ui.reader.AnnotationExportAction
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reader.AnnotationListScreen
+import dev.d1ito.dtox.ui.reader.BackToBook
 import dev.d1ito.dtox.ui.reader.BookSearchScreen
 import dev.d1ito.dtox.ui.reader.ChapterList
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
@@ -377,6 +378,7 @@ private fun ReadingWithControls(
     setup: ReadingSetup,
 ) {
     val showPages = { setup.navigation.onShowOverlay(null) }
+    val backToBook = BackToBook(state.book.metadata.title, showPages)
     val goTo = { anchor: Anchor ->
         showPages()
         viewModel.onSearchResultSelected(anchor)
@@ -391,6 +393,7 @@ private fun ReadingWithControls(
             ChapterList(
                 chapters = state.book.chapters,
                 currentIndex = state.position.chapter,
+                backToBook = backToBook,
                 onSelect = { index ->
                     showPages()
                     viewModel.onChapterSelected(index)

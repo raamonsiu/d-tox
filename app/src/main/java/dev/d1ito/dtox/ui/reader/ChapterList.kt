@@ -1,44 +1,31 @@
 package dev.d1ito.dtox.ui.reader
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
-private val screenMargin = 24.dp
-private val rowVerticalPadding = 12.dp
+private const val TITLE_MAXIMUM_LINES = 2
 
-/** Marks the current chapter next to its weight, so it is not told by color alone. */
-private const val CURRENT_CHAPTER_MARK = "· "
+/** Chapters shown before the current one on opening, so it is seen where it is in the book. */
+private const val CHAPTERS_BEFORE_CURRENT = 2
 
 /**
- * The book's chapters as a plain text list (RF-16). Untitled chapters read "Capítulo N". The
- * current one is bold and marked, never colored, and is announced as selected by TalkBack.
+ * The book's chapters (RF-16), opened where the current one is. Untitled chapters read
+ * "Capítulo N". The current one is bold on its own tone and is announced as selected by TalkBack.
  *
  * @param chapters the book's chapters in reading order.
  * @param currentIndex index of the chapter being read.
@@ -48,27 +35,15 @@ private const val CURRENT_CHAPTER_MARK = "· "
 fun ChapterList(
     chapters: List<Chapter>,
     currentIndex: Int,
+    backToBook: BackToBook,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(DTOXTheme.palette.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = screenMargin),
-    ) {
-        Text(
-            text = stringResource(R.string.chapter_list_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = DTOXTheme.palette.text,
-            modifier = Modifier.padding(vertical = screenMargin),
-        )
+    ReaderListScreen(stringResource(R.string.chapter_list_title), backToBook) {
         LazyColumn(
             state =
                 rememberLazyListState(
-                    initialFirstVisibleItemIndex = currentIndex.coerceAtLeast(0),
+                    initialFirstVisibleItemIndex =
+                        (currentIndex - CHAPTERS_BEFORE_CURRENT).coerceAtLeast(0),
                 ),
         ) {
             itemsIndexed(chapters, key = { _, chapter -> chapter.index }) { index, chapter ->
@@ -84,24 +59,25 @@ private fun ChapterRow(
     isCurrent: Boolean,
     onClick: () -> Unit,
 ) {
-    val title = chapter.title ?: stringResource(R.string.chapter_untitled, chapter.index + 1)
-    Column(
+    val typography = DTOXTheme.typography
+    Box(
+        contentAlignment = Alignment.CenterStart,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = minimumTouchTarget)
                 .semantics { selected = isCurrent }
-                .clickable(onClick = onClick),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.Start,
+                .clickableRow(
+                    if (isCurrent) DTOXTheme.palette.surface else Color.Transparent,
+                    onClick,
+                ),
     ) {
         Text(
-            text = if (isCurrent) CURRENT_CHAPTER_MARK + title else title,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+            // TalkBack reads it whole even when it is cut on screen.
+            text = chapter.title ?: stringResource(R.string.chapter_untitled, chapter.index + 1),
+            style = if (isCurrent) typography.strong else typography.body,
             color = DTOXTheme.palette.text,
-            modifier = Modifier.padding(vertical = rowVerticalPadding),
+            maxLines = TITLE_MAXIMUM_LINES,
+            overflow = TextOverflow.Ellipsis,
         )
-        HorizontalDivider(color = DTOXTheme.palette.divider)
     }
 }
