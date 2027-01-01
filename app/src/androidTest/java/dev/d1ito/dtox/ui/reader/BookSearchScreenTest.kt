@@ -1,5 +1,9 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -62,6 +66,7 @@ class BookSearchScreenTest {
         }
 
         composeRule.onNodeWithText("Capítulo 2").assertIsDisplayed()
+        composeRule.onNodeWithText("1 resultado").assert(isAnnounced())
         composeRule
             .onNodeWithText("Corazón", substring = true)
             .assertHeightIsAtLeast(48.dp)
@@ -88,6 +93,16 @@ class BookSearchScreenTest {
     }
 
     @Test
+    fun theWayBack_namesTheBook() {
+        var returns = 0
+        show(onBack = { returns++ })
+
+        composeRule.onNodeWithContentDescription("Volver a Libro").performClick()
+
+        assertEquals(1, returns)
+    }
+
+    @Test
     fun theDock_opensTheSearch() {
         var opened = false
         composeRule.setContent {
@@ -111,9 +126,22 @@ class BookSearchScreenTest {
         assertEquals(true, opened)
     }
 
-    private fun show(onSelect: (Anchor) -> Unit = {}) {
+    private fun isAnnounced() =
+        SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+
+    private fun show(
+        onBack: () -> Unit = {},
+        onSelect: (Anchor) -> Unit = {},
+    ) {
         composeRule.setContent {
-            DTOXTheme { BookSearchScreen(book, Dispatchers.Default, onSelect) }
+            DTOXTheme {
+                BookSearchScreen(
+                    book,
+                    Dispatchers.Default,
+                    BackToBook(book.metadata.title, onBack),
+                    onSelect,
+                )
+            }
         }
     }
 

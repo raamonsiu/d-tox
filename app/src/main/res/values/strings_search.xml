@@ -4,4 +4,9 @@
     <string name="search_field_hint">Palabra o frase</string>
     <string name="search_no_results">Sin resultados.</string>
     <string name="search_results_capped">Se muestran los primeros %1$d resultados.</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="many">%1$d resultados</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
 </resources>

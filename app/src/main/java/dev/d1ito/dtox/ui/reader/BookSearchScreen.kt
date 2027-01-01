@@ -1,24 +1,21 @@
 package dev.d1ito.dtox.ui.reader
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,13 +25,18 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -48,16 +50,17 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.MAXIMUM_SEARCH_RESULTS
 import dev.d1ito.dtox.domain.SearchResult
 import dev.d1ito.dtox.domain.search
+import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
+import dev.d1ito.dtox.ui.theme.LineIcon
+import dev.d1ito.dtox.ui.theme.Spacing
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
-private val screenMargin = 24.dp
-private val rowVerticalPadding = 12.dp
-private val fieldVerticalPadding = 8.dp
+private val fieldMinimumHeight = 56.dp
+private val iconSize = 24.dp
 
 /** Pause after the last keystroke before searching, so typing does not search every letter. */
 private val TYPING_PAUSE = 300.milliseconds
@@ -72,8 +75,8 @@ private class SearchOutcome(
 )
 
 /**
- * Plain search inside the open book (RF-19): a text field and the occurrences found, each with
- * its chapter and an excerpt where the occurrence is bold, never colored. Searching runs on
+ * Plain search inside the open book (RF-19): a text field, how many occurrences there are and each
+ * with its chapter and an excerpt where the occurrence is bold, never colored. Searching runs on
  * [searchDispatcher] while the reader types.
  *
  * @param book the open book.
@@ -84,35 +87,22 @@ private class SearchOutcome(
 fun BookSearchScreen(
     book: Book,
     searchDispatcher: CoroutineDispatcher,
+    backToBook: BackToBook,
     onSelect: (Anchor) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val outcome by produceState<SearchOutcome?>(initialValue = null, book, query) {
         if (query.isNotBlank()) delay(TYPING_PAUSE)
         value = SearchOutcome(query, withContext(searchDispatcher) { book.search(query) })
     }
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(DTOXTheme.palette.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = screenMargin),
-    ) {
-        Text(
-            text = stringResource(R.string.search_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = DTOXTheme.palette.text,
-            modifier = Modifier.padding(vertical = screenMargin),
-        )
+    ReaderListScreen(stringResource(R.string.search_title), backToBook) {
         SearchField(query, onChange = { text -> query = text })
         // While the reader types, the previous results stay until the new ones arrive.
         outcome?.let { found -> SearchResults(found, isCurrent = found.query == query, onSelect) }
     }
 }
 
-/** A single line field with an underline, focused on opening; "search" hides the keyboard. */
+/** A single line field, focused on opening; "search" hides the keyboard. */
 @Composable
 private fun SearchField(
     query: String,
@@ -126,7 +116,7 @@ private fun SearchField(
         value = query,
         onValueChange = onChange,
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = DTOXTheme.palette.text),
+        textStyle = DTOXTheme.typography.body.copy(color = DTOXTheme.palette.text),
         cursorBrush = SolidColor(DTOXTheme.palette.text),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -135,35 +125,45 @@ private fun SearchField(
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
                 .semantics { contentDescription = hint },
-        decorationBox = { field -> UnderlinedField(hint.takeIf { query.isEmpty() }, field) },
+        decorationBox = { field -> SearchPill(hint.takeIf { query.isEmpty() }, field) },
     )
 }
 
-/** [field] over an underline in the text color, with [hint] muted behind it while non-null. */
+/** [field] in a pill with the search icon, and [hint] muted behind it while non-null. */
 @Composable
-private fun UnderlinedField(
+private fun SearchPill(
     hint: String?,
     field: @Composable () -> Unit,
 ) {
-    Column {
-        Box(modifier = Modifier.padding(vertical = fieldVerticalPadding)) {
+    val palette = DTOXTheme.palette
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .heightIn(min = fieldMinimumHeight)
+                .background(palette.surface, Corners.panel)
+                .padding(horizontal = Spacing.large, vertical = Spacing.small),
+    ) {
+        Icon(
+            painterResource(LineIcon.SEARCH.resource),
+            contentDescription = null, // The field says what it is.
+            tint = palette.text,
+            modifier = Modifier.size(iconSize),
+        )
+        Box(Modifier.weight(1f)) {
             hint?.let { text ->
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = DTOXTheme.palette.textMuted,
-                )
+                Text(text, style = DTOXTheme.typography.body, color = palette.textMuted)
             }
             field()
         }
-        HorizontalDivider(color = DTOXTheme.palette.text)
     }
 }
 
 /**
- * The occurrences, and a short note when there are none or only the first ones are shown.
+ * How many occurrences there are, announced by TalkBack, and the occurrences.
  *
- * @param isCurrent whether [outcome] answers the query in the field; only then the note shows.
+ * @param isCurrent whether [outcome] answers the query in the field; only then they are counted.
  */
 @Composable
 private fun SearchResults(
@@ -171,27 +171,30 @@ private fun SearchResults(
     isCurrent: Boolean,
     onSelect: (Anchor) -> Unit,
 ) {
-    val results = outcome.results
-    val note =
-        when {
-            !isCurrent || outcome.query.isBlank() -> null
-            results.isEmpty() -> stringResource(R.string.search_no_results)
-            results.size >= MAXIMUM_SEARCH_RESULTS ->
-                stringResource(R.string.search_results_capped, MAXIMUM_SEARCH_RESULTS)
-            else -> null
-        }
-    note?.let { text ->
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = DTOXTheme.palette.textMuted,
-            modifier = Modifier.padding(vertical = rowVerticalPadding),
-        )
-    }
+    val isAnswered = isCurrent && outcome.query.isNotBlank()
+    Text(
+        // Empty while there is nothing to count, so the list does not jump at each keystroke.
+        text = if (isAnswered) resultCountText(outcome.results.size) else "",
+        style = DTOXTheme.typography.support,
+        color = DTOXTheme.palette.textMuted,
+        modifier =
+            Modifier
+                .padding(horizontal = Spacing.medium, vertical = Spacing.medium)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+    )
     LazyColumn {
-        items(results) { result -> ResultRow(result) { onSelect(result.anchor) } }
+        items(outcome.results) { result -> ResultRow(result) { onSelect(result.anchor) } }
     }
 }
+
+@Composable
+private fun resultCountText(count: Int): String =
+    when {
+        count == 0 -> stringResource(R.string.search_no_results)
+        count >= MAXIMUM_SEARCH_RESULTS ->
+            stringResource(R.string.search_results_capped, MAXIMUM_SEARCH_RESULTS)
+        else -> pluralStringResource(R.plurals.search_result_count, count, count)
+    }
 
 @Composable
 private fun ResultRow(
@@ -201,27 +204,24 @@ private fun ResultRow(
     val chapterTitle =
         result.chapterTitle
             ?: stringResource(R.string.chapter_untitled, result.anchor.chapter + 1)
+    HorizontalDivider(
+        color = DTOXTheme.palette.divider,
+        modifier = Modifier.padding(horizontal = Spacing.medium),
+    )
     Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = minimumTouchTarget)
-                .clickable(onClick = onClick),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
+        modifier = Modifier.fillMaxWidth().clickableRow(onClick = onClick),
     ) {
-        Column(modifier = Modifier.padding(vertical = rowVerticalPadding)) {
-            Text(
-                text = chapterTitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = DTOXTheme.palette.textMuted,
-            )
-            Text(
-                text = excerptWithOccurrenceInBold(result),
-                style = MaterialTheme.typography.bodyLarge,
-                color = DTOXTheme.palette.text,
-            )
-        }
-        HorizontalDivider(color = DTOXTheme.palette.divider)
+        Text(
+            text = chapterTitle,
+            style = DTOXTheme.typography.support,
+            color = DTOXTheme.palette.textMuted,
+        )
+        Text(
+            text = excerptWithOccurrenceInBold(result),
+            style = DTOXTheme.typography.body,
+            color = DTOXTheme.palette.text,
+        )
     }
 }
 
