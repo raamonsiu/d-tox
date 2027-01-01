@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,7 @@ import dev.d1ito.dtox.ui.components.focusRing
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing
-import dev.d1ito.dtox.ui.theme.fontFamilyOf
+import dev.d1ito.dtox.ui.theme.interfaceTypographyOf
 import dev.d1ito.dtox.ui.theme.readingPaletteFor
 
 private val sampleHeight = 58.dp
@@ -197,22 +198,21 @@ private fun FontOption(
                 .then(modifier)
                 .heightIn(min = fontOptionHeight),
     ) {
-        OptionName(name, isSelected, Modifier.padding(horizontal = Spacing.tiny), font)
+        val ownStyle = remember(font) { interfaceTypographyOf(font).support }
+        OptionName(name, isSelected, Modifier.padding(horizontal = Spacing.tiny), ownStyle)
     }
 }
 
-/** @param font the typeface to write it in; `null` for the one in use. */
 @Composable
 private fun OptionName(
     name: String,
     isSelected: Boolean,
     modifier: Modifier,
-    font: ReadingFont? = null,
+    style: TextStyle = DTOXTheme.typography.support,
 ) {
-    val style = DTOXTheme.typography.support
     Text(
         name,
-        style = if (font == null) style else style.copy(fontFamily = fontFamilyOf(font)),
+        style = style,
         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
         color = DTOXTheme.palette.text,
         textAlign = TextAlign.Center,

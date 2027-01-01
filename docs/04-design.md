@@ -78,6 +78,11 @@ Ratio WCAG 2 (luminancia relativa sRGB). AA ≥ 4.5:1 y AAA ≥ 7:1 para texto n
 
 En `sp`, solo Regular y Bold. No afectan al texto del libro, que tiene sus propios estilos (D-31).
 
+Con OpenDyslexic, todos se dibujan al 77 % (D-47): a igual tamaño es un 60 % más ancha que Libron y sus
+líneas piden 1,82. Así las líneas miden lo mismo que con las otras letras y las palabras, casi lo mismo.
+Los títulos conservan una línea algo más alta, para que sus trazos no se solapen. El texto del libro no se
+reduce: usa el tamaño que elige el lector.
+
 | Rol        | Tamaño     | Uso                                            |
 | ---------- | ---------- | ---------------------------------------------- |
 | Cita       | 33         | La frase donde se dejó el libro                |
