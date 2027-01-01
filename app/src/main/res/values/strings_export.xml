@@ -1,5 +1,7 @@
 <resources>
-    <string name="export_data_include_books">Incluir libros</string>
+    <string name="export_data_include_books">Incluir los libros</string>
+    <string name="export_data_with_books">El archivo pesará más</string>
+    <string name="export_data_without_books">Solo progreso, notas y ajustes</string>
     <string name="export_data_action">Exportar datos</string>
     <string name="export_data_running">Exportando…</string>
     <string name="export_data_done">Datos exportados.</string>

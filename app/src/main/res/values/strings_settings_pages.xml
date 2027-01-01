@@ -12,4 +12,8 @@
     <string name="settings_intro_content">Elige sobre qué quieres leer y cuánto tiempo. Siempre queda al menos un tema y una duración.</string>
     <string name="settings_choice_included">Incluida</string>
     <string name="settings_choice_left_out">No incluida</string>
+
+    <string name="settings_intro_watched_folders">D-TOX busca libros en las carpetas que elijas y los añade a tu biblioteca. No mueve ni cambia tus archivos.</string>
+    <string name="settings_intro_data_folder">Tu progreso y tus notas son archivos tuyos. Elige una carpeta sincronizada si quieres tenerlos también en otro dispositivo.</string>
+    <string name="settings_intro_backup">Un solo archivo con tu progreso, tus notas y tus ajustes. Al importarlo, el progreso y las notas se unen a los que ya tienes, sin perder lo más reciente; los ajustes de este teléfono no cambian.</string>
 </resources>

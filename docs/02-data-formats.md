@@ -241,7 +241,7 @@ Archivo `files/watched-folders.json` (RF-05), escrito de forma atómica. Aparte 
 
 ## 9. Exportación de datos (zip)
 
-RF-41. Ajustes › Datos › «Exportar datos» abre el diálogo del sistema para guardar (`ACTION_CREATE_DOCUMENT`, `application/zip`, nombre sugerido `dtox-datos-<fecha>.zip`) y escribe ahí un zip con esta estructura, en este orden:
+RF-41. Ajustes › Copia de seguridad › «Exportar datos» abre el diálogo del sistema para guardar (`ACTION_CREATE_DOCUMENT`, `application/zip`, nombre sugerido `dtox-datos-<fecha>.zip`) y escribe ahí un zip con esta estructura, en este orden:
 
 ```
 manifest.json
@@ -271,7 +271,7 @@ library/<hex>.<ext>      (por nombre; solo si se elige «Incluir libros»)
 
 ## 10. Importación de datos (zip)
 
-RF-41. Ajustes › Datos › «Importar datos» abre el diálogo del sistema para elegir un archivo (`ACTION_OPEN_DOCUMENT`, `application/zip`) y fusiona en los datos locales un zip de §9, sin perder lo más reciente de este dispositivo. No es sincronización: solo ocurre cuando el usuario lo pide.
+RF-41. Ajustes › Copia de seguridad › «Importar datos» abre el diálogo del sistema para elegir un archivo (`ACTION_OPEN_DOCUMENT`, `application/zip`) y fusiona en los datos locales un zip de §9, sin perder lo más reciente de este dispositivo. No es sincronización: solo ocurre cuando el usuario lo pide.
 
 **Primero se valida todo, después se escribe.** Se lee el zip entero y, ante cualquier error, no se escribe nada y la app lo indica («El archivo no es una exportación de D-TOX que esta versión pueda importar. No se ha cambiado nada.»):
 
@@ -297,7 +297,7 @@ Importar el mismo zip otra vez no cambia nada. Si una escritura falla a medias (
 
 ## 11. Carpeta de datos
 
-RF-27. Ajustes › Datos › «Carpeta de datos» permite guardar los `<bookId>.json` (§4) en una carpeta elegida con `ACTION_OPEN_DOCUMENT_TREE` (p. ej. una sincronizada con Syncthing), dentro de su subcarpeta `books/`, en vez de en `files/books/`. «Volver a la memoria interna» deshace la elección. El resto de archivos (`settings.json`, `library/`, índices) sigue en `files/`.
+RF-27. Ajustes › Dónde se guardan › «Elegir carpeta de datos» permite guardar los `<bookId>.json` (§4) en una carpeta elegida con `ACTION_OPEN_DOCUMENT_TREE` (p. ej. una sincronizada con Syncthing), dentro de su subcarpeta `books/`, en vez de en `files/books/`. «Volver a la memoria interna» deshace la elección. El resto de archivos (`settings.json`, `library/`, índices) sigue en `files/`.
 
 Archivo `files/data-folder.json`, escrito de forma atómica; aparte de `settings.json` porque el URI lleva el nombre de una carpeta del usuario (como §8):
 

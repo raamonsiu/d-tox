@@ -88,6 +88,9 @@ internal val SettingsPage.intro: Int?
         when (this) {
             SettingsPage.PAGE_TURN -> R.string.settings_intro_page_turn
             SettingsPage.CONTENT -> R.string.settings_intro_content
+            SettingsPage.WATCHED_FOLDERS -> R.string.settings_intro_watched_folders
+            SettingsPage.DATA_FOLDER -> R.string.settings_intro_data_folder
+            SettingsPage.BACKUP -> R.string.settings_intro_backup
             else -> null
         }
 

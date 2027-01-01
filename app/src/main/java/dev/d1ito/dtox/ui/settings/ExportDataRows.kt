@@ -2,9 +2,10 @@ package dev.d1ito.dtox.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,14 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
-import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
+import dev.d1ito.dtox.ui.components.PrimaryButton
+import dev.d1ito.dtox.ui.components.SwitchRow
+import dev.d1ito.dtox.ui.components.SwitchTexts
 import java.time.LocalDate
 
 private const val ZIP_MIME_TYPE = "application/zip"
-
-private val includeBooksLabels =
-    listOf(true to R.string.settings_on, false to R.string.settings_off)
 
 /**
  * "Incluir libros" and "Exportar datos" (RF-41): the action opens the system "save as" dialog
@@ -58,27 +57,37 @@ internal fun ExportDataContent(
     onIncludeBooksChange: (Boolean) -> Unit,
     onExport: () -> Unit,
 ) {
-    ChoiceSetting(
-        R.string.export_data_include_books,
-        includeBooksLabels,
-        includeBooks,
-        onIncludeBooksChange,
-    )
-    val running = status == ExportStatus.RUNNING
-    TextButton(
-        onClick = onExport,
-        enabled = !running,
-        modifier = Modifier.sizeIn(minHeight = minimumTouchTarget),
-    ) {
+    Column {
+        RowDivider()
+        SwitchRow(
+            SwitchTexts(
+                stringResource(R.string.export_data_include_books),
+                whenOn = stringResource(R.string.export_data_with_books),
+                whenOff = stringResource(R.string.export_data_without_books),
+            ),
+            includeBooks,
+            onIncludeBooksChange,
+        )
+    }
+    PageActions {
+        val running = status == ExportStatus.RUNNING
         val label = if (running) R.string.export_data_running else R.string.export_data_action
-        val palette = DTOXTheme.palette
-        Text(stringResource(label), color = if (running) palette.textMuted else palette.text)
+        val fullWidth = Modifier.fillMaxWidth()
+        PrimaryButton(stringResource(label), onExport, fullWidth, enabled = !running)
+        when (status) {
+            ExportStatus.EXPORTED -> ResultText(R.string.export_data_done)
+            ExportStatus.FAILED -> ResultText(R.string.export_data_failed)
+            ExportStatus.IDLE, ExportStatus.RUNNING -> Unit
+        }
     }
-    when (status) {
-        ExportStatus.EXPORTED -> MutedText(stringResource(R.string.export_data_done))
-        ExportStatus.FAILED -> MutedText(stringResource(R.string.export_data_failed))
-        ExportStatus.IDLE, ExportStatus.RUNNING -> Unit
-    }
+}
+
+/** How the last action of a page went, next to its button. */
+@Composable
+internal fun ResultText(
+    @StringRes message: Int,
+) {
+    StatusText(stringResource(message), Modifier.padding(horizontal = rowTextInset))
 }
 
 /** Name suggested in the "save as" dialog, e.g. `dtox-datos-2026-11-21.zip`. */
