@@ -388,7 +388,7 @@ private fun ReadingWithControls(
         ReaderOverlay.ANNOTATIONS ->
             AnnotationListHost(state.book, viewModel.annotations, setup, onSelect = goTo)
         ReaderOverlay.SEARCH ->
-            BookSearchScreen(state.book, setup.paginationDispatcher, onSelect = goTo)
+            BookSearchScreen(state.book, setup.paginationDispatcher, backToBook, onSelect = goTo)
         ReaderOverlay.CHAPTERS ->
             ChapterList(
                 chapters = state.book.chapters,

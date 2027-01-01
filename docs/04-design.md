@@ -174,6 +174,8 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
     Cada título ocupa dos líneas como mucho; TalkBack lo lee entero.
     Los números de página del Índice y de las notas en las láminas son orientativos: darlos exige paginar
     el libro entero, y de momento no se muestran.
+  - Buscar: campo en píldora con su icono, debajo cuántos resultados hay, que TalkBack anuncia, y cada
+    uno con su capítulo y la coincidencia en negrita.
 - Toque en bordes izquierdo/derecho o deslizamiento → cambia de página.
 - Indicador de progreso: línea de 1 px o texto `12 / 148` muy tenue; desactivable.
 - Pulsación larga → selección → acciones "Resaltar" / "Nota" (v1).
