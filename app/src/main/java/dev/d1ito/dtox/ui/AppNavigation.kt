@@ -12,39 +12,56 @@ enum class SettingsPage { HOME, ABOUT }
 enum class ReaderOverlay { CHAPTERS, SEARCH, ANNOTATIONS, ORIGINAL_PDF }
 
 /**
- * What is open over the library or over the book being read. Which book is open is not here: it
- * lives in `ReaderViewModel`, which survives process death on its own.
+ * The section on screen and what is open over it or over the book being read. Which book is open is
+ * not here: it lives in `ReaderViewModel`, which survives process death on its own.
  *
  * @property settingsPage the settings page in front of everything; `null` when they are closed.
  * @property readerOverlay the screen in front of the book's pages; `null` when they are visible.
+ * @property isInLibrary the library is the section under everything else, instead of "Leyendo",
+ *   where the app starts; closing a book goes back to the section it was opened from.
  */
 data class AppNavigation(
     val settingsPage: SettingsPage? = null,
     val readerOverlay: ReaderOverlay? = null,
+    val isInLibrary: Boolean = false,
 ) {
     /** The section the bottom bar marks while no book is open. */
     val section: AppSection
-        get() = if (settingsPage == null) AppSection.LIBRARY else AppSection.SETTINGS
+        get() =
+            when {
+                settingsPage != null -> AppSection.SETTINGS
+                isInLibrary -> AppSection.LIBRARY
+                else -> AppSection.READING
+            }
 
     /** @return the first page of [section]; touching the current one goes back to it. */
     fun show(section: AppSection): AppNavigation =
         when (section) {
-            AppSection.LIBRARY -> copy(settingsPage = null)
-            AppSection.SETTINGS -> copy(settingsPage = SettingsPage.HOME)
+            AppSection.READING -> copy(settingsPage = null, isInLibrary = false)
+            AppSection.LIBRARY -> copy(settingsPage = null, isInLibrary = true)
+            AppSection.SETTINGS -> copy(settingsPage = SettingsPage.HOME, isInLibrary = false)
         }
+
+    /** @return the pages of a book just opened, over the section it was opened from. */
+    fun showPages(): AppNavigation = copy(settingsPage = null, readerOverlay = null)
 
     /**
      * Goes up one level.
      *
      * @param isReading a book is open and its pages can be shown; its overlay counts only then.
+     * @param isBookOpen a book is open, even if it is loading or cannot be shown.
      * @return where back leads, or `null` when nothing is open here, so back closes the book or,
      *   without a book, leaves the app.
      */
-    fun back(isReading: Boolean): AppNavigation? =
+    fun back(
+        isReading: Boolean,
+        isBookOpen: Boolean = isReading,
+    ): AppNavigation? =
         when {
             settingsPage == SettingsPage.ABOUT -> copy(settingsPage = SettingsPage.HOME)
             settingsPage != null -> copy(settingsPage = null)
             isReading && readerOverlay != null -> copy(readerOverlay = null)
+            isInLibrary && !isBookOpen -> copy(isInLibrary = false)
             else -> null
         }
 
@@ -52,17 +69,28 @@ data class AppNavigation(
         /** Keeps the open screens across rotation and process death. */
         val Saver: Saver<AppNavigation, Any> =
             listSaver(
-                save = { navigation -> listOf(navigation.settingsPage, navigation.readerOverlay) },
-                restore = { (settingsPage, readerOverlay) ->
-                    AppNavigation(settingsPage as SettingsPage?, readerOverlay as ReaderOverlay?)
+                save = { navigation ->
+                    listOf(
+                        navigation.settingsPage,
+                        navigation.readerOverlay,
+                        navigation.isInLibrary,
+                    )
+                },
+                restore = { saved ->
+                    AppNavigation(
+                        saved[0] as SettingsPage?,
+                        saved[1] as ReaderOverlay?,
+                        // Missing in what a version without "Leyendo" saved before an update.
+                        isInLibrary = saved.getOrNull(2) == true,
+                    )
                 },
             )
     }
 }
 
 /**
- * Makes the system's back go up one level or, with nothing open there, close the book. In the
- * library, without a book, back is left to the system and leaves the app.
+ * Makes the system's back go up one level or, with nothing open there, close the book. In
+ * "Leyendo", without a book, back is left to the system and leaves the app.
  *
  * @param previous where [AppNavigation.back] leads now; `null` when it has nowhere to go.
  * @param isBookOpen a book is open, even if it is loading or cannot be shown.

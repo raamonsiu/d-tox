@@ -62,22 +62,52 @@ class AppNavigationTest {
     }
 
     @Test
-    fun anotherSection_backReturnsToTheLibrary() {
-        val settings = AppNavigation().show(AppSection.SETTINGS)
+    fun theAppStartsInLeyendo_andBackFromAnotherSectionReturnsToIt() {
+        assertEquals(AppSection.READING, AppNavigation().section)
+        listOf(AppSection.LIBRARY, AppSection.SETTINGS).forEach { section ->
+            val previous = AppNavigation(isInLibrary = true).show(section).back(isReading = false)
 
-        assertEquals(AppSection.LIBRARY, settings.back(isReading = false)?.section)
+            assertEquals(AppNavigation(), previous)
+        }
+    }
+
+    @Test
+    fun aBookOpenedFromTheLibrary_backClosesIt_andThenLeavesTheLibrary() {
+        val library = AppNavigation(isInLibrary = true)
+
+        assertEquals(library, library.copy(readerOverlay = ReaderOverlay.SEARCH).showPages())
+        assertNull(library.back(isReading = true))
+        assertNull(library.back(isReading = false, isBookOpen = true))
+        assertEquals(AppNavigation(), library.back(isReading = false))
+    }
+
+    @Test
+    fun settingsOverABookOfTheLibrary_backKeepsTheLibraryUnderIt() {
+        val settings = AppNavigation(SettingsPage.HOME, isInLibrary = true)
+
+        assertEquals(AppNavigation(isInLibrary = true), settings.back(isReading = true))
     }
 
     @Test
     fun everyCombination_survivesSaving() {
-        val pages = SettingsPage.entries + null
-        val overlays = ReaderOverlay.entries + null
-        pages.forEach { page ->
-            overlays.forEach { overlay ->
-                val navigation = AppNavigation(page, overlay)
-                assertEquals(navigation, savedAndRestored(navigation))
+        val overLeyendo =
+            (SettingsPage.entries + null).flatMap { page ->
+                (ReaderOverlay.entries + null).map { overlay -> AppNavigation(page, overlay) }
             }
+
+        (overLeyendo + overLeyendo.map { it.copy(isInLibrary = true) }).forEach { navigation ->
+            assertEquals(navigation, savedAndRestored(navigation))
         }
+    }
+
+    @Test
+    fun whatAVersionWithoutLeyendoSaved_isStillRestored() {
+        val savedBefore = listOf(SettingsPage.ABOUT, null)
+
+        assertEquals(
+            AppNavigation(SettingsPage.ABOUT),
+            AppNavigation.Saver.restore(savedBefore),
+        )
     }
 
     private fun savedAndRestored(navigation: AppNavigation): AppNavigation? {

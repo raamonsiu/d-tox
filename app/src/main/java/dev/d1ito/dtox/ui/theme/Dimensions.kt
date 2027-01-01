@@ -40,6 +40,9 @@ object Corners {
     /** Large blocks and panels. */
     val panel: Shape = RoundedCornerShape(32.dp)
 
+    /** A large block that starts at the top edge of the screen. */
+    val topPanel: Shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+
     /** Buttons and the chosen option: fully rounded ends whatever the height. */
     val pill: Shape = RoundedCornerShape(percent = 50)
 }

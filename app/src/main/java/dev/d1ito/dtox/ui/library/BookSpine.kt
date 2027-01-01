@@ -48,14 +48,15 @@ private const val PERCENT = 100
  * covers the part already read (docs/04-design.md, Biblioteca). It grows with the system font
  * instead of cutting any text, and TalkBack reads it in one stop.
  *
- * @param onAskToRemove called for a long press, which TalkBack names [removeLabel].
+ * @param onAskToRemove called for a long press, which TalkBack names [removeLabel]; `null` where
+ *   books cannot be removed.
  */
 @Composable
 internal fun BookSpine(
     entry: LibraryEntry,
-    removeLabel: String,
     onOpen: () -> Unit,
-    onAskToRemove: () -> Unit,
+    removeLabel: String? = null,
+    onAskToRemove: (() -> Unit)? = null,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()

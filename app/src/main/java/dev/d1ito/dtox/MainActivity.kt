@@ -33,11 +33,13 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
 import dev.d1ito.dtox.ui.AppNavigation
+import dev.d1ito.dtox.ui.AppSection
+import dev.d1ito.dtox.ui.BookSectionModels
+import dev.d1ito.dtox.ui.BookSections
 import dev.d1ito.dtox.ui.NavigationBackHandler
 import dev.d1ito.dtox.ui.ReaderOverlay
 import dev.d1ito.dtox.ui.SectionScaffold
 import dev.d1ito.dtox.ui.SettingsPage
-import dev.d1ito.dtox.ui.library.LibraryScreen
 import dev.d1ito.dtox.ui.library.LibraryViewModel
 import dev.d1ito.dtox.ui.pdf.OriginalPdfScreen
 import dev.d1ito.dtox.ui.reader.AnnotationExportAction
@@ -56,6 +58,7 @@ import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingPosition
 import dev.d1ito.dtox.ui.reader.RevealBarForLittleText
+import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
 import dev.d1ito.dtox.ui.settings.AboutScreen
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
 import dev.d1ito.dtox.ui.settings.DataExportViewModel
@@ -113,6 +116,14 @@ class MainActivity : ComponentActivity() {
     /** Watches the folder picked in the library, which then looks for books in it. */
     private val watchFolder: (String) -> Unit = { treeUri ->
         watchedFoldersViewModel.add(treeUri, libraryViewModel::onFolderPicked)
+    }
+
+    private val readingPlaceViewModel: ReadingPlaceViewModel by viewModels {
+        ReadingPlaceViewModel.factory(container)
+    }
+
+    private val bookSectionModels by lazy {
+        BookSectionModels(libraryViewModel, readingPlaceViewModel, watchFolder)
     }
 
     private val dataExportViewModel: DataExportViewModel by viewModels {
@@ -178,8 +189,7 @@ class MainActivity : ComponentActivity() {
             WindowMatchesPalette(palette)
             DTOXTheme(palette, font = (settings ?: ReadingSettings.Default).font) {
                 App(
-                    libraryViewModel,
-                    watchFolder,
+                    bookSectionModels,
                     readerViewModel,
                     settingsViewModels,
                     container.dispatchers,
@@ -217,8 +227,7 @@ class MainActivity : ComponentActivity() {
 )
 @Composable
 private fun App(
-    libraryViewModel: LibraryViewModel,
-    onWatchFolder: (String) -> Unit,
+    bookSectionModels: BookSectionModels,
     readerViewModel: ReaderViewModel,
     settingsViewModels: SettingsViewModels,
     dispatchers: AppDispatchers,
@@ -234,7 +243,11 @@ private fun App(
     }
     // Registered before any screen, so a panel open inside one closes before the screen does.
     NavigationBackHandler(
-        previous = navigation.back(isReading = readerState is ReaderUiState.Reading),
+        previous =
+            navigation.back(
+                isReading = readerState is ReaderUiState.Reading,
+                isBookOpen = readerState != ReaderUiState.Closed,
+            ),
         isBookOpen = readerState != ReaderUiState.Closed,
         onNavigate = { navigation = it },
         onCloseBook = readerViewModel::close,
@@ -264,13 +277,14 @@ private fun App(
                 if (settingsScreen != null) {
                     settingsScreen()
                 } else {
-                    LibraryScreen(
-                        libraryViewModel,
+                    BookSections(
+                        bookSectionModels,
+                        navigation.isInLibrary,
                         onOpenBook = { identifier ->
-                            navigation = AppNavigation()
+                            navigation = navigation.showPages()
                             readerViewModel.open(identifier)
                         },
-                        onWatchFolder = onWatchFolder,
+                        onShowLibrary = { navigation = navigation.show(AppSection.LIBRARY) },
                     )
                 }
             }
