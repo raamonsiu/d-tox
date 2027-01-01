@@ -21,6 +21,8 @@ import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.ReadingFont
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
+import dev.d1ito.dtox.ui.components.SwitchRow
+import dev.d1ito.dtox.ui.components.SwitchTexts
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
@@ -64,15 +66,27 @@ internal fun PageTurnSettings(
     settings: ReadingSettings,
     onChange: SettingsEdit,
 ) {
-    ChoiceSetting(R.string.settings_page_animation, switchLabels, settings.pageAnimation) { on ->
-        onChange { edited(pageAnimation = on) }
-    }
-    ChoiceSetting(
-        R.string.settings_progress_indicator,
-        switchLabels,
-        settings.progressIndicator,
-    ) { shown ->
-        onChange { edited(progressIndicator = shown) }
+    Column {
+        RowDivider()
+        SwitchRow(
+            SwitchTexts(
+                stringResource(R.string.settings_page_animation),
+                whenOn = stringResource(R.string.settings_page_animation_on),
+                whenOff = stringResource(R.string.settings_page_animation_off),
+            ),
+            settings.pageAnimation,
+            onCheckedChange = { on -> onChange { edited(pageAnimation = on) } },
+        )
+        RowDivider()
+        SwitchRow(
+            SwitchTexts(
+                stringResource(R.string.settings_page_number),
+                whenOn = stringResource(R.string.settings_page_number_on),
+                whenOff = stringResource(R.string.settings_page_number_off),
+            ),
+            settings.progressIndicator,
+            onCheckedChange = { shown -> onChange { edited(progressIndicator = shown) } },
+        )
     }
 }
 

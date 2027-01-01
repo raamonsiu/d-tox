@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inner pages of the settings: what each one is for and what its switches do. -->
+<resources>
+    <string name="settings_intro_page_turn">Toca un borde o desliza para pasar de página. Toca el centro para ver los mandos.</string>
+    <string name="settings_page_animation">Animación</string>
+    <string name="settings_page_animation_on">La página se desliza</string>
+    <string name="settings_page_animation_off">La página cambia de golpe</string>
+    <string name="settings_page_number">Número de página</string>
+    <string name="settings_page_number_on">Al pie, muy tenue</string>
+    <string name="settings_page_number_off">Oculto</string>
+
+    <string name="settings_intro_content">Elige sobre qué quieres leer y cuánto tiempo. Siempre queda al menos un tema y una duración.</string>
+    <string name="settings_choice_included">Incluida</string>
+    <string name="settings_choice_left_out">No incluida</string>
+</resources>

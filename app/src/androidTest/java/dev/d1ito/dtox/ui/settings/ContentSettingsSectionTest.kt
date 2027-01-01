@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -54,14 +54,14 @@ class ContentSettingsSectionTest {
 
         composeRule
             .onNodeWithText(text(R.string.content_settings_category_philosophy))
-            .assertIsSelected()
+            .assertIsOn()
         composeRule
             .onNodeWithText(text(R.string.content_settings_category_science))
-            .assertIsSelected()
+            .assertIsOn()
         ShortReadDuration.entries.forEach { duration ->
             composeRule
                 .onNodeWithText(text(R.string.content_settings_duration_minutes, duration.minutes))
-                .assertIsSelected()
+                .assertIsOn()
         }
     }
 
@@ -71,14 +71,14 @@ class ContentSettingsSectionTest {
         val twentyMinutes = text(R.string.content_settings_duration_minutes, 20)
 
         composeRule.onNodeWithText(twentyMinutes).performClick()
-        composeRule.onNodeWithText(twentyMinutes).assertIsNotSelected()
+        composeRule.onNodeWithText(twentyMinutes).assertIsOff()
         assertEquals(
             setOf(ShortReadDuration.SHORT, ShortReadDuration.MEDIUM),
             preferences.durations,
         )
 
         composeRule.onNodeWithText(twentyMinutes).performClick()
-        composeRule.onNodeWithText(twentyMinutes).assertIsSelected()
+        composeRule.onNodeWithText(twentyMinutes).assertIsOn()
     }
 
     @Test
@@ -89,7 +89,7 @@ class ContentSettingsSectionTest {
         composeRule.onNodeWithText(text(R.string.content_settings_category_science)).performClick()
         composeRule.onNodeWithText(philosophy).performClick()
 
-        composeRule.onNodeWithText(philosophy).assertIsSelected()
+        composeRule.onNodeWithText(philosophy).assertIsOn()
         assertEquals(setOf(ShortReadCategory.PHILOSOPHY), preferences.categories)
     }
 }

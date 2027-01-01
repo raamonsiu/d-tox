@@ -64,7 +64,10 @@ internal fun SettingsScreen(
                 stringResource(page.title),
                 backTo = stringResource(R.string.settings_title),
                 onBack,
-            ) { PageContent(page, viewModels, settings) }
+            ) {
+                page.intro?.let { sentence -> PageIntro(stringResource(sentence)) }
+                PageContent(page, viewModels, settings)
+            }
     }
 }
 
@@ -81,7 +84,7 @@ private fun PageContent(
     when (page) {
         SettingsPage.HOME, SettingsPage.TEXT, SettingsPage.ABOUT -> Unit
         SettingsPage.PAGE_TURN -> {
-            SaveFailure(saveFailed)
+            SaveFailure(saveFailed, Modifier.padding(horizontal = rowTextInset))
             PageTurnSettings(settings, reading::change)
         }
         SettingsPage.CONTENT -> ContentSettingsSection(viewModels.content.contentSettings())
@@ -93,12 +96,6 @@ private fun PageContent(
             ImportDataRows(data.import)
         }
     }
-}
-
-/** Says that the last change of the reading settings could not be saved, if so. */
-@Composable
-internal fun SaveFailure(saveFailed: Boolean) {
-    if (saveFailed) MutedText(stringResource(R.string.settings_save_failed))
 }
 
 /**
@@ -127,13 +124,23 @@ internal fun SettingsPageFrame(
             modifier =
                 Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.screenMargin)
+                    .padding(horizontal = Spacing.screenMargin - rowTextInset)
                     .padding(bottom = Spacing.screenMargin),
         ) {
-            PageTitle(title)
+            PageTitle(title, Modifier.padding(horizontal = rowTextInset))
             content()
         }
     }
+}
+
+@Composable
+private fun PageIntro(sentence: String) {
+    Text(
+        sentence,
+        style = DTOXTheme.typography.body,
+        color = DTOXTheme.palette.textMuted,
+        modifier = Modifier.padding(horizontal = rowTextInset),
+    )
 }
 
 @Composable

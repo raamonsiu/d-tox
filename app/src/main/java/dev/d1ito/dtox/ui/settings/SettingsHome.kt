@@ -81,6 +81,16 @@ internal val SettingsPage.title: Int
             SettingsPage.ABOUT -> R.string.about_title
         }
 
+/** One sentence that explains the page, under its title; `null` when the page explains itself. */
+@get:StringRes
+internal val SettingsPage.intro: Int?
+    get() =
+        when (this) {
+            SettingsPage.PAGE_TURN -> R.string.settings_intro_page_turn
+            SettingsPage.CONTENT -> R.string.settings_intro_content
+            else -> null
+        }
+
 private val SettingsPage.icon: LineIcon
     get() =
         when (this) {
@@ -169,19 +179,6 @@ private fun TextCard(
             RowIcon(LineIcon.FORWARD, palette.text)
         }
     }
-}
-
-@Composable
-private fun GroupTitle(title: String) {
-    Text(
-        title,
-        style = DTOXTheme.typography.support,
-        color = DTOXTheme.palette.textMuted,
-        modifier =
-            Modifier
-                .padding(horizontal = Spacing.small, vertical = Spacing.tiny)
-                .semantics { heading() },
-    )
 }
 
 @Composable

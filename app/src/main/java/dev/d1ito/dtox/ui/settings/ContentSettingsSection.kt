@@ -2,24 +2,18 @@ package dev.d1ito.dtox.ui.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.feed.ContentPreferences
 import dev.d1ito.dtox.domain.feed.ShortReadCategory
 import dev.d1ito.dtox.domain.feed.ShortReadDuration
-import dev.d1ito.dtox.ui.theme.DTOXTheme
-import dev.d1ito.dtox.ui.theme.minimumTouchTarget
+import dev.d1ito.dtox.ui.components.SwitchRow
+import dev.d1ito.dtox.ui.components.SwitchTexts
 
 internal val categoryLabels =
     mapOf(
@@ -54,14 +48,14 @@ fun ContentPreferencesViewModel.contentSettings(): ContentSettings? {
 
 /**
  * The page "Temas y duración" (RF-32, docs/04-design.md §Ajustes): which categories and durations
- * of short reads are offered. Several of each can be chosen; the chosen ones are bold and in the
- * text color. Nothing is shown while [content] is `null` (not read from disk yet).
+ * of short reads are offered. Several of each can be chosen, and at least one always is. Nothing
+ * is shown while [content] is `null` (not read from disk yet).
  */
 @Composable
 fun ContentSettingsSection(content: ContentSettings?) {
     if (content == null) return
     val preferences = content.preferences
-    if (content.saveFailed) MutedText(stringResource(R.string.settings_save_failed))
+    SaveFailure(content.saveFailed, Modifier.padding(horizontal = rowTextInset))
     MultipleChoiceSetting(
         R.string.content_settings_categories,
         options =
@@ -82,10 +76,10 @@ fun ContentSettingsSection(content: ContentSettings?) {
 }
 
 /**
- * A setting where any of a few named values can be chosen; tapping one toggles it.
+ * A setting where any of a few named values can be chosen, each with its own switch.
  *
  * @param options each value with its label, in the order shown.
- * @param onToggle receives the tapped value and whether it should now be chosen.
+ * @param onToggle receives the touched value and whether it should now be chosen.
  */
 @Composable
 private fun <Value> MultipleChoiceSetting(
@@ -94,26 +88,17 @@ private fun <Value> MultipleChoiceSetting(
     chosen: Set<Value>,
     onToggle: (Value, Boolean) -> Unit,
 ) {
+    val included = stringResource(R.string.settings_choice_included)
+    val leftOut = stringResource(R.string.settings_choice_left_out)
     Column {
-        MutedText(stringResource(label))
-        FlowRow {
-            options.forEach { (value, optionLabel) ->
-                val isChosen = value in chosen
-                TextButton(
-                    onClick = { onToggle(value, !isChosen) },
-                    modifier =
-                        Modifier
-                            .sizeIn(minWidth = minimumTouchTarget, minHeight = minimumTouchTarget)
-                            .semantics { selected = isChosen },
-                ) {
-                    val palette = DTOXTheme.palette
-                    Text(
-                        text = optionLabel,
-                        color = if (isChosen) palette.text else palette.textMuted,
-                        fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
-                    )
-                }
-            }
+        GroupTitle(stringResource(label))
+        options.forEach { (value, optionLabel) ->
+            RowDivider()
+            SwitchRow(
+                SwitchTexts(optionLabel, whenOn = included, whenOff = leftOut),
+                isChecked = value in chosen,
+                onCheckedChange = { isChosen -> onToggle(value, isChosen) },
+            )
         }
     }
 }

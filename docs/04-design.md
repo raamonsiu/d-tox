@@ -227,8 +227,10 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 - «Texto y tema» lleva una muestra real del texto encima del mismo panel que abre el lector, sin barra
   inferior. La muestra ocupa lo que deja el panel y solo con líneas enteras: nunca queda debajo.
 - Cada página interior: volver, título, una frase que la explica y sus controles.
+- Lo que se activa o desactiva es un interruptor que ocupa la fila y dice con palabras qué pasa ahora
+  («La página se desliza»). Los fallos se dicen en tinta, sin color, y TalkBack los anuncia.
 - Avisos: activar, número al día (0–4), horas, horario de silencio.
-- Contenido: categorías (filosofía, ciencia), duraciones (5/10/20 min).
+- Temas y duración: temas (filosofía, ciencia), duraciones (5/10/20 min); siempre queda uno de cada.
 - Acerca de: versión, licencias (código, fuentes tipográficas, librerías, lecturas).
 
 ### Notificación
