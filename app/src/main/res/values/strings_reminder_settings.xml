@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- "Avisos" section of the settings screen (#112). Calm wording, no pressure (D-12). -->
 <resources>
-    <string name="reminders_section">Avisos</string>
     <string name="reminders_enabled">Recibir avisos de lecturas cortas</string>
     <string name="reminders_per_day">Avisos al día</string>
     <string name="reminders_times">Horas</string>

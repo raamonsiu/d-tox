@@ -36,8 +36,7 @@
     <string name="library_remove_cancel">Cancelar</string>
     <string name="library_remove_failed">No se pudo quitar el libro.</string>
     <string name="settings_title">Ajustes</string>
-    <string name="settings_back">Volver</string>
-    <string name="settings_section_reading">Lectura</string>
+    <string name="back_to">Volver a %1$s</string>
     <string name="settings_save_failed">No se pudieron guardar los ajustes.</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Según el sistema</string>
@@ -60,8 +59,6 @@
     <string name="settings_progress_indicator">Indicador de progreso</string>
     <string name="settings_on">Sí</string>
     <string name="settings_off">No</string>
-    <string name="settings_section_about">Acerca de</string>
-    <string name="settings_about_open">Versión y licencias</string>
     <string name="about_title">Acerca de</string>
     <string name="about_version">D-TOX, versión %1$s</string>
     <string name="about_version_unavailable">No se pudo leer la versión.</string>

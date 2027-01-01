@@ -30,11 +30,13 @@ class AppNavigationTest {
     }
 
     @Test
-    fun about_backReturnsToTheSettings_andThenClosesThem() {
-        val settings = AppNavigation(SettingsPage.ABOUT).back(isReading = true)
+    fun everySettingsPage_backReturnsToTheHome_andThenLeavesTheSettings() {
+        (SettingsPage.entries - SettingsPage.HOME).forEach { page ->
+            val home = AppNavigation(page).back(isReading = false)
 
-        assertEquals(AppNavigation(SettingsPage.HOME), settings)
-        assertEquals(AppNavigation(), settings?.back(isReading = true))
+            assertEquals(AppNavigation(SettingsPage.HOME), home)
+            assertEquals(AppNavigation(), home?.back(isReading = false))
+        }
     }
 
     @Test

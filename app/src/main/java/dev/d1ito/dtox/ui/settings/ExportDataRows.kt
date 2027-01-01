@@ -25,8 +25,8 @@ private val includeBooksLabels =
 
 /**
  * "Incluir libros" and "Exportar datos" (RF-41): the action opens the system "save as" dialog
- * (`ACTION_CREATE_DOCUMENT`) and [viewModel] writes the zip to the chosen document. Shown inside
- * the "Datos" section, after the watched folders.
+ * (`ACTION_CREATE_DOCUMENT`) and [viewModel] writes the zip to the chosen document. Shown in
+ * "Copia de seguridad".
  */
 @Composable
 fun ExportDataRows(viewModel: DataExportViewModel) {

@@ -10,5 +10,4 @@
         <item quantity="other">Quedan %1$d páginas</item>
     </plurals>
     <string name="reader_close_text_panel">Cerrar Texto y tema</string>
-    <string name="reader_back_to_book">Volver a %1$s</string>
 </resources>

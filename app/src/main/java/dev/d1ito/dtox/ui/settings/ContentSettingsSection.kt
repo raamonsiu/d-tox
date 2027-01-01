@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,7 +21,7 @@ import dev.d1ito.dtox.domain.feed.ShortReadDuration
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 
-private val categoryLabels =
+internal val categoryLabels =
     mapOf(
         ShortReadCategory.PHILOSOPHY to R.string.content_settings_category_philosophy,
         ShortReadCategory.SCIENCE to R.string.content_settings_category_science,
@@ -32,7 +31,7 @@ private val categoryLabels =
 typealias ContentPreferencesEdit = (ContentPreferences.() -> Result<ContentPreferences>) -> Unit
 
 /**
- * What the "Contenido" settings section needs.
+ * What the page "Temas y duración" needs.
  *
  * @property preferences values shown.
  * @property saveFailed shows that the last change could not be saved.
@@ -45,7 +44,7 @@ class ContentSettings(
     val onChange: ContentPreferencesEdit,
 )
 
-/** @return what the "Contenido" section shows now, or `null` until it is read from disk. */
+/** @return what "Temas y duración" shows now, or `null` until it is read from disk. */
 @Composable
 fun ContentPreferencesViewModel.contentSettings(): ContentSettings? {
     val loadedPreferences by preferences.collectAsState()
@@ -54,18 +53,14 @@ fun ContentPreferencesViewModel.contentSettings(): ContentSettings? {
 }
 
 /**
- * The "Contenido" section (RF-32, docs/04-design.md §Ajustes): which categories and durations of
- * short reads are offered. Several of each can be chosen; the chosen ones are bold and in the text
- * color. Nothing is shown while [content] is `null` (not read from disk yet).
+ * The page "Temas y duración" (RF-32, docs/04-design.md §Ajustes): which categories and durations
+ * of short reads are offered. Several of each can be chosen; the chosen ones are bold and in the
+ * text color. Nothing is shown while [content] is `null` (not read from disk yet).
  */
 @Composable
 fun ContentSettingsSection(content: ContentSettings?) {
     if (content == null) return
     val preferences = content.preferences
-    Text(
-        stringResource(R.string.content_settings_section),
-        style = MaterialTheme.typography.titleMedium,
-    )
     if (content.saveFailed) MutedText(stringResource(R.string.settings_save_failed))
     MultipleChoiceSetting(
         R.string.content_settings_categories,

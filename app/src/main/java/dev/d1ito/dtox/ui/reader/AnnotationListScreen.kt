@@ -29,6 +29,7 @@ import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnnotationIdentifier
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
+import dev.d1ito.dtox.ui.components.touchableRow
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing

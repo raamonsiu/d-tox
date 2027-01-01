@@ -61,7 +61,6 @@ class DataSettingsContentTest {
     fun withoutFolders_saysSoAndOffersToAddOne() {
         showSection(emptyList())
 
-        composeRule.onNodeWithText(text(R.string.data_section)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.data_no_folders)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.data_add_folder)).performClick()
 

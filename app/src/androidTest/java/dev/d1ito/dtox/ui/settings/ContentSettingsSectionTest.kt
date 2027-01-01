@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -53,7 +52,6 @@ class ContentSettingsSectionTest {
     fun everyCategoryAndDuration_startsChosen() {
         showSection()
 
-        composeRule.onNodeWithText(text(R.string.content_settings_section)).assertIsDisplayed()
         composeRule
             .onNodeWithText(text(R.string.content_settings_category_philosophy))
             .assertIsSelected()

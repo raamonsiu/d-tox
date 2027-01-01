@@ -219,6 +219,9 @@ El texto corriente **no destaca**: color `text` sobre `background`, sin negritas
 
 - Portada por secciones: Lectura, Lecturas cortas, Tus libros y tus datos, y D-TOX. Cada fila lleva icono,
   nombre y **cómo está ahora** («Libron, 18. Papel.»), y abre su página.
+  - Lectura: Texto y tema, Paso de página. Lecturas cortas: Temas y duración, Avisos. Tus libros y tus
+    datos: Carpetas vigiladas, Dónde se guardan, Copia de seguridad. D-TOX: Acerca de.
+  - Atrás, o volver, lleva siempre a la portada, que sigue por donde estaba.
 - «Texto y tema» va la primera, con una muestra real del texto encima del panel.
 - Cada página interior: volver, título, una frase que la explica y sus controles.
 - Avisos: activar, número al día (0–4), horas, horario de silencio.

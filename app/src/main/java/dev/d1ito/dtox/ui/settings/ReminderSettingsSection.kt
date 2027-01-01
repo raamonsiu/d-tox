@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -43,7 +42,7 @@ private val turnedOn: ReminderSettings.() -> Result<ReminderSettings> = { edited
 private val shortTimeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
 /**
- * What the "Avisos" settings section needs.
+ * What the page "Avisos" needs.
  *
  * @property settings values shown.
  * @property saveFailed shows that the last change could not be saved.
@@ -57,7 +56,7 @@ class ReminderSettingsSectionState(
     val onChange: ReminderEdit,
 )
 
-/** @return what the "Avisos" section shows now, or `null` until it is read from disk. */
+/** @return what "Avisos" shows now, or `null` until it is read from disk. */
 @Composable
 fun ReminderSettingsViewModel.reminderSettings(): ReminderSettingsSectionState? {
     val loadedSettings by settings.collectAsState()
@@ -69,7 +68,7 @@ fun ReminderSettingsViewModel.reminderSettings(): ReminderSettingsSectionState? 
 }
 
 /**
- * The "Avisos" section (RF-33/RF-34, docs/04-design.md §Ajustes): the global switch and, while
+ * The page "Avisos" (RF-33/RF-34, docs/04-design.md §Ajustes): the global switch and, while
  * reminders are on, how many a day, their times and the quiet hours. A time is changed in place
  * with a plain [TimeInput]; no dialog, no animation. Nothing is shown while [reminders] is `null`
  * (not read from disk yet).
@@ -86,7 +85,6 @@ fun ReminderSettingsSection(
     if (reminders == null) return
     val settings = reminders.settings
     val onChange = reminders.onChange
-    Text(stringResource(R.string.reminders_section), style = MaterialTheme.typography.titleMedium)
     if (reminders.saveFailed) MutedText(stringResource(R.string.reminders_save_failed))
     reminders.rejectedChange?.let { error -> MutedText(stringResource(messageOf(error))) }
     ChoiceSetting(R.string.reminders_enabled, switchLabels, settings.enabled) { on ->

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home of the settings: each row opens a page and says how things are now. -->
+<resources>
+    <string name="settings_group_reading">Lectura</string>
+    <string name="settings_group_short_reads">Lecturas cortas</string>
+    <string name="settings_group_books_and_data">Tus libros y tus datos</string>
+    <string name="settings_group_app" translatable="false">D-TOX</string>
+
+    <string name="settings_page_page_turn">Paso de página</string>
+    <string name="settings_page_content">Temas y duración</string>
+    <string name="settings_page_reminders">Avisos</string>
+    <string name="settings_page_data_folder">Dónde se guardan</string>
+    <string name="settings_page_backup">Copia de seguridad</string>
+
+    <!-- Font, size and theme: «Libron, 18. Papel.» -->
+    <string name="settings_summary_text">%1$s, %2$d. %3$s.</string>
+    <string name="settings_summary_slide_with_number">Se desliza, con número</string>
+    <string name="settings_summary_slide_without_number">Se desliza, sin número</string>
+    <string name="settings_summary_still_with_number">Sin animación, con número</string>
+    <string name="settings_summary_still_without_number">Sin animación, sin número</string>
+    <!-- Categories and minutes: «Filosofía, Ciencia. 5, 10, 20 min.» -->
+    <string name="settings_summary_content">%1$s. %2$s min.</string>
+    <string name="settings_summary_reminders_off">Desactivados</string>
+    <string name="settings_summary_reminders_none">Ninguno al día</string>
+    <plurals name="settings_summary_reminders">
+        <item quantity="one">Uno al día</item>
+        <item quantity="many">%1$d al día</item>
+        <item quantity="other">%1$d al día</item>
+    </plurals>
+    <string name="settings_summary_no_folders">Ninguna</string>
+    <plurals name="settings_summary_folders">
+        <item quantity="one">%1$d carpeta</item>
+        <item quantity="many">%1$d carpetas</item>
+        <item quantity="other">%1$d carpetas</item>
+    </plurals>
+    <string name="settings_summary_internal_data">En este teléfono</string>
+    <string name="settings_summary_backup">Exportar o importar todo</string>
+    <string name="settings_summary_about">Versión %1$s, software libre</string>
+    <string name="settings_summary_about_without_version">Software libre</string>
+</resources>

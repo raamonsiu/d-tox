@@ -5,8 +5,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 
-/** Pages of the settings. */
-enum class SettingsPage { HOME, ABOUT }
+/** Pages of the settings: [HOME] and the ones its rows open. */
+enum class SettingsPage {
+    HOME,
+    TEXT,
+    PAGE_TURN,
+    CONTENT,
+    REMINDERS,
+    WATCHED_FOLDERS,
+    DATA_FOLDER,
+    BACKUP,
+    ABOUT,
+}
 
 /** What the reader opens over the pages of a book: screens, and the panel [TEXT_SETTINGS]. */
 enum class ReaderOverlay { CHAPTERS, TEXT_SETTINGS, SEARCH, ANNOTATIONS, ORIGINAL_PDF }
@@ -58,8 +68,8 @@ data class AppNavigation(
         isBookOpen: Boolean = isReading,
     ): AppNavigation? =
         when {
-            settingsPage == SettingsPage.ABOUT -> copy(settingsPage = SettingsPage.HOME)
-            settingsPage != null -> copy(settingsPage = null)
+            settingsPage == SettingsPage.HOME -> copy(settingsPage = null)
+            settingsPage != null -> copy(settingsPage = SettingsPage.HOME)
             isReading && readerOverlay != null -> copy(readerOverlay = null)
             isInLibrary && !isBookOpen -> copy(isInLibrary = false)
             else -> null
