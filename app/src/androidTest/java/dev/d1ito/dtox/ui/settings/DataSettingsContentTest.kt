@@ -1,8 +1,6 @@
 package dev.d1ito.dtox.ui.settings
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -39,7 +37,6 @@ class DataSettingsContentTest {
     private fun showSection(
         folders: List<WatchedFolder>,
         changeFailed: Boolean = false,
-        extraRows: @Composable () -> Unit = {},
     ) {
         composeRule.setContent {
             DTOXTheme {
@@ -50,7 +47,6 @@ class DataSettingsContentTest {
                             removed +=
                                 folder
                         }),
-                        extraRows,
                     )
                 }
             }
@@ -85,12 +81,5 @@ class DataSettingsContentTest {
         showSection(listOf(books), changeFailed = true)
 
         composeRule.onNodeWithText(text(R.string.data_folders_change_failed)).assertIsDisplayed()
-    }
-
-    @Test
-    fun extraRows_areShownInTheSection() {
-        showSection(emptyList()) { Text("Exportar") }
-
-        composeRule.onNodeWithText("Exportar").assertIsDisplayed()
     }
 }

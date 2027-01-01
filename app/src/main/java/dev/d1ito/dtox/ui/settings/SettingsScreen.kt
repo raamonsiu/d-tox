@@ -18,17 +18,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
-import dev.d1ito.dtox.domain.PageMargins
 import dev.d1ito.dtox.domain.ReadingFont
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.minimumTouchTarget
-import java.util.Locale
-
-/** Step of the line spacing buttons; the allowed range is 1.5–1.7. */
-private const val LINE_SPACING_STEP = 0.1
-private const val TENTHS_PER_UNIT = 10.0
 
 internal val screenMargin = 24.dp
 internal val settingSpacing = 20.dp
@@ -48,13 +42,6 @@ internal val fontLabels =
         ReadingFont.IBM_PLEX_MONO to R.string.settings_font_ibm_plex_mono,
     )
 
-private val marginLabels =
-    listOf(
-        PageMargins.NARROW to R.string.settings_margins_narrow,
-        PageMargins.NORMAL to R.string.settings_margins_normal,
-        PageMargins.WIDE to R.string.settings_margins_wide,
-    )
-
 internal val switchLabels = listOf(true to R.string.settings_on, false to R.string.settings_off)
 
 /** A plain text button in the text color, at least the minimum touch target high. */
@@ -70,57 +57,6 @@ internal fun TextAction(
 
 /** Receives each edit of the current settings. */
 internal typealias SettingsEdit = (ReadingSettings.() -> Result<ReadingSettings>) -> Unit
-
-/** How the text of the books looks: theme, font, size, line spacing and margins. */
-@Composable
-internal fun TextSettings(
-    settings: ReadingSettings,
-    onChange: SettingsEdit,
-) {
-    AppearanceSettings(settings, onChange)
-    TextSizeSettings(settings, onChange)
-    ChoiceSetting(R.string.settings_margins, marginLabels, settings.margins) { margins ->
-        onChange { edited(margins = margins) }
-    }
-}
-
-@Composable
-private fun AppearanceSettings(
-    settings: ReadingSettings,
-    onChange: SettingsEdit,
-) {
-    ChoiceSetting(R.string.settings_theme, themeLabels, settings.theme) { theme ->
-        onChange { edited(theme = theme) }
-    }
-    ChoiceSetting(R.string.settings_font, fontLabels, settings.font) { font ->
-        onChange { edited(font = font) }
-    }
-}
-
-@Composable
-private fun TextSizeSettings(
-    settings: ReadingSettings,
-    onChange: SettingsEdit,
-) {
-    val size = settings.textSizeSp
-    StepperSetting(
-        R.string.settings_text_size,
-        StepperValue(
-            text = size.toString(),
-            canDecrease = size > ReadingSettings.TEXT_SIZE_RANGE.first,
-            canIncrease = size < ReadingSettings.TEXT_SIZE_RANGE.last,
-        ),
-    ) { step -> onChange { edited(textSizeSp = textSizeSp + step) } }
-    val spacing = settings.lineSpacing
-    StepperSetting(
-        R.string.settings_line_spacing,
-        StepperValue(
-            text = String.format(Locale.getDefault(), "%.1f", spacing),
-            canDecrease = steppedLineSpacing(spacing, -1) < spacing,
-            canIncrease = steppedLineSpacing(spacing, 1) > spacing,
-        ),
-    ) { step -> onChange { edited(lineSpacing = steppedLineSpacing(lineSpacing, step)) } }
-}
 
 /** How the pages turn and whether their number shows. */
 @Composable
@@ -150,17 +86,6 @@ internal class StepperValue(
     val canDecrease: Boolean,
     val canIncrease: Boolean,
 )
-
-/**
- * [current] plus [step] tenths, rounded to one decimal (so 1.5 + 0.1 + 0.1 is exactly 1.7, not a
- * binary fraction just above it) and kept inside the allowed range.
- */
-private fun steppedLineSpacing(
-    current: Double,
-    step: Int,
-): Double =
-    (Math.round((current + step * LINE_SPACING_STEP) * TENTHS_PER_UNIT) / TENTHS_PER_UNIT)
-        .coerceIn(ReadingSettings.LINE_SPACING_RANGE)
 
 /** A setting with a few named values; the chosen one is bold and in the text color. */
 @Composable

@@ -43,6 +43,7 @@ class SettingsHomeTest {
         composeRule.setContent {
             DTOXTheme {
                 SettingsHome(
+                    ReadingSettings.Default,
                     pages.associateWith { page -> "Estado de ${page.name}" },
                     rememberScrollState(),
                     onShowPage = { page -> opened += page },

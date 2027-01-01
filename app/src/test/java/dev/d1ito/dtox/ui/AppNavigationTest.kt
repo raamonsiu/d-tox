@@ -3,6 +3,7 @@ package dev.d1ito.dtox.ui
 import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppNavigationTest {
@@ -37,6 +38,14 @@ class AppNavigationTest {
             assertEquals(AppNavigation(SettingsPage.HOME), home)
             assertEquals(AppNavigation(), home?.back(isReading = false))
         }
+    }
+
+    @Test
+    fun onlyTheTextPage_hidesTheSectionBar() {
+        val withoutBar = SettingsPage.entries.filterNot { AppNavigation(it).hasSectionBar }
+
+        assertEquals(listOf(SettingsPage.TEXT), withoutBar)
+        assertTrue(AppNavigation().hasSectionBar)
     }
 
     @Test

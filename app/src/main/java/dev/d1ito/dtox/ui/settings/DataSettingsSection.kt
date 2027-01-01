@@ -23,14 +23,9 @@ import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 /**
  * The page "Carpetas vigiladas" (docs/04-design.md §Ajustes) with [viewModel]'s folders; "Añadir
  * carpeta" opens the system folder picker (`ACTION_OPEN_DOCUMENT_TREE`).
- *
- * @param extraRows further rows shown after the folders.
  */
 @Composable
-fun DataSettingsSection(
-    viewModel: WatchedFoldersViewModel,
-    extraRows: @Composable () -> Unit = {},
-) {
+fun DataSettingsSection(viewModel: WatchedFoldersViewModel) {
     val folders by viewModel.folders.collectAsState()
     val changeFailed by viewModel.changeFailed.collectAsState()
     val picker =
@@ -40,7 +35,6 @@ fun DataSettingsSection(
     DataSettingsContent(
         WatchedFoldersState(folders, changeFailed),
         WatchedFolderActions(onAdd = { picker.launch(null) }, onRemove = viewModel::remove),
-        extraRows,
     )
 }
 
@@ -63,14 +57,13 @@ class WatchedFolderActions(
 )
 
 /**
- * The watched folders with a "Quitar" action each, "Añadir carpeta", and then [extraRows]. Emits
- * its rows straight into the column of the page, like the other ones.
+ * The watched folders with a "Quitar" action each, and "Añadir carpeta". Emits its rows straight
+ * into the column of the page, like the other ones.
  */
 @Composable
 internal fun DataSettingsContent(
     state: WatchedFoldersState,
     actions: WatchedFolderActions,
-    extraRows: @Composable () -> Unit = {},
 ) {
     if (state.changeFailed) MutedText(stringResource(R.string.data_folders_change_failed))
     Column {
@@ -78,7 +71,6 @@ internal fun DataSettingsContent(
         state.folders.forEach { folder -> WatchedFolderRow(folder) { actions.onRemove(folder) } }
         TextAction(stringResource(R.string.data_add_folder), actions.onAdd)
     }
-    extraRows()
 }
 
 /** The folder's name and a "Quitar" button that names the folder for screen readers. */

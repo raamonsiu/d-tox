@@ -236,7 +236,11 @@ private fun App(
         }
     when {
         readerState == ReaderUiState.Closed ->
-            SectionScaffold(navigation.section, { navigation = navigation.show(it) }) {
+            SectionScaffold(
+                navigation.section,
+                onSelect = { navigation = navigation.show(it) },
+                navigation.hasSectionBar,
+            ) {
                 if (settingsScreen != null) {
                     settingsScreen()
                 } else {

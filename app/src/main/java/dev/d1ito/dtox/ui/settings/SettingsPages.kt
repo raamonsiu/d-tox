@@ -51,7 +51,13 @@ internal fun SettingsScreen(
     val onBack = { onShowPage(SettingsPage.HOME) }
     when (page) {
         SettingsPage.HOME ->
-            SettingsHome(viewModels.summaries(settings, ioDispatcher), homeScroll, onShowPage)
+            SettingsHome(
+                settings,
+                viewModels.summaries(settings, ioDispatcher),
+                homeScroll,
+                onShowPage,
+            )
+        SettingsPage.TEXT -> TextSettingsPage(viewModels.reading, settings, onBack)
         SettingsPage.ABOUT -> AboutScreen(ioDispatcher, onBack)
         else ->
             SettingsPageFrame(
@@ -62,7 +68,7 @@ internal fun SettingsScreen(
     }
 }
 
-/** The controls of [page]; the home and "Acerca de" are screens of their own. */
+/** The controls of [page]; the home, "Texto y tema" and "Acerca de" are screens of their own. */
 @Composable
 private fun PageContent(
     page: SettingsPage,
@@ -73,11 +79,7 @@ private fun PageContent(
     val data = viewModels.data
     val saveFailed by reading.saveFailed.collectAsState()
     when (page) {
-        SettingsPage.HOME, SettingsPage.ABOUT -> Unit
-        SettingsPage.TEXT -> {
-            SaveFailure(saveFailed)
-            TextSettings(settings, reading::change)
-        }
+        SettingsPage.HOME, SettingsPage.TEXT, SettingsPage.ABOUT -> Unit
         SettingsPage.PAGE_TURN -> {
             SaveFailure(saveFailed)
             PageTurnSettings(settings, reading::change)
@@ -119,9 +121,7 @@ internal fun SettingsPageFrame(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .semantics { paneTitle = title },
     ) {
-        Row(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small)) {
-            BackRow(backTo, onBack)
-        }
+        PageBackRow(backTo, onBack)
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
             modifier =
@@ -130,13 +130,31 @@ internal fun SettingsPageFrame(
                     .padding(horizontal = Spacing.screenMargin)
                     .padding(bottom = Spacing.screenMargin),
         ) {
-            Text(
-                title,
-                style = DTOXTheme.typography.subtitle,
-                color = DTOXTheme.palette.text,
-                modifier = Modifier.semantics { heading() },
-            )
+            PageTitle(title)
             content()
         }
     }
+}
+
+@Composable
+internal fun PageBackRow(
+    backTo: String,
+    onBack: () -> Unit,
+) {
+    Row(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small)) {
+        BackRow(backTo, onBack)
+    }
+}
+
+@Composable
+internal fun PageTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        title,
+        style = DTOXTheme.typography.subtitle,
+        color = DTOXTheme.palette.text,
+        modifier = modifier.semantics { heading() },
+    )
 }

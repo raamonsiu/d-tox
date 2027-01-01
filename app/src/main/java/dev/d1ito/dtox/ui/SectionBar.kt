@@ -77,22 +77,21 @@ enum class AppSection(
  *
  * @param current the section on screen.
  * @param onSelect opens the touched section.
+ * @param hasBar whether the bar shows; without it the content gets the whole screen.
  * @param content the section; it gets the space the bar leaves.
  */
 @Composable
 fun SectionScaffold(
     current: AppSection,
     onSelect: (AppSection) -> Unit,
+    hasBar: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    // The bar already leaves the space at the bottom that the system covers.
+    val coveredByBar = if (hasBar) systemSpace.only(WindowInsetsSides.Bottom) else WindowInsets(0)
     Column(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .weight(1f)
-                // The bar already leaves the space at the bottom that the system covers.
-                .consumeWindowInsets(systemSpace.only(WindowInsetsSides.Bottom)),
-        ) { content() }
-        SectionBar(current, onSelect)
+        Box(Modifier.weight(1f).consumeWindowInsets(coveredByBar)) { content() }
+        if (hasBar) SectionBar(current, onSelect)
     }
 }
 

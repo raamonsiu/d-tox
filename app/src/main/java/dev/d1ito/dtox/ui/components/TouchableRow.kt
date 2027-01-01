@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.ui.components.clickableRow
@@ -26,9 +27,10 @@ private val rowMinimumHeight = 56.dp
 @Composable
 internal fun Modifier.clickableRow(
     tone: Color = Color.Transparent,
+    shape: Shape = Corners.spine,
     onClick: () -> Unit,
 ): Modifier =
-    touchableRow(tone) { interactions ->
+    touchableRow(tone, shape) { interactions ->
         clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
     }
 
@@ -42,6 +44,7 @@ internal fun Modifier.clickableRow(
 @Composable
 internal fun Modifier.touchableRow(
     tone: Color = Color.Transparent,
+    shape: Shape = Corners.spine,
     touch: Modifier.(MutableInteractionSource) -> Modifier,
 ): Modifier {
     val interactions = remember { MutableInteractionSource() }
@@ -49,9 +52,9 @@ internal fun Modifier.touchableRow(
     val isFocused by interactions.collectIsFocusedAsState()
     val palette = DTOXTheme.palette
     return heightIn(min = rowMinimumHeight)
-        .clip(Corners.spine)
+        .clip(shape)
         .background(if (isPressed) palette.surfaceStrong else tone)
         .touch(interactions)
-        .focusRing(isFocused, palette.text, Corners.spine)
+        .focusRing(isFocused, palette.text, shape)
         .padding(Spacing.small)
 }
