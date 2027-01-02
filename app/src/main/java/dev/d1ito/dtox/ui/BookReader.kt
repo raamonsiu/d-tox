@@ -15,13 +15,13 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.ui.pdf.OriginalPdfScreen
 import dev.d1ito.dtox.ui.reader.BookSearchScreen
 import dev.d1ito.dtox.ui.reader.ChapterList
-import dev.d1ito.dtox.ui.reader.ReaderMessage
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.annotations.AnnotationList
 import dev.d1ito.dtox.ui.reader.annotations.AnnotationListActions
 import dev.d1ito.dtox.ui.reader.annotations.AnnotationListScreen
 import dev.d1ito.dtox.ui.reader.annotations.ReaderAnnotations
+import dev.d1ito.dtox.ui.reader.pages.ReaderMessage
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 
 /** The book of [state], or what is shown while it loads or when it cannot be opened. */

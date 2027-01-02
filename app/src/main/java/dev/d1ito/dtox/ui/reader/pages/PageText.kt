@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.pages
 
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.pagination.Page

@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.pages
 
 import android.provider.Settings
 import androidx.compose.animation.core.AnimationSpec

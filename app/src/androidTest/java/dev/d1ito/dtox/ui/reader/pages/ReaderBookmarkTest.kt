@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.pages
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

@@ -28,7 +28,7 @@ Un único módulo Gradle `app` al inicio, con paquetes bien separados; extraer m
 
 ```
 app/
- ├─ ui/            Compose: library, reader, shortreads, settings, theme
+ ├─ ui/            Compose: library, reader (annotations, controls, pages), shortreads, settings, theme
  ├─ domain/        Modelos (Book, Chapter, Block, Anchor, Annotation), casos de uso
  ├─ data/
  │   ├─ importing/ EpubParser, TextParser, PdfExtractor → Book

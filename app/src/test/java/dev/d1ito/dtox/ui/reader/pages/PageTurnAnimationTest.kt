@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.pages
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

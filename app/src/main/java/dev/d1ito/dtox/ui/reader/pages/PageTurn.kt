@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.pages
 
 /** Share of the page width on each side where a tap turns the page. */
 private const val EDGE_TAP_FRACTION = 0.3f

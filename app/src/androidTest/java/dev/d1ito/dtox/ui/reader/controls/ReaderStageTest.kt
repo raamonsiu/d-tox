@@ -17,9 +17,9 @@ import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.pagination.Page
-import dev.d1ito.dtox.ui.reader.ChapterReading
-import dev.d1ito.dtox.ui.reader.ReaderScreen
-import dev.d1ito.dtox.ui.reader.ReadingPosition
+import dev.d1ito.dtox.ui.reader.pages.ChapterReading
+import dev.d1ito.dtox.ui.reader.pages.ReaderScreen
+import dev.d1ito.dtox.ui.reader.pages.ReadingPosition
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
