@@ -167,9 +167,10 @@ private fun AnnotationRowItem(
 
 /** The text of the book the annotation points at, shaded as in its page when highlighted. */
 @Composable
-private fun AnnotationExcerpt(
+internal fun AnnotationExcerpt(
     excerpt: String,
     isHighlighted: Boolean,
+    maximumLines: Int = EXCERPT_MAXIMUM_LINES,
 ) {
     val shading = if (isHighlighted) DTOXTheme.palette.highlight else Color.Unspecified
     Text(
@@ -181,7 +182,7 @@ private fun AnnotationExcerpt(
             },
         style = DTOXTheme.typography.body,
         color = DTOXTheme.palette.text,
-        maxLines = EXCERPT_MAXIMUM_LINES,
+        maxLines = maximumLines,
         overflow = TextOverflow.Ellipsis,
     )
 }
