@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.controls
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

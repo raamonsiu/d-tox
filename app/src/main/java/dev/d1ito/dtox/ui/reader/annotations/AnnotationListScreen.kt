@@ -37,8 +37,8 @@ import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.AnnotationIdentifier
 import dev.d1ito.dtox.ui.components.touchableRow
 import dev.d1ito.dtox.ui.reader.BackToBook
-import dev.d1ito.dtox.ui.reader.ControlIcon
 import dev.d1ito.dtox.ui.reader.ReaderListScreen
+import dev.d1ito.dtox.ui.reader.controls.ControlIcon
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon

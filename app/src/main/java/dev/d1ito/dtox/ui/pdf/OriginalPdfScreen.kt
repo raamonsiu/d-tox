@@ -33,10 +33,10 @@ import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.data.pdf.OriginalPdf
 import dev.d1ito.dtox.data.pdf.PdfPageSource
-import dev.d1ito.dtox.ui.reader.PagerChapterPages
 import dev.d1ito.dtox.ui.reader.ReaderMessage
-import dev.d1ito.dtox.ui.reader.ReaderStageState
 import dev.d1ito.dtox.ui.reader.ReadingPosition
+import dev.d1ito.dtox.ui.reader.controls.PagerChapterPages
+import dev.d1ito.dtox.ui.reader.controls.ReaderStageState
 import dev.d1ito.dtox.ui.reader.lowestRoomyScreen
 import dev.d1ito.dtox.ui.reader.pageTurnGestures
 import dev.d1ito.dtox.ui.reader.pageTurnSpec

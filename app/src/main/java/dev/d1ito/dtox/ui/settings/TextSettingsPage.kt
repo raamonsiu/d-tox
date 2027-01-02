@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.ReadingSettings
-import dev.d1ito.dtox.ui.reader.BottomTextPanel
+import dev.d1ito.dtox.ui.reader.controls.BottomTextPanel
 import dev.d1ito.dtox.ui.reader.horizontalMarginOf
 import dev.d1ito.dtox.ui.reader.rememberReadingStyles
 import dev.d1ito.dtox.ui.theme.DTOXTheme

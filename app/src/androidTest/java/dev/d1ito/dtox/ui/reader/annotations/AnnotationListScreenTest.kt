@@ -34,8 +34,8 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.BookMetadata
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.ui.reader.BackToBook
-import dev.d1ito.dtox.ui.reader.ReaderControlActions
-import dev.d1ito.dtox.ui.reader.ReaderDock
+import dev.d1ito.dtox.ui.reader.controls.ReaderControlActions
+import dev.d1ito.dtox.ui.reader.controls.ReaderDock
 import dev.d1ito.dtox.ui.settings.ExportStatus
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers

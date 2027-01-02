@@ -39,6 +39,9 @@ import dev.d1ito.dtox.pagination.Viewport
 import dev.d1ito.dtox.ui.reader.annotations.NotePanelLayer
 import dev.d1ito.dtox.ui.reader.annotations.NotePanelState
 import dev.d1ito.dtox.ui.reader.annotations.textOn
+import dev.d1ito.dtox.ui.reader.controls.ReaderStage
+import dev.d1ito.dtox.ui.reader.controls.ReaderStageState
+import dev.d1ito.dtox.ui.reader.controls.rememberReaderStageState
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 
 /** Page turn duration from docs/04-design.md (~200–250 ms). */

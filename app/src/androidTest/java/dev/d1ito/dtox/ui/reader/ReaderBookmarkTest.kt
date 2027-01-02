@@ -17,6 +17,8 @@ import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.pagination.Page
+import dev.d1ito.dtox.ui.reader.controls.BookmarkToggle
+import dev.d1ito.dtox.ui.reader.controls.ReaderTopControls
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals

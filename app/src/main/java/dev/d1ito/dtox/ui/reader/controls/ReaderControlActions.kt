@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.controls
 
 /**
  * What the reader controls do. A `null` action has no control, so none is shown that does nothing.

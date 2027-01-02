@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.controls
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
@@ -17,6 +17,9 @@ import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.pagination.Page
+import dev.d1ito.dtox.ui.reader.ChapterReading
+import dev.d1ito.dtox.ui.reader.ReaderScreen
+import dev.d1ito.dtox.ui.reader.ReadingPosition
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals

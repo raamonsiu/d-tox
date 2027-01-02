@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.controls
 
 /**
  * The bookmark of the page being read, as the controls show it (RF-22).
