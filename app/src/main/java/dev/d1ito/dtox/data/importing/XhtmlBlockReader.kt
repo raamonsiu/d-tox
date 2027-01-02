@@ -22,7 +22,7 @@ private val attributeTokenSeparator = Regex("\\s+")
 private val headingLevels =
     mapOf("h1" to 1, "h2" to 2, "h3" to 3, "h4" to 3, "h5" to 3, "h6" to 3)
 
-/** Elements read as one block of their whole text. */
+/** Elements whose whole text is read as blocks of one kind, whatever they hold. */
 private val textBlockFactories: Map<String, (String) -> Block> =
     mapOf("p" to Block::Paragraph, "pre" to Block::Paragraph, "blockquote" to Block::Quote)
 
@@ -58,11 +58,12 @@ private val containerTags =
  * Parsing is lenient (jsoup's HTML parser), so malformed markup and HTML entities undefined in
  * XML still read. Nothing is executed: scripts, styles, images, tables and forms are removed
  * before reading, as are printed page-break markers (their page numbers are not reading text),
- * and inline markup is reduced to its text. `h1`–`h6` become headings 1..3,
- * `p`/`pre` paragraphs, `blockquote` a quote (a `br` starts a new block: one per verse line),
- * `ul`/`ol` list items with their nesting depth and `hr` a separator. Loose text inside wrappers
- * such as `div` becomes paragraphs, and inline elements that end up wrapping blocks (misnested or
- * self-closed `a`) are read as wrappers.
+ * and inline markup is reduced to its text. `h1`–`h6` become headings 1..3, `p`/`pre`
+ * paragraphs, `blockquote` quotes: one for each paragraph, heading or list item inside it (in
+ * all of them a `br` starts a new block: one per verse line), `ul`/`ol` list items with their
+ * nesting depth and `hr` a separator. Loose text inside wrappers such as `div` becomes
+ * paragraphs, and inline elements that end up wrapping blocks (misnested or self-closed `a`) are
+ * read as wrappers.
  */
 object XhtmlBlockReader : TextBlockReader {
     override fun read(text: String): List<Block> = readDocument(text).blocks
@@ -227,13 +228,13 @@ private fun Element.isBlockLevel(): Boolean {
 private fun Element.containsBlocks(): Boolean =
     children().any { child -> child.isBlockLevel() || child.containsBlocks() }
 
-/** Stands for a `br` while the text is rendered; private use, so it never occurs in books. */
+/** Ends a line while the text is rendered; private use, so it never occurs in books. */
 private const val LINE_BREAK_MARKER = '\uE000'
 
 /**
- * Text of sibling nodes split at each `br`, one entry per non-blank line, so verse keeps its
- * lines. Leading, trailing and repeated `br` leave no empty lines; inline markup is reduced to
- * its text.
+ * Text of sibling nodes split at each `br` and around each block-level element, one entry per
+ * non-blank line, so verse keeps its lines and a quote its paragraphs. Leading, trailing and
+ * repeated `br` leave no empty lines; inline markup is reduced to its text.
  */
 private fun linesOf(nodes: List<Node>): List<String> {
     if (nodes.isEmpty()) return emptyList()
@@ -241,6 +242,10 @@ private fun linesOf(nodes: List<Node>): List<String> {
     nodes.forEach { node -> wrapper.appendChild(node.clone()) }
     wrapper.select("br").forEach { lineBreak ->
         lineBreak.replaceWith(TextNode(LINE_BREAK_MARKER.toString()))
+    }
+    wrapper.getAllElements().filter(Element::isBlockLevel).forEach { block ->
+        block.before(TextNode(LINE_BREAK_MARKER.toString()))
+        block.after(TextNode(LINE_BREAK_MARKER.toString()))
     }
     return wrapper.text().split(LINE_BREAK_MARKER).mapNotNull(::readableText)
 }

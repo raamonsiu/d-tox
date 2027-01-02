@@ -70,7 +70,8 @@ class XhtmlBlockReaderTest {
                 paragraph("El hidalgo"),
                 paragraph("Primer párrafo con cursiva, negrita y una nota1."),
                 Block.Separator,
-                Block.Quote("Primera línea citada. Segunda línea citada."),
+                Block.Quote("Primera línea citada."),
+                Block.Quote("Segunda línea citada."),
             ),
             XhtmlBlockReader.read(STANDARD_EBOOKS_CHAPTER),
         )
