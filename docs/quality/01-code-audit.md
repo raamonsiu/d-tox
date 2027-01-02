@@ -246,7 +246,7 @@ Reglas de dependencia que se pueden comprobar con `grep` (y, si el dev quiere, c
 
 ## 5. Plan de refactor
 
-> **Estado (2027-01-02).** Hechos: R1 y R2 (con el sistema de diseño), R11 (`AppNavigation`), R3 y R4 (#338), R6 con DU-7 (#339), R7 (#342), R8-R10 (#344 y #345; P-1 aprobada, en el paquete raíz junto a `AppContainer`), R12 (#348), R16 (#350 y #351) y R17 (#352; `SettingsContent` ya no existe).
+> **Estado (2027-01-02).** Hechos: R1 y R2 (con el sistema de diseño), R11 (`AppNavigation`), R3 y R4 (#338), R6 con DU-7 (#339), R5 (#356), R7 (#342), R8-R10 (#344 y #345; P-1 aprobada, en el paquete raíz junto a `AppContainer`), R12 (#348), R16 (#350 y #351) y R17 (#352; `SettingsContent` ya no existe).
 
 Orden pensado para empezar por lo mecánico y sin riesgo. «Tamaño» es una **estimación** (no medida). Todos conservan el comportamiento. «Protegen» indica los tests existentes; «car.» = hace falta un test de caracterización **antes** del cambio. CI ejecuta `lintDebug`, tests unitarios, ktlint, detekt y Semgrep; **no** los tests instrumentados.
 
