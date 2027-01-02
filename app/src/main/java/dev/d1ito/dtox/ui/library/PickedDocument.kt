@@ -2,8 +2,8 @@ package dev.d1ito.dtox.ui.library
 
 import dev.d1ito.dtox.data.importing.BookImporter
 import dev.d1ito.dtox.data.importing.ImportedBook
+import dev.d1ito.dtox.data.importing.readingSource
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
 
@@ -36,17 +36,11 @@ class PickedDocumentImporter(
      *   [document] cannot be read, or one of [BookImporter.import].
      */
     suspend fun import(document: PickedDocument): Result<ImportedBook> =
-        withContext(ioDispatcher) {
-            try {
-                val displayName = document.displayName()
-                val mimeType = document.mimeType()
-                document.openStream().use { source ->
-                    bookImporter.import(source, displayName, mimeType)
-                }
-            } catch (unreadable: IOException) {
-                Result.failure(unreadable)
-            } catch (accessRevoked: SecurityException) {
-                Result.failure(accessRevoked)
+        readingSource(ioDispatcher) {
+            val displayName = document.displayName()
+            val mimeType = document.mimeType()
+            document.openStream().use { source ->
+                bookImporter.import(source, displayName, mimeType)
             }
         }
 }

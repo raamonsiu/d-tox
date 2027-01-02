@@ -6,7 +6,6 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.BookMetadata
 import dev.d1ito.dtox.domain.Chapter
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
 
@@ -28,14 +27,8 @@ class TextBookParser(
         identifier: BookIdentifier,
         fileName: String,
     ): Result<Book> =
-        withContext(ioDispatcher) {
-            try {
-                bookFrom(decodedText(source), identifier, fileName)
-            } catch (readFailure: IOException) {
-                Result.failure(readFailure)
-            } catch (accessRevoked: SecurityException) {
-                Result.failure(accessRevoked)
-            }
+        readingSource(ioDispatcher) {
+            bookFrom(decodedText(source), identifier, fileName)
         }
 
     /** @throws IOException if [source] fails while reading. */

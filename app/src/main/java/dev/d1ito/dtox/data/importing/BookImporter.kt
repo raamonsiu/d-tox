@@ -6,7 +6,6 @@ import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.textLength
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -105,15 +104,15 @@ class BookImporter(
         val extension =
             supportedExtensionOf(fileName, mimeType)
                 ?: return Result.failure(BookImportError.UnsupportedFormat(fileName, mimeType))
-        return withContext(ioDispatcher) {
+        return readingSource(ioDispatcher) {
             val staging = File(libraryDirectory, "$STAGING_PREFIX${UUID.randomUUID()}")
             try {
-                fileWriter.write(staging) { output -> source.copyTo(output) }.getOrThrow()
-                storeAndParse(staging, extension, fileName)
-            } catch (copyFailure: IOException) {
-                Result.failure(copyFailure)
-            } catch (accessRevoked: SecurityException) {
-                Result.failure(accessRevoked)
+                fileWriter
+                    .write(staging) { output -> source.copyTo(output) }
+                    .fold(
+                        onSuccess = { storeAndParse(staging, extension, fileName) },
+                        onFailure = { failure -> Result.failure(failure) },
+                    )
             } finally {
                 staging.delete() // Already renamed after a successful import.
             }
@@ -135,14 +134,9 @@ class BookImporter(
         val identifier =
             staging
                 .inputStream()
-                .use { input ->
-                    identifierCalculator.calculate(input)
-                }.getOrThrow()
-        val libraryFile =
-            File(
-                libraryDirectory,
-                "${identifier.hex}.$extension",
-            )
+                .use { input -> identifierCalculator.calculate(input) }
+                .getOrElse { failure -> return Result.failure(failure) }
+        val libraryFile = File(libraryDirectory, "${identifier.hex}.$extension")
         val wasAlreadyInLibrary = libraryFile.exists()
         if (!wasAlreadyInLibrary) {
             // Replacing is safe: a concurrent import of the same identifier wrote the same bytes.
