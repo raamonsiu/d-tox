@@ -283,13 +283,10 @@ class PageTextSelectionTest {
         composeRule.setContent {
             DTOXTheme {
                 SelectablePageContent(
-                    page,
-                    chapter,
-                    readingStyles(),
+                    PageText(page, chapter, readingStyles()),
                     Modifier.width(320.dp),
-                    highlights,
+                    PageHighlighting(highlights, onHighlight),
                     onSelectionChange = { range -> reported += range },
-                    onHighlight = onHighlight,
                 )
             }
         }

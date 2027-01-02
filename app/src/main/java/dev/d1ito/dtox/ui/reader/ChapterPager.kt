@@ -45,6 +45,7 @@ import dev.d1ito.dtox.ui.components.focusRing
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -60,9 +61,9 @@ private const val LEAVES_WIDE_WHEN_STEPPED_BACK = 3
  * @property onHighlight `null` when no highlight can be made.
  */
 internal class PageHighlighting(
-    val highlights: List<AnchorRange>,
-    val onHighlight: ((AnchorRange) -> Unit)?,
-    val notes: PageNotes,
+    val highlights: List<AnchorRange> = emptyList(),
+    val onHighlight: ((AnchorRange) -> Unit)? = null,
+    val notes: PageNotes = PageNotes.None,
 )
 
 /**
@@ -86,7 +87,37 @@ internal class PaginatedChapter(
     val leaf: PageLeaf,
     val styles: ReadingStyles,
     val highlighting: PageHighlighting,
-)
+) {
+    /** @return the text of the page at [pageIndex]. */
+    fun textOf(pageIndex: Int): PageText = PageText(pages[pageIndex], chapter, styles)
+}
+
+/**
+ * What turns the pages of a chapter.
+ *
+ * @property animates whether a page turn slides.
+ */
+private class PageTurning(
+    val pagerState: PagerState,
+    val animates: Boolean,
+    val position: ReadingPosition,
+) {
+    /**
+     * @return what touching the page at [pageIndex] does while stepped back: the current page goes
+     *   back to reading, another one is turned to.
+     */
+    fun touchOf(
+        pageIndex: Int,
+        scope: CoroutineScope,
+    ): () -> Unit =
+        {
+            if (pageIndex == pagerState.currentPage) {
+                position.onCenterTap()
+            } else {
+                scope.launch { pagerState.turnTo(pageIndex, animates) }
+            }
+        }
+}
 
 /**
  * The pages of a chapter, opened at the position to restore and turned by swiping or tapping.
@@ -116,11 +147,9 @@ internal fun ChapterPager(
         ReportSettledPages(pagerState, stage, pages, position.onPageSettled)
         ReportShownPages(pagerState, stage, pages, position.onPageShown)
         LeafPager(
-            pagerState,
+            PageTurning(pagerState, animationsEnabled, position),
             paginated.leaf.width,
             stage.isSteppedBack,
-            animationsEnabled,
-            position,
         ) { pageIndex, onTouch ->
             val side = pageIndex.compareTo(pagerState.currentPage)
             Leaf(
@@ -151,27 +180,15 @@ private fun LeafProgress(
  * @param leaf draws a page; its second argument is what touching the page does while stepped
  *   back, `null` while reading.
  */
-@Suppress("LongParameterList") // The pager, its mode and callbacks, and the page slot.
 @Composable
 private fun LeafPager(
-    pagerState: PagerState,
+    turning: PageTurning,
     leafWidth: Dp,
     isSteppedBack: Boolean,
-    animationsEnabled: Boolean,
-    position: ReadingPosition,
     leaf: @Composable (pageIndex: Int, onTouch: (() -> Unit)?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val touchOf = { pageIndex: Int ->
-        {
-            if (pageIndex == pagerState.currentPage) {
-                position.onCenterTap()
-            } else {
-                scope.launch { pagerState.turnTo(pageIndex, animationsEnabled) }
-            }
-            Unit
-        }
-    }
+    val pagerState = turning.pagerState
     HorizontalPager(
         state = pagerState,
         pageSize = PageSize.Fixed(leafWidth),
@@ -180,14 +197,14 @@ private fun LeafPager(
         flingBehavior =
             PagerDefaults.flingBehavior(
                 pagerState,
-                snapAnimationSpec = pageTurnSpec(animationsEnabled),
+                snapAnimationSpec = pageTurnSpec(turning.animates),
             ),
         modifier =
             Modifier
                 .fillMaxHeight()
                 .requiredWidth(leafWidth * if (isSteppedBack) LEAVES_WIDE_WHEN_STEPPED_BACK else 1)
-                .pageTurnGestures(pagerState, animationsEnabled, position, !isSteppedBack),
-    ) { pageIndex -> leaf(pageIndex, if (isSteppedBack) touchOf(pageIndex) else null) }
+                .pageTurnGestures(pagerState, turning.animates, turning.position, !isSteppedBack),
+    ) { page -> leaf(page, if (isSteppedBack) turning.touchOf(page, scope) else null) }
 }
 
 /**
@@ -212,14 +229,10 @@ private fun Leaf(
             contentAlignment = Alignment.TopCenter,
         ) {
             SelectablePageContent(
-                paginated.pages[pageIndex],
-                paginated.chapter,
-                paginated.styles,
+                paginated.textOf(pageIndex),
                 Modifier.width(paginated.leaf.columnWidth),
-                paginated.highlighting.highlights,
+                paginated.highlighting,
                 onSelectionChange,
-                onHighlight = paginated.highlighting.onHighlight,
-                pageNotes = paginated.highlighting.notes,
             )
         }
         cover?.invoke()

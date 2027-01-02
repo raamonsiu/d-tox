@@ -52,28 +52,24 @@ import kotlin.math.abs
  * [AnchorRange] and drawn from it in the theme highlight, without animation, and [SelectionHandles]
  * change it. While text is selected a tap only clears it; turning the page drops it.
  *
- * @param highlights saved highlights of the book, in any chapter; the parts on this page are
- *   shaded the same way as the selection, which toggles that shade where it covers them.
+ * @param highlighting the book's highlights and notes. The highlights on this page are shaded the
+ *   same way as the selection, which toggles that shade where it covers them; its notes get a dot.
+ *   While text is selected, «Resaltar» and «Nota» are offered in [SelectionActions] at the foot
+ *   (or head) of the page area, which fills the height given; tapping one clears the selection.
+ *   «Resaltar» is left out when the selection already lies inside a highlight.
  * @param onSelectionChange receives each new non-empty selection, or `null` when it is cleared.
- * @param onHighlight highlights a selection; while text is selected it is offered as «Resaltar»
- *   in [SelectionActions] at the foot (or head) of the page area, which fills the height given,
- *   unless the selection already lies inside one of [highlights]. Tapping it clears the selection.
- *   `null` offers no action, e.g. while annotations cannot be stored.
- * @param pageNotes the notes to mark with a dot on this page and how to write or read one; «Nota»
- *   joins «Resaltar» and also clears the selection.
  */
-@Suppress("LongParameterList") // Six inputs plus the conventional Compose modifier.
 @Composable
 internal fun SelectablePageContent(
-    page: Page,
-    chapter: Chapter,
-    styles: ReadingStyles,
+    text: PageText,
     modifier: Modifier = Modifier,
-    highlights: List<AnchorRange> = emptyList(),
+    highlighting: PageHighlighting = PageHighlighting(),
     onSelectionChange: (AnchorRange?) -> Unit = {},
-    onHighlight: ((AnchorRange) -> Unit)? = null,
-    pageNotes: PageNotes = PageNotes.None,
 ) {
+    val page = text.page
+    val chapter = text.chapter
+    val highlights = highlighting.highlights
+    val pageNotes = highlighting.notes
     val selection = remember(page, chapter) { PageSelection(page, chapter) }
     val dots = remember(page, chapter, pageNotes) { noteDotsOf(page, chapter, pageNotes.notes) }
     val highlightedOnPage =
@@ -82,9 +78,7 @@ internal fun SelectablePageContent(
     Box(modifier = modifier.fillMaxHeight()) {
         val layouts = selection.textLayouts
         PageContent(
-            page,
-            chapter,
-            styles,
+            text,
             Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { coordinates -> layouts.page = coordinates }
@@ -96,7 +90,7 @@ internal fun SelectablePageContent(
             layouts,
         )
         SelectionHandles(selection)
-        ActionsFor(selection, highlights, onHighlight, pageNotes.onWrite)
+        ActionsFor(selection, highlighting)
     }
 }
 
@@ -122,18 +116,18 @@ private fun ReportSelection(
 
 /**
  * The actions of [selection], placed where they do not cover the selected text; nothing while no
- * text is selected. «Resaltar» is left out when the selection lies inside one of [highlights].
- * Tapping an action passes the selection to [onHighlight] or [onNote] and clears it.
+ * text is selected. «Resaltar» is left out when the selection lies inside a highlight. Tapping
+ * an action passes the selection to [highlighting] and clears it.
  */
 @Composable
 private fun BoxScope.ActionsFor(
     selection: PageSelection,
-    highlights: List<AnchorRange>,
-    onHighlight: ((AnchorRange) -> Unit)?,
-    onNote: ((AnchorRange) -> Unit)?,
+    highlighting: PageHighlighting,
 ) {
     val selected = selection.range ?: return
-    val alreadyHighlighted = highlights.any { highlighted -> highlighted.covers(selected) }
+    val alreadyHighlighted =
+        highlighting.highlights.any { highlighted -> highlighted.covers(selected) }
+    val onHighlight = highlighting.onHighlight.takeUnless { alreadyHighlighted }
 
     fun clearingAfter(action: (AnchorRange) -> Unit): () -> Unit =
         {
@@ -142,8 +136,8 @@ private fun BoxScope.ActionsFor(
         }
     val actions =
         SelectedTextActions(
-            onHighlight = onHighlight?.takeUnless { alreadyHighlighted }?.let(::clearingAfter),
-            onNote = onNote?.let(::clearingAfter),
+            onHighlight = onHighlight?.let(::clearingAfter),
+            onNote = highlighting.notes.onWrite?.let(::clearingAfter),
         )
     SelectionActions(
         actions,
