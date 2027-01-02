@@ -38,6 +38,8 @@ jobs:
           scripts/version.sh check "origin/${BASE_BRANCH}"
           bump_type="$(scripts/version.sh bump-type "$LABELS")"
           echo "Version bump after merge: ${bump_type}"
+      - name: Version script tests
+        run: scripts/test-version.sh
 
   approvals:
     name: Dependency and deletion approval
