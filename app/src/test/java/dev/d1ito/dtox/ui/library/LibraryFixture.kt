@@ -5,6 +5,8 @@ import dev.d1ito.dtox.data.importing.BookMeasurer
 import dev.d1ito.dtox.data.importing.FakeWatchedFolderDocuments
 import dev.d1ito.dtox.data.importing.FakeWatchedFolderStore
 import dev.d1ito.dtox.data.importing.LibraryBookLoader
+import dev.d1ito.dtox.data.importing.PickedDocument
+import dev.d1ito.dtox.data.importing.PickedDocumentImporter
 import dev.d1ito.dtox.data.importing.Sha256BookIdentifierCalculator
 import dev.d1ito.dtox.data.importing.TextBookParser
 import dev.d1ito.dtox.data.importing.WatchedFolderScanner
@@ -55,11 +57,16 @@ internal class LibraryFixture(
             ioDispatcher = Dispatchers.Unconfined,
         )
 
+    val documentImporter =
+        PickedDocumentImporter(importer, libraryIndex, Dispatchers.Unconfined)
+
     /** Opens the library, as when the app starts. */
-    fun viewModel(): LibraryViewModel =
+    fun viewModel(
+        scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
+    ): LibraryViewModel =
         LibraryViewModel(
             libraryIndex,
-            PickedDocumentImporter(importer, Dispatchers.Unconfined),
+            documentImporter,
             LibraryBookRemover(
                 libraryDirectory,
                 parsedBookCache,
@@ -76,7 +83,7 @@ internal class LibraryFixture(
                     Dispatchers.Unconfined,
                 )::load,
             ),
-            CoroutineScope(Dispatchers.Unconfined),
+            scope,
         )
 }
 

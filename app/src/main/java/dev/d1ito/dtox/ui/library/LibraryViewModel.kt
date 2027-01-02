@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import dev.d1ito.dtox.data.importing.BookImportError
 import dev.d1ito.dtox.data.importing.BookMeasurer
 import dev.d1ito.dtox.data.importing.BookParseError
-import dev.d1ito.dtox.data.importing.ImportedBook
+import dev.d1ito.dtox.data.importing.PickedDocument
+import dev.d1ito.dtox.data.importing.PickedDocumentImporter
 import dev.d1ito.dtox.data.importing.WatchedFolderScanner
-import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.data.storage.LibraryBookRemover
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.data.storage.LibraryIndex
@@ -110,18 +110,15 @@ class LibraryViewModel(
      * while another scan runs. A folder that cannot be read shows
      * [LibraryMessage.FolderScanIncomplete].
      */
-    fun scanWatchedFolders() {
-        if (scanning.value) return
-        scanning.value = true
-        message.value = null
-        scope.launch {
-            val scan = libraryChanges.withLock { folderScanner.scan() }
-            if (scan.getOrNull()?.isEmpty() != true) {
-                message.value = LibraryMessage.FolderScanIncomplete
-            }
-            scanning.value = false
+    fun scanWatchedFolders() =
+        changeLibrary(scanning) {
+            val everyFolderWasRead =
+                folderScanner.scan().fold(
+                    onSuccess = { unreadableFolders -> unreadableFolders.isEmpty() },
+                    onFailure = { false },
+                )
+            if (!everyFolderWasRead) message.value = LibraryMessage.FolderScanIncomplete
         }
-    }
 
     /** Looks for books after watching a folder chosen here, or says that it could not be done. */
     fun onFolderPicked(isWatched: Boolean) {
@@ -129,20 +126,30 @@ class LibraryViewModel(
     }
 
     /** Copies [document] into the library and lists it; ignored while another import runs. */
-    fun importBook(document: PickedDocument) {
-        if (importing.value) return
-        importing.value = true
+    fun importBook(document: PickedDocument) =
+        changeLibrary(importing) {
+            documentImporter
+                .import(document)
+                .onFailure { failure -> message.value = messageFor(failure) }
+        }
+
+    /**
+     * Runs [change] when no other change to the library does; ignored while [isRunning], which is
+     * `true` until it ends, however it ends.
+     */
+    private fun changeLibrary(
+        isRunning: MutableStateFlow<Boolean>,
+        change: suspend () -> Unit,
+    ) {
+        if (isRunning.value) return
+        isRunning.value = true
         message.value = null
         scope.launch {
-            libraryChanges.withLock {
-                documentImporter
-                    .import(document)
-                    .fold(onSuccess = { book ->
-                        addToIndex(book)
-                    }, onFailure = { Result.failure(it) })
-                    .onFailure { failure -> message.value = messageFor(failure) }
+            try {
+                libraryChanges.withLock { change() }
+            } finally {
+                isRunning.value = false
             }
-            importing.value = false
         }
     }
 
@@ -156,16 +163,6 @@ class LibraryViewModel(
             val removal = libraryChanges.withLock { bookRemover.remove(bookIdentifier) }
             removal.onFailure { message.value = LibraryMessage.RemoveFailed }
         }
-    }
-
-    /** Lists [imported] unless it already is; an index write failure fails the import. */
-    private suspend fun addToIndex(imported: ImportedBook): Result<Unit> {
-        val identifier = imported.book.identifier
-        // A book already listed keeps its entry, and with it the time it was last read.
-        if (libraryIndex.entries.value.any { entry -> entry.bookIdentifier == identifier }) {
-            return Result.success(Unit)
-        }
-        return libraryIndex.add(imported.newLibraryEntry())
     }
 }
 

@@ -18,6 +18,9 @@ class FakeWatchedFolderDocuments : WatchedFolderDocuments {
     private val filesByFolder = mutableMapOf<WatchedFolder, MutableMap<String, String>>()
     val unreadableFolders = mutableSetOf<WatchedFolder>()
 
+    /** Called before listing a folder, e.g. to fail in a way the real one should never do. */
+    var onList: () -> Unit = {}
+
     /** URIs of every document opened, in order. */
     val opened = mutableListOf<String>()
 
@@ -37,6 +40,7 @@ class FakeWatchedFolderDocuments : WatchedFolderDocuments {
     }
 
     override suspend fun list(folder: WatchedFolder): Result<List<FolderDocument>> {
+        onList()
         if (folder in unreadableFolders) return Result.failure(SecurityException("revoked"))
         val names = filesByFolder[folder]?.keys.orEmpty()
         return Result.success(names.map { name -> FolderDocument(uriOf(folder, name), name, null) })
