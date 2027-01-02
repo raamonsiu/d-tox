@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.annotations
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text

@@ -10,8 +10,6 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.ui.reader.BookmarkToggle
 import dev.d1ito.dtox.ui.reader.ChapterPageSlider
 import dev.d1ito.dtox.ui.reader.ChapterReading
-import dev.d1ito.dtox.ui.reader.NoteActions
-import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderControlActions
 import dev.d1ito.dtox.ui.reader.ReaderDock
 import dev.d1ito.dtox.ui.reader.ReaderMarks
@@ -25,6 +23,8 @@ import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingPosition
 import dev.d1ito.dtox.ui.reader.RevealControlsForLittleText
 import dev.d1ito.dtox.ui.reader.TextPanelLayer
+import dev.d1ito.dtox.ui.reader.annotations.NoteActions
+import dev.d1ito.dtox.ui.reader.annotations.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.rememberReaderStageState
 
 /**

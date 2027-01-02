@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.annotations
 
 import dev.d1ito.dtox.data.storage.BookData
 import dev.d1ito.dtox.data.storage.BookDataAnnotationRepository
@@ -9,6 +9,7 @@ import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.BookMetadata
 import dev.d1ito.dtox.domain.Chapter
+import dev.d1ito.dtox.ui.reader.InMemoryBookDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock

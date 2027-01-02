@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.annotations
 
 import dev.d1ito.dtox.data.storage.BookSource
 import dev.d1ito.dtox.domain.Anchor
@@ -6,6 +6,7 @@ import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.AnnotationIdentifier
 import dev.d1ito.dtox.domain.AnnotationMetadata
 import dev.d1ito.dtox.domain.BookAnnotation
+import dev.d1ito.dtox.ui.reader.InMemoryBookDataStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
