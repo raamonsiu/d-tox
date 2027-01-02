@@ -119,9 +119,13 @@ private fun BookmarkIcon(bookmark: BookmarkToggle) {
     )
 }
 
-/** @param action what makes the icon a control, described for TalkBack. */
+/**
+ * An icon without a container until it is pressed.
+ *
+ * @param action what makes the icon a control, described for TalkBack.
+ */
 @Composable
-private fun ControlIcon(
+internal fun ControlIcon(
     icon: LineIcon,
     interactions: InteractionSource,
     action: Modifier,

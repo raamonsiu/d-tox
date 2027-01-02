@@ -8,6 +8,8 @@
     <string name="annotation_kind_note">Nota</string>
     <string name="annotation_row_heading">%1$s · %2$s</string>
     <string name="annotation_row_actions">Editar o eliminar</string>
+    <string name="annotation_row_actions_open">Abierto</string>
+    <string name="annotation_row_actions_closed">Cerrado</string>
     <string name="annotation_edit_action">Editar nota</string>
     <string name="annotation_delete_action">Eliminar</string>
     <string name="annotation_delete_question">¿Eliminar esta marca o nota? No se puede deshacer.</string>

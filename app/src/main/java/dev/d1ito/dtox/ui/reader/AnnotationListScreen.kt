@@ -2,8 +2,11 @@ package dev.d1ito.dtox.ui.reader
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,11 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +41,9 @@ import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.ui.components.touchableRow
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.Spacing
+import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -42,9 +53,9 @@ private const val EXCERPT_MAXIMUM_LINES = 3
 /**
  * The marks and notes of the open book as a plain text list in reading order (RF-23). Each row
  * shows its type and chapter, the excerpt it points at, shaded as in the page when it is a
- * highlight, and the note, if any; tapping it opens that page. A long press on a row opens, right
- * under it, a panel to edit its note, in the same editor as on the page, or to delete it, after a
- * confirmation (RF-24). No accent color, no animation.
+ * highlight, and the note, if any; tapping it opens that page. The button of a row, or a long
+ * press on it, opens right under it a panel to edit its note, in the same editor as on the page, or
+ * to delete it, after a confirmation (RF-24). No accent color, no animation.
  *
  * @param book the open book.
  * @param annotations its annotations in reading order; `null` while they cannot be read, and
@@ -111,20 +122,17 @@ private fun AnnotationRows(
     if (panelIdentifier != null) BackHandler { panelIdentifier = null }
     LazyColumn {
         items(rows, key = { row -> row.identifier.value }) { row ->
-            AnnotationRowItem(
-                row = row,
-                onLongClick = { panelIdentifier = row.identifier.value },
-                onClick = { onSelect(row.target) },
-            )
-            if (row.identifier.value == panelIdentifier) {
+            val isOpen = row.identifier.value == panelIdentifier
+            val openOrClose = { opens: Boolean ->
+                panelIdentifier = row.identifier.value.takeIf { opens }
+            }
+            AnnotationRowItem(row, isOpen, openOrClose, onClick = { onSelect(row.target) })
+            if (isOpen) {
                 AnnotationRowPanel(
                     row = row,
-                    onEdit = {
-                        panelIdentifier = null
-                        onEdit(row.identifier)
-                    },
+                    onEdit = { openOrClose(false).also { onEdit(row.identifier) } },
                     onDelete = { onDelete(row.identifier) },
-                    onClose = { panelIdentifier = null },
+                    onClose = { openOrClose(false) },
                 )
             }
         }
@@ -161,18 +169,65 @@ private fun NoAnnotations() {
     )
 }
 
-/** One row: tap to open its page, long press to edit or delete it. */
+/**
+ * One row: tap to open its page; its button or a long press, to edit or delete it.
+ *
+ * @param isOpen whether its actions show under it.
+ */
 @Composable
 private fun AnnotationRowItem(
+    row: AnnotationRow,
+    isOpen: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    onClick: () -> Unit,
+) {
+    HorizontalDivider(
+        color = DTOXTheme.palette.divider,
+        modifier = Modifier.padding(horizontal = Spacing.medium),
+    )
+    Box {
+        AnnotationContent(row, onLongClick = { onOpenChange(true) }, onClick)
+        Box(Modifier.align(Alignment.TopEnd)) {
+            RowActionsButton(isOpen, onClick = { onOpenChange(!isOpen) })
+        }
+    }
+}
+
+/** `···`, in the strong tone while the actions show. */
+@Composable
+private fun RowActionsButton(
+    isOpen: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val description = stringResource(R.string.annotation_row_actions)
+    val (stateText, tone) =
+        if (isOpen) {
+            R.string.annotation_row_actions_open to DTOXTheme.palette.surfaceStrong
+        } else {
+            R.string.annotation_row_actions_closed to Color.Transparent
+        }
+    val state = stringResource(stateText)
+    ControlIcon(
+        LineIcon.MORE,
+        interactions,
+        Modifier
+            .background(tone)
+            .semantics {
+                contentDescription = description
+                stateDescription = state
+            }.clickable(interactions, indication = null, role = Role.Button, onClick = onClick),
+    )
+}
+
+/** What the annotation is, its text and its note, as one button. */
+@Composable
+private fun AnnotationContent(
     row: AnnotationRow,
     onLongClick: () -> Unit,
     onClick: () -> Unit,
 ) {
     val longClickLabel = stringResource(R.string.annotation_row_actions)
-    HorizontalDivider(
-        color = DTOXTheme.palette.divider,
-        modifier = Modifier.padding(horizontal = Spacing.medium),
-    )
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
         modifier =
@@ -245,6 +300,7 @@ private fun AnnotationHeading(row: AnnotationRow) {
             ),
         style = DTOXTheme.typography.support,
         color = DTOXTheme.palette.textMuted,
+        modifier = Modifier.padding(end = minimumTouchTarget), // Where the button of the row is.
     )
 }
 

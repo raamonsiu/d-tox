@@ -28,6 +28,7 @@ enum class LineIcon(
     NOTE(R.drawable.ic_note),
     NOTE_SHEET(R.drawable.ic_note_sheet),
     HIGHLIGHT(R.drawable.ic_highlight),
+    MORE(R.drawable.ic_more),
     PAGE_TURN(R.drawable.ic_page_turn),
     FOLDER(R.drawable.ic_folder),
     STORAGE(R.drawable.ic_storage),

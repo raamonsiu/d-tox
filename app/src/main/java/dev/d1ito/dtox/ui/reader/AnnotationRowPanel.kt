@@ -24,8 +24,8 @@ import dev.d1ito.dtox.ui.theme.Spacing
 private enum class PanelMode { ACTIONS, CONFIRMING_DELETE }
 
 /**
- * Panel under the row a long press chose (RF-24): first its actions, then the confirmation before
- * deleting. No dialog window, so nothing animates.
+ * Panel under a row, opened with its button or a long press (RF-24): first its actions, then the
+ * confirmation before deleting. No dialog window, so nothing animates.
  *
  * @param row the annotation the panel is for.
  * @param onEdit opens the editor of its note.
