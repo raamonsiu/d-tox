@@ -1,14 +1,13 @@
 package dev.d1ito.dtox.flow
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import dev.d1ito.dtox.AppDispatchers
 import dev.d1ito.dtox.AppViewModelFactories
 import dev.d1ito.dtox.DefaultAppContainer
 import dev.d1ito.dtox.FakePlatformServices
-import dev.d1ito.dtox.data.export.UserDataExporter
-import dev.d1ito.dtox.data.export.UserDataImporter
-import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.data.storage.FakeDocumentTree
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnchorRange
@@ -20,10 +19,13 @@ import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingProgressKeeper
+import dev.d1ito.dtox.ui.settings.DataExportViewModel
+import dev.d1ito.dtox.ui.settings.DataImportViewModel
+import dev.d1ito.dtox.ui.settings.ExportStatus
+import dev.d1ito.dtox.ui.settings.ImportStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.time.Clock
 
@@ -51,10 +53,8 @@ internal class RunningApp(
                     Dispatchers.Unconfined,
                 ),
         )
-    val library: LibraryViewModel =
-        AppViewModelFactories(container, FakePlatformServices())
-            .library
-            .create(LibraryViewModel::class, CreationExtras.Empty)
+    private val factories = AppViewModelFactories(container, FakePlatformServices(filesDirectory))
+    val library: LibraryViewModel = created(factories.library)
     val reader: ReaderViewModel = newReader()
 
     /** The book on screen; fails if there is none. */
@@ -87,39 +87,28 @@ internal class RunningApp(
         return AnchorRange.create(found, end).getOrThrow()
     }
 
-    /** Exports the data to [backup], as the settings screen does. */
+    /** Exports the data to [backup] from the settings screen. */
     fun exportBackup(
         backup: File,
         includeBooks: Boolean,
     ) {
-        val exporter =
-            UserDataExporter(
-                filesDirectory = filesDirectory,
-                bookDataStorage = container.bookDataFolder::currentStorage,
-                ioDispatcher = Dispatchers.Unconfined,
-                clock = Clock.systemUTC(),
-                appVersionName = { "1.0.0" },
-            )
-        runBlocking { exporter.export(includeBooks, backup::outputStream) }.getOrThrow()
+        val export = created<DataExportViewModel>(factories.dataExport)
+        export.export(backup.path, includeBooks)
+        check(export.status.value == ExportStatus.EXPORTED) { "Not exported" }
     }
 
-    /** Imports the data of [backup], as the settings screen does. */
+    /** Imports the data of [backup] from the settings screen. */
     fun importBackup(backup: File) {
-        val importer =
-            UserDataImporter(
-                bookDataStore = container.bookDataStore,
-                libraryIndex = container.libraryIndex,
-                importLibraryBook = { content, fileName ->
-                    container.bookImporter
-                        .import(content, fileName, null)
-                        .map { imported -> imported.newLibraryEntry() }
-                },
-                ioDispatcher = Dispatchers.Unconfined,
-            )
-        runBlocking { importer.import(backup::inputStream) }.getOrThrow()
+        val import = created<DataImportViewModel>(factories.dataImport)
+        import.import(backup.path)
+        check(import.status.value == ImportStatus.IMPORTED) { "Not imported" }
     }
 
-    /** As [ReaderViewModel.factory], which needs a real activity to keep its state. */
+    private inline fun <reified Model : ViewModel> created(
+        factory: ViewModelProvider.Factory,
+    ): Model = factory.create(Model::class, CreationExtras.Empty)
+
+    /** As [AppViewModelFactories.reader], which needs a real activity to keep its state. */
     private fun newReader(): ReaderViewModel {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         return ReaderViewModel(

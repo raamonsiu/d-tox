@@ -1,10 +1,6 @@
 package dev.d1ito.dtox.ui.settings
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.storage.ReminderSettingsStore
 import dev.d1ito.dtox.domain.ReminderSettings
 import dev.d1ito.dtox.domain.ReminderSettingsError
@@ -52,18 +48,5 @@ class ReminderSettingsViewModel(
                 mutableRejectedChange.value = null
                 scope.launch { mutableSaveFailed.value = store.update(edited).isFailure }
             }.onFailure { error -> mutableRejectedChange.value = error as? ReminderSettingsError }
-    }
-
-    companion object {
-        /** @return a factory that builds the ViewModel with the container's reminder store. */
-        fun factory(container: AppContainer): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    ReminderSettingsViewModel(
-                        store = container.reminderSettingsStore,
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
     }
 }

@@ -1,21 +1,13 @@
 package dev.d1ito.dtox.ui.settings
 
-import android.content.Context
-import android.net.Uri
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.export.UserDataImportError
 import dev.d1ito.dtox.data.export.UserDataImporter
-import dev.d1ito.dtox.data.importing.newLibraryEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.FileNotFoundException
 import java.io.InputStream
 
 /**
@@ -61,43 +53,5 @@ class DataImportViewModel(
                     else -> ImportStatus.FAILED
                 }
         }
-    }
-
-    companion object {
-        /**
-         * @param context the application context, for its content resolver.
-         * @return a factory that builds the ViewModel for the app's data.
-         */
-        fun factory(
-            container: AppContainer,
-            context: Context,
-        ): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    DataImportViewModel(
-                        importer =
-                            UserDataImporter(
-                                bookDataStore = container.bookDataStore,
-                                libraryIndex = container.libraryIndex,
-                                importLibraryBook = { content, fileName ->
-                                    container.bookImporter
-                                        .import(content, fileName, null)
-                                        .map { imported -> imported.newLibraryEntry() }
-                                },
-                                ioDispatcher = container.dispatchers.io,
-                            ),
-                        openSource = { source -> openForReading(context, source) },
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
-
-        /** @throws FileNotFoundException when the document cannot be opened. */
-        private fun openForReading(
-            context: Context,
-            source: String,
-        ): InputStream =
-            context.contentResolver.openInputStream(Uri.parse(source))
-                ?: throw FileNotFoundException("The chosen document cannot be opened")
     }
 }

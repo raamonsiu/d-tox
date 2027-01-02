@@ -5,8 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.d1ito.dtox.data.export.UserDataExporter
+import dev.d1ito.dtox.data.export.UserDataImporter
 import dev.d1ito.dtox.data.importing.BookMeasurer
 import dev.d1ito.dtox.data.importing.WatchedFolderScanner
+import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.ui.library.LibraryViewModel
 import dev.d1ito.dtox.ui.library.PickedDocumentImporter
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
@@ -15,8 +18,16 @@ import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingProgressKeeper
 import dev.d1ito.dtox.ui.reading.ReadingPlaceFinder
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
+import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
+import dev.d1ito.dtox.ui.settings.DataExportViewModel
+import dev.d1ito.dtox.ui.settings.DataFolderViewModel
+import dev.d1ito.dtox.ui.settings.DataImportViewModel
+import dev.d1ito.dtox.ui.settings.ReadingSettingsViewModel
+import dev.d1ito.dtox.ui.settings.ReminderSettingsViewModel
+import dev.d1ito.dtox.ui.settings.WatchedFoldersViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -82,6 +93,96 @@ class AppViewModelFactories(
                     openDestination = platform::openForWriting,
                     untitledChapterTitle = platform::untitledChapterTitle,
                     ioDispatcher = dispatchers.io,
+                    scope = dispatchers.newMainScope(),
+                )
+            }
+        }
+
+    val readingSettings: ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ReadingSettingsViewModel(container.readingSettingsStore, dispatchers.newMainScope())
+            }
+        }
+
+    val contentPreferences: ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ContentPreferencesViewModel(
+                    container.contentPreferencesStore,
+                    dispatchers.newMainScope(),
+                )
+            }
+        }
+
+    val reminderSettings: ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ReminderSettingsViewModel(
+                    container.reminderSettingsStore,
+                    dispatchers.newMainScope(),
+                )
+            }
+        }
+
+    val watchedFolders: ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                WatchedFoldersViewModel(
+                    store = container.watchedFolderStore,
+                    folderAccess = platform.watchedFolderAccess,
+                    dataFolderLocation = container.bookDataFolder::currentLocation,
+                    scope = dispatchers.newMainScope(),
+                )
+            }
+        }
+
+    val dataFolder: ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                DataFolderViewModel(
+                    dataFolder = container.bookDataFolder,
+                    folderAccess = platform.dataFolderAccess,
+                    watchedFolders = { container.watchedFolderStore.folders.first() },
+                    scope = dispatchers.newMainScope(),
+                )
+            }
+        }
+
+    val dataExport: ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                DataExportViewModel(
+                    exporter =
+                        UserDataExporter(
+                            filesDirectory = platform.filesDirectory,
+                            bookDataStorage = container.bookDataFolder::currentStorage,
+                            ioDispatcher = dispatchers.io,
+                            clock = Clock.systemUTC(),
+                            appVersionName = platform::appVersionName,
+                        ),
+                    openDestination = platform::openForWriting,
+                    scope = dispatchers.newMainScope(),
+                )
+            }
+        }
+
+    val dataImport: ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                DataImportViewModel(
+                    importer =
+                        UserDataImporter(
+                            bookDataStore = container.bookDataStore,
+                            libraryIndex = container.libraryIndex,
+                            importLibraryBook = { content, fileName ->
+                                container.bookImporter
+                                    .import(content, fileName, null)
+                                    .map { imported -> imported.newLibraryEntry() }
+                            },
+                            ioDispatcher = dispatchers.io,
+                        ),
+                    openSource = platform::openForReading,
                     scope = dispatchers.newMainScope(),
                 )
             }

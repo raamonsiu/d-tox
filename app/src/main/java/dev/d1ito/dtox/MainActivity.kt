@@ -22,7 +22,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.d1ito.dtox.data.pdf.OriginalPdf
-import dev.d1ito.dtox.data.storage.PersistableFolderAccess
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookIdentifier
@@ -85,13 +84,11 @@ class MainActivity : ComponentActivity() {
     private val readerViewModel: ReaderViewModel by viewModels { factories.reader }
 
     private val settingsViewModel: ReadingSettingsViewModel by viewModels {
-        ReadingSettingsViewModel.factory(container)
+        factories.readingSettings
     }
 
     private val watchedFoldersViewModel: WatchedFoldersViewModel by viewModels {
-        val folderAccess =
-            PersistableFolderAccess(applicationContext.contentResolver, container.dispatchers.io)
-        WatchedFoldersViewModel.factory(container, folderAccess)
+        factories.watchedFolders
     }
 
     /** Watches the folder picked in the library, which then looks for books in it. */
@@ -108,15 +105,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private val dataExportViewModel: DataExportViewModel by viewModels {
-        DataExportViewModel.factory(container, applicationContext)
+        factories.dataExport
     }
 
     private val dataFolderViewModel: DataFolderViewModel by viewModels {
-        DataFolderViewModel.factory(container, applicationContext.contentResolver)
+        factories.dataFolder
     }
 
     private val dataImportViewModel: DataImportViewModel by viewModels {
-        DataImportViewModel.factory(container, applicationContext)
+        factories.dataImport
     }
 
     private val annotationExportViewModel: AnnotationExportViewModel by viewModels {
@@ -128,11 +125,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private val contentPreferencesViewModel: ContentPreferencesViewModel by viewModels {
-        ContentPreferencesViewModel.factory(container)
+        factories.contentPreferences
     }
 
     private val reminderSettingsViewModel: ReminderSettingsViewModel by viewModels {
-        ReminderSettingsViewModel.factory(container)
+        factories.reminderSettings
     }
 
     private val settingsViewModels by lazy {

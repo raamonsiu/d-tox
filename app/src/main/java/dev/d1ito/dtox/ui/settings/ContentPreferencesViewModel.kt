@@ -1,10 +1,6 @@
 package dev.d1ito.dtox.ui.settings
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.storage.ContentPreferencesStore
 import dev.d1ito.dtox.domain.feed.ContentPreferences
 import kotlinx.coroutines.CoroutineScope
@@ -41,18 +37,5 @@ class ContentPreferencesViewModel(
     fun change(edit: ContentPreferences.() -> Result<ContentPreferences>) {
         val edited = preferences.value?.edit()?.getOrNull() ?: return
         scope.launch { mutableSaveFailed.value = store.update(edited).isFailure }
-    }
-
-    companion object {
-        /** @return a factory that builds the ViewModel with the container's preferences store. */
-        fun factory(container: AppContainer): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    ContentPreferencesViewModel(
-                        store = container.contentPreferencesStore,
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
     }
 }
