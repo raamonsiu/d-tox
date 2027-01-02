@@ -107,14 +107,9 @@ class AnnotationListScreenTest {
         composeRule.setContent {
             DTOXTheme {
                 AnnotationListScreen(
-                    book,
-                    annotations,
-                    Dispatchers.Default,
+                    AnnotationList(book, annotations, Dispatchers.Default),
+                    AnnotationListActions(),
                     backToBook,
-                    onSelect = {},
-                    onEditNote = { _, _ -> },
-                    onDelete = {},
-                    export = null,
                 )
             }
         }
@@ -298,14 +293,9 @@ class AnnotationListScreenTest {
         composeRule.setContent {
             DTOXTheme {
                 AnnotationListScreen(
-                    book,
-                    annotations,
-                    Dispatchers.Default,
+                    AnnotationList(book, annotations, Dispatchers.Default, export),
+                    AnnotationListActions(onSelect, onEditNote, onDelete),
                     backToBook,
-                    onSelect,
-                    onEditNote,
-                    onDelete,
-                    export,
                 )
             }
         }
