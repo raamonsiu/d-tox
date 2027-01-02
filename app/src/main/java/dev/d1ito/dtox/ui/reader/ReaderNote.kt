@@ -12,12 +12,17 @@ import dev.d1ito.dtox.domain.covers
  * @property identifier the annotation that holds the note.
  * @property range the annotated text; empty (start equals end) for a note on a position.
  * @property text the note, never blank.
+ * @property excerpt the highlighted text; `null` for a note on a position.
  */
 data class ReaderNote(
     val identifier: AnnotationIdentifier,
     val range: AnchorRange,
     val text: String,
-)
+    val excerpt: String? = null,
+) {
+    /** Whether it belongs to a highlight, which can be left without a note. */
+    val isOnHighlight: Boolean get() = range.start < range.end
+}
 
 /** @return the notes among these annotations in order; a highlight without a note has none. */
 internal fun List<BookAnnotation>.readerNotes(): List<ReaderNote> = mapNotNull(::readerNoteOf)
@@ -26,7 +31,9 @@ private fun readerNoteOf(annotation: BookAnnotation): ReaderNote? {
     val identifier = annotation.metadata.identifier
     return when (annotation) {
         is BookAnnotation.Highlight ->
-            annotation.note?.let { text -> ReaderNote(identifier, annotation.range, text) }
+            annotation.note?.let { text ->
+                ReaderNote(identifier, annotation.range, text, annotation.text)
+            }
         is BookAnnotation.Note ->
             AnchorRange
                 .create(annotation.start, annotation.start)

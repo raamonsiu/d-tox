@@ -4,6 +4,10 @@
     <string name="reader_note">Nota</string>
     <string name="reader_note_title">Tu nota</string>
     <string name="reader_close_note">Cerrar la nota</string>
+    <string name="reader_note_edit">Editar</string>
+    <string name="reader_note_delete_with_highlight_question">¿Eliminar el resaltado y su nota?</string>
+    <string name="reader_note_delete_question">¿Eliminar esta nota?</string>
+    <string name="reader_note_delete_warning">No se puede deshacer.</string>
     <string name="reader_note_hint">Escribe una nota</string>
     <string name="reader_selection_start">Inicio de la selección</string>
     <string name="reader_selection_end">Final de la selección</string>

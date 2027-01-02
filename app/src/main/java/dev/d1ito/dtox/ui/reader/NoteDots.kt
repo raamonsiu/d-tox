@@ -54,7 +54,7 @@ internal fun noteDotsOf(
     notes: List<ReaderNote>,
 ): List<NoteDot> =
     notes.mapNotNull { note ->
-        val afterText = note.range.start < note.range.end
+        val afterText = note.isOnHighlight
         val anchor = if (afterText) note.range.end else note.range.start
         page.positionOf(chapter.index, anchor, afterText)?.let { position ->
             NoteDot(note, position, afterText)

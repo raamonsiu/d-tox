@@ -10,6 +10,7 @@ import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.ui.reader.BookmarkToggle
 import dev.d1ito.dtox.ui.reader.ChapterPageSlider
+import dev.d1ito.dtox.ui.reader.NoteActions
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderControlActions
 import dev.d1ito.dtox.ui.reader.ReaderDock
@@ -93,10 +94,13 @@ private fun Pages(
             viewModel.annotations.notes
                 .collectAsState()
                 .value,
-        onAddNote = if (canAnnotate) viewModel.annotations::addNote else null,
+        noteActions = noteActionsOf(viewModel.annotations).takeIf { canAnnotate },
         stage = stage,
     )
 }
+
+private fun noteActionsOf(annotations: ReaderAnnotations): NoteActions =
+    NoteActions(annotations::addNote, annotations::editNote, annotations::delete)
 
 /** Opens the reader at [state]'s position and sends its page turns to [viewModel]. */
 private fun readingPositionOf(
