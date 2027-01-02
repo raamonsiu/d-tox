@@ -26,6 +26,8 @@ enum class LineIcon(
     TEXT_STYLE(R.drawable.ic_text_style),
     SEARCH(R.drawable.ic_search),
     NOTE(R.drawable.ic_note),
+    NOTE_SHEET(R.drawable.ic_note_sheet),
+    HIGHLIGHT(R.drawable.ic_highlight),
     PAGE_TURN(R.drawable.ic_page_turn),
     FOLDER(R.drawable.ic_folder),
     STORAGE(R.drawable.ic_storage),

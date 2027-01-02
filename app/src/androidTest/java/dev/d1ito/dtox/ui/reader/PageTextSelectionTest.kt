@@ -1,12 +1,17 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -14,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -120,6 +126,41 @@ class PageTextSelectionTest {
     }
 
     @Test
+    fun withVeryLargeText_bothActionsAreWhole_inANarrowPage() {
+        composeRule.setContent {
+            val density = Density(LocalDensity.current.density, fontScale = 2f)
+            CompositionLocalProvider(LocalDensity provides density) {
+                DTOXTheme {
+                    SelectionActions(
+                        SelectedTextActions(onHighlight = {}, onNote = {}),
+                        selectedSpan = null,
+                        overhang = 0.dp,
+                        Modifier.requiredSize(312.dp, 400.dp),
+                    )
+                }
+            }
+        }
+
+        val highlight = composeRule.onNodeWithText(highlightLabel())
+        val note = composeRule.onNodeWithText(noteLabel())
+        highlight.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        note.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        val highlightBottom = highlight.fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(note.fetchSemanticsNode().boundsInRoot.top >= highlightBottom)
+    }
+
+    @Test
+    fun inTheReader_theActionsKeepAMarginFromTheFootOfTheScreen() {
+        showReader(onHighlight = {})
+
+        composeRule.onRoot().performTouchInput { longClick(center) }
+
+        val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val action = composeRule.onNodeWithText(highlightLabel()).getUnclippedBoundsInRoot()
+        assertTrue("$action in $screen", screen.bottom - action.bottom >= 16.dp)
+    }
+
+    @Test
     fun selectionInsideAHighlight_offersNoResaltar() {
         val wholeFirstBlock = AnchorRange.create(anchor(0, 0), anchor(0, FIRST.length)).getOrThrow()
         val reported =
@@ -141,27 +182,7 @@ class PageTextSelectionTest {
     fun selectingInTheReader_neitherTurnsThePageNorTapsTheCenter_andATapOnlyClearsIt() {
         var settledPages = 0
         var centerTaps = 0
-        val longChapter =
-            Chapter
-                .create(0, null, List(PARAGRAPHS_FOR_SEVERAL_PAGES) { Block.Paragraph(FIRST) })
-                .getOrThrow()
-        composeRule.setContent {
-            DTOXTheme {
-                ReaderScreen(
-                    chapter = longChapter,
-                    position =
-                        ReadingPosition(
-                            null,
-                            onPageSettled = { settledPages++ },
-                            onCenterTap = { centerTaps++ },
-                        ),
-                    paginationDispatcher = Dispatchers.Default,
-                )
-            }
-        }
-        composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) {
-            composeRule.onAllNodes(hasText(FIRST)).fetchSemanticsNodes().isNotEmpty()
-        }
+        showReader(onPageSettled = { settledPages++ }, onCenterTap = { centerTaps++ })
 
         composeRule.onRoot().performTouchInput {
             longPressAndDrag(center, Offset(width * 0.05f, centerY))
@@ -174,6 +195,35 @@ class PageTextSelectionTest {
         composeRule.onRoot().performTouchInput { click(center) }
         composeRule.waitForIdle()
         assertEquals(1, centerTaps)
+    }
+
+    private fun showReader(
+        onPageSettled: () -> Unit = {},
+        onCenterTap: () -> Unit = {},
+        onHighlight: ((AnchorRange) -> Unit)? = null,
+    ) {
+        val longChapter =
+            Chapter
+                .create(0, null, List(PARAGRAPHS_FOR_SEVERAL_PAGES) { Block.Paragraph(FIRST) })
+                .getOrThrow()
+        composeRule.setContent {
+            DTOXTheme {
+                ReaderScreen(
+                    chapter = longChapter,
+                    position =
+                        ReadingPosition(
+                            null,
+                            onPageSettled = { onPageSettled() },
+                            onCenterTap = onCenterTap,
+                        ),
+                    paginationDispatcher = Dispatchers.Default,
+                    onHighlight = onHighlight,
+                )
+            }
+        }
+        composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) {
+            composeRule.onAllNodes(hasText(FIRST)).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun showSelectablePage(
@@ -202,6 +252,9 @@ class PageTextSelectionTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(
             R.string.reader_highlight,
         )
+
+    private fun noteLabel(): String =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.reader_note)
 
     private fun boundsOf(text: String): Rect =
         composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
