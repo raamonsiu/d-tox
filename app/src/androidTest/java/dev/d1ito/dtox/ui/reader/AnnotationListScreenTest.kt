@@ -3,10 +3,13 @@ package dev.d1ito.dtox.ui.reader
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -144,6 +147,30 @@ class AnnotationListScreenTest {
 
         assertEquals(listOf(note.metadata.identifier to "Nueva"), edits)
         composeRule.onNodeWithText(text(R.string.annotation_save)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theButtonOfARow_opensAndClosesItsActions_withoutGoingToThePage() {
+        val chosen = mutableListOf<Anchor>()
+        show(
+            listOf(noteAt("00000000-0000-4000-8000-000000000007", "Nota")),
+            onSelect = { anchor -> chosen += anchor },
+        )
+        awaitRow("Nota")
+        val button =
+            composeRule
+                .onNodeWithContentDescription(text(R.string.annotation_row_actions))
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+                .assert(hasStateDescription(text(R.string.annotation_row_actions_closed)))
+
+        button.performClick()
+        button.assert(hasStateDescription(text(R.string.annotation_row_actions_open)))
+        composeRule.onNodeWithText(text(R.string.annotation_edit_action)).assertIsDisplayed()
+        button.performClick()
+
+        composeRule.onNodeWithText(text(R.string.annotation_edit_action)).assertDoesNotExist()
+        assertEquals(emptyList<Anchor>(), chosen)
     }
 
     @Test
