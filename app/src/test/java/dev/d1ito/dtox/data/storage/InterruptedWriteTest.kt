@@ -4,6 +4,7 @@ import dev.d1ito.dtox.data.export.ImportFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The app was closed in the middle of a write: an [Error], which no write can handle. */
@@ -60,14 +61,36 @@ class InterruptedWriteTest {
 
     @Test
     fun replacingAFile_neverLosesIt() {
-        val steps = interruptionsOf(previous = old)
+        val steps = interruptionsOf(supportsRename = true, previous = old)
 
         assertEquals(setOf(old.progress, new.progress), steps.map { it?.progress }.toSet())
     }
 
     @Test
+    fun replacingAFile_whereTheProviderCannotRename_neverLosesIt() {
+        val steps = interruptionsOf(supportsRename = false, previous = old)
+
+        assertEquals(setOf(old.progress, new.progress), steps.map { it?.progress }.toSet())
+    }
+
+    @Test
+    fun aDamagedFileWithoutCopy_whereTheProviderCannotRename_isSetAsideWhole() {
+        val name = dataFileNameOf(old.bookIdentifier)
+        val tree = FakeDocumentTree(supportsRename = false)
+        tree.put("books/$name", "{ damaged")
+        val store = storeOver(tree)
+
+        assertNull(runBlocking { store.read(old.bookIdentifier) }.getOrThrow())
+        runBlocking { store.write(new) }.getOrThrow()
+
+        val setAside = tree.namesIn("books").single { file -> file.endsWith(".corrupt") }
+        assertEquals("{ damaged", tree.textAt("books/$setAside"))
+        assertEquals(setOf(name, setAside), tree.namesIn("books").toSet())
+    }
+
+    @Test
     fun theFirstWrite_leavesNothingOrTheWholeFile() {
-        val steps = interruptionsOf(previous = null)
+        val steps = interruptionsOf(supportsRename = true, previous = null)
 
         assertEquals(setOf(null, new.progress), steps.map { it?.progress }.toSet())
     }
@@ -78,11 +101,14 @@ class InterruptedWriteTest {
      *
      * @return what the app reads when it is opened again after each of them.
      */
-    private fun interruptionsOf(previous: BookData?): List<BookData?> {
+    private fun interruptionsOf(
+        supportsRename: Boolean,
+        previous: BookData?,
+    ): List<BookData?> {
         val readAfterwards = mutableListOf<BookData?>()
         var step = 0
         do {
-            val tree = FakeDocumentTree()
+            val tree = FakeDocumentTree(supportsRename)
             previous?.let { data -> runBlocking { storeOver(tree).write(data) }.getOrThrow() }
             val wasInterrupted = wasInterrupted(InterruptedDocumentTree(tree, ++step))
             val reopened = storeOver(tree)

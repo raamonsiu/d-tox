@@ -69,7 +69,7 @@ interface DocumentTree {
  * last two steps leaves only the verified `<name>.tmp`, which [read] puts back in place (a
  * `<name>.tmp` cut short on the very first write is then set aside as corrupt). When the
  * provider cannot rename, the old file is overwritten after the copy is verified; a crash during
- * that overwrite can leave it incomplete, and it is then set aside as corrupt (docs/02 §4).
+ * that overwrite can leave it incomplete, and [restoreCopy] then takes the verified copy.
  *
  * @param ioDispatcher where the provider calls run; never the main thread.
  */
@@ -131,8 +131,29 @@ class DocumentTreeBookFileStorage(
             val file =
                 tree.children(folder.documentIdentifier).named(name)
                     ?: throw IOException("No file to rename")
-            renamedExactly(file, newName)
+            if (file.supportsRename) {
+                renamedExactly(file, newName)
+            } else {
+                val content = tree.readBytes(file.documentIdentifier)
+                writeVerified(createdExactly(folder, newName), content)
+                tree.delete(file.documentIdentifier)
+            }
             Unit
+        }
+
+    override suspend fun restoreCopy(
+        name: String,
+        isWhole: (ByteArray) -> Boolean,
+    ): Result<ByteArray?> =
+        treeCall {
+            val children = booksFolder()?.let { tree.children(it.documentIdentifier) }.orEmpty()
+            val damaged = children.named(name)
+            val copy = children.named(name + TEMPORARY_SUFFIX)
+            if (damaged == null || copy == null) return@treeCall null
+            tree.readBytes(copy.documentIdentifier).takeIf(isWhole)?.also { content ->
+                writeVerified(damaged, content)
+                tree.delete(copy.documentIdentifier)
+            }
         }
 
     private fun booksFolder(): TreeDocument? =
