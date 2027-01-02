@@ -85,7 +85,7 @@ private fun Pages(
                 state,
                 viewModel,
             ) { stage.isSteppedBack = !stage.isSteppedBack },
-        paginationDispatcher = setup.paginationDispatcher,
+        paginationDispatcher = setup.tools.paginationDispatcher,
         settings = setup.settings,
         book = state.book,
         highlights = highlightsOf(viewModel.annotations),
