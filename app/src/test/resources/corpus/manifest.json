@@ -284,6 +284,26 @@
       "covers": ["Markdown: encabezados h1–h3, énfasis, código, lista, enlace, cita, sección vacía"]
     },
     {
+      "id": "small-book",
+      "path": "files/epub/small-book.epub",
+      "format": "epub",
+      "versioned": true,
+      "license": "Capítulo primero: dominio público (autor fallecido en 1616). Versos, Notas y maquetación: GPL-3.0-or-later",
+      "author": "Miguel de Cervantes (†1616) y D-TOX (creado para el corpus)",
+      "translator": null,
+      "url": null,
+      "source": "https://es.wikisource.org/wiki/El_ingenioso_hidalgo_Don_Quijote_de_la_Mancha_(1905)/Tomo_I/Cap%C3%ADtulo_I",
+      "sha256": "197e8a803bea810b09b830ec6e54401b2fefcba35ef3db170c2acad7450c783f",
+      "bytes": 7387,
+      "covers": [
+        "EPUB 3 válido, español",
+        "tres capítulos con títulos",
+        "verso con saltos de línea",
+        "lista y nota al pie",
+        "recorridos completos en CI"
+      ]
+    },
+    {
       "id": "malformed-missing-container",
       "path": "files/epub/malformed-missing-container.epub",
       "format": "epub",
