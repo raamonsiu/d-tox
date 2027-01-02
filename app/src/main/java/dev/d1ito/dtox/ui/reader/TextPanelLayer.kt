@@ -30,10 +30,13 @@ import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 
 /** Most of the screen the panel takes: the rest shows how the page changes. */
-private const val LARGEST_PANEL_FRACTION = 0.6f
+internal const val LARGEST_PANEL_FRACTION = 0.6f
 
-/** Keeps the options near each other on wide screens. */
-private val panelMaximumWidth = 600.dp
+/** Keeps what is in the panel near each other on wide screens. */
+internal val panelMaximumWidth = 600.dp
+
+/** Where the system may cover a panel at the bottom of the screen. */
+internal val panelInsetSides = WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
 
 /**
  * Over the page, a panel at the bottom that changes how it looks. The page keeps its real size, so
@@ -47,7 +50,7 @@ internal fun TextPanelLayer(
     panel: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        ClosingPage(onClose)
+        ClosingPage(stringResource(R.string.reader_close_text_panel), onClose)
         BottomTextPanel(maxHeight, Modifier.align(Alignment.BottomCenter), panel)
     }
 }
@@ -67,17 +70,22 @@ internal fun BottomTextPanel(
             .widthIn(max = panelMaximumWidth)
             .heightIn(max = screenHeight * LARGEST_PANEL_FRACTION),
     ) {
-        val sides = WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-        panel(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides)))
+        panel(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(panelInsetSides)))
     }
 }
 
-/** Covers the page, so meanwhile it is not turned and its text is not selected by accident. */
+/**
+ * Covers the page, so meanwhile it is not turned and its text is not selected by accident.
+ *
+ * @param description what touching it closes, for TalkBack.
+ */
 @Composable
-private fun ClosingPage(onClose: () -> Unit) {
+internal fun ClosingPage(
+    description: String,
+    onClose: () -> Unit,
+) {
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
-    val description = stringResource(R.string.reader_close_text_panel)
     Box(
         Modifier
             .fillMaxSize()

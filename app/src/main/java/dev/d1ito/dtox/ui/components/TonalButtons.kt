@@ -74,6 +74,18 @@ fun SecondaryButton(
     TonalButton(label, colors, onClick.takeIf { enabled }, modifier)
 }
 
+/** A [SecondaryButton] on a panel, where its tone would not be seen. */
+@Composable
+internal fun PanelButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors =
+        buttonColorsOf(ButtonEmphasis.SECONDARY_ON_PANEL, enabled = true, DTOXTheme.palette)
+    TonalButton(label, colors, onClick, modifier)
+}
+
 /** An action that should not call attention, e.g. "Cancelar". */
 @Composable
 fun PlainButton(

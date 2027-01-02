@@ -33,6 +33,7 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.domain.PageMargins
 import dev.d1ito.dtox.domain.ReadingSettings
+import dev.d1ito.dtox.domain.textIn
 import dev.d1ito.dtox.pagination.CachingPaginator
 import dev.d1ito.dtox.pagination.Page
 import dev.d1ito.dtox.pagination.PageLayout
@@ -95,7 +96,10 @@ fun ReaderScreen(
             notes,
             onWrite =
                 onAddNote?.let {
-                    { range -> panel = NotePanelState.Writing(range, notes.textOn(range)) }
+                    { range ->
+                        val excerpt = book?.textIn(range)?.takeIf(String::isNotBlank)
+                        panel = NotePanelState.Writing(range, excerpt, notes.textOn(range))
+                    }
                 },
             onOpen = { note -> panel = NotePanelState.Reading(note) },
         )

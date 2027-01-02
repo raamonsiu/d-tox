@@ -11,6 +11,9 @@ internal enum class ButtonEmphasis {
     /** A block in the soft tone. */
     SECONDARY,
 
+    /** The same on a panel, which has the soft tone itself. */
+    SECONDARY_ON_PANEL,
+
     /** Only its text until it is pressed. */
     PLAIN,
 }
@@ -37,10 +40,12 @@ internal fun buttonColorsOf(
             if (enabled) {
                 ButtonColors(palette.text, palette.textMuted, palette.background)
             } else {
-                ButtonColors(palette.surface, palette.surface, palette.textMuted)
+                ButtonColors(palette.surfaceStrong, palette.surfaceStrong, palette.textMuted)
             }
         ButtonEmphasis.SECONDARY ->
             ButtonColors(palette.surface, palette.surfaceStrong, labelOf(enabled, palette))
+        ButtonEmphasis.SECONDARY_ON_PANEL ->
+            ButtonColors(palette.surfaceStrong, palette.background, labelOf(enabled, palette))
         ButtonEmphasis.PLAIN ->
             ButtonColors(Color.Transparent, palette.surface, labelOf(enabled, palette))
     }

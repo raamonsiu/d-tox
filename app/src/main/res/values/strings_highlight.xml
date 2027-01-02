@@ -2,6 +2,8 @@
 <resources>
     <string name="reader_highlight">Resaltar</string>
     <string name="reader_note">Nota</string>
+    <string name="reader_note_title">Tu nota</string>
+    <string name="reader_close_note">Cerrar la nota</string>
     <string name="reader_note_hint">Escribe una nota</string>
     <string name="reader_selection_start">Inicio de la selección</string>
     <string name="reader_selection_end">Final de la selección</string>
