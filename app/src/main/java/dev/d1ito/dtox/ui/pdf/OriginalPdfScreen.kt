@@ -175,15 +175,18 @@ private fun PdfPage(
     }
 }
 
+/** [bitmap] with its white in the light tone of the theme; only how it is drawn changes. */
 @Composable
 private fun PageImage(
     bitmap: Bitmap,
     pageIndex: Int,
 ) {
+    val paper = DTOXTheme.palette.pdfPaper
     Image(
         bitmap = bitmap.asImageBitmap(),
         contentDescription = stringResource(R.string.original_pdf_page_description, pageIndex + 1),
         contentScale = ContentScale.Fit,
+        colorFilter = remember(paper) { paperFilter(paper) },
         modifier = Modifier.fillMaxSize(),
     )
 }
