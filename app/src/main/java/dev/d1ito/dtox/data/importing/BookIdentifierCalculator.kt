@@ -4,7 +4,6 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
@@ -35,14 +34,8 @@ class Sha256BookIdentifierCalculator(
     private val ioDispatcher: CoroutineDispatcher,
 ) : BookIdentifierCalculator {
     override suspend fun calculate(source: InputStream): Result<BookIdentifier> =
-        withContext(ioDispatcher) {
-            try {
-                BookIdentifier.fromSha256Digest(digestOf(source))
-            } catch (readFailure: IOException) {
-                Result.failure(readFailure)
-            } catch (accessRevoked: SecurityException) {
-                Result.failure(accessRevoked)
-            }
+        readingSource(ioDispatcher) {
+            BookIdentifier.fromSha256Digest(digestOf(source))
         }
 
     /**

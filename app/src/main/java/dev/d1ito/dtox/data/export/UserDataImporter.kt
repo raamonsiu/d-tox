@@ -1,11 +1,11 @@
 package dev.d1ito.dtox.data.export
 
+import dev.d1ito.dtox.data.importing.readingSource
 import dev.d1ito.dtox.data.storage.BookData
 import dev.d1ito.dtox.data.storage.BookDataStore
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.data.storage.LibraryIndex
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
 import java.time.Instant
@@ -40,7 +40,7 @@ class UserDataImporter(
      */
     suspend fun import(openSource: () -> InputStream): Result<Unit> {
         val export =
-            readingFailuresCaught {
+            readingSource(ioDispatcher) {
                 openSource().use { input ->
                     validateUserDataZip(input, limits)
                 }
@@ -87,7 +87,7 @@ class UserDataImporter(
                 .filterNot { file -> file.bookIdentifier in listed }
                 .associateBy(ExportedLibraryFile::entryName)
         if (pending.isEmpty()) return Result.success(Unit)
-        return readingFailuresCaught {
+        return readingSource(ioDispatcher) {
             openSource().use { input ->
                 ZipInputStream(input).use { zip -> importPending(zip, pending, added) }
             }
@@ -109,20 +109,6 @@ class UserDataImporter(
         }
         return Result.success(Unit)
     }
-
-    /** Runs [read] on [ioDispatcher], turning I/O and access failures into results. */
-    private suspend fun <Value> readingFailuresCaught(
-        read: suspend () -> Result<Value>,
-    ): Result<Value> =
-        withContext(ioDispatcher) {
-            try {
-                read()
-            } catch (readFailure: IOException) {
-                Result.failure(readFailure)
-            } catch (accessRevoked: SecurityException) {
-                Result.failure(accessRevoked)
-            }
-        }
 }
 
 /** [next] when this succeeded, otherwise this failure. */

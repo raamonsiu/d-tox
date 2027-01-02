@@ -4,7 +4,6 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.BookMetadata
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -43,25 +42,19 @@ class EpubBookParser(
         identifier: BookIdentifier,
         fileName: String,
     ): Result<Book> =
-        withContext(ioDispatcher) {
+        readingSource(ioDispatcher) {
+            val copy =
+                File.createTempFile(
+                    TEMPORARY_FILE_PREFIX,
+                    TEMPORARY_FILE_SUFFIX,
+                    temporaryDirectory,
+                )
             try {
-                val copy =
-                    File.createTempFile(
-                        TEMPORARY_FILE_PREFIX,
-                        TEMPORARY_FILE_SUFFIX,
-                        temporaryDirectory,
-                    )
-                try {
-                    // The caller owns source and closes it.
-                    copy.outputStream().use { output -> source.copyTo(output) }
-                    bookFrom(copy, identifier, fileName)
-                } finally {
-                    copy.delete()
-                }
-            } catch (readFailure: IOException) {
-                Result.failure(readFailure)
-            } catch (accessRevoked: SecurityException) {
-                Result.failure(accessRevoked)
+                // The caller owns source and closes it.
+                copy.outputStream().use { output -> source.copyTo(output) }
+                bookFrom(copy, identifier, fileName)
+            } finally {
+                copy.delete()
             }
         }
 
