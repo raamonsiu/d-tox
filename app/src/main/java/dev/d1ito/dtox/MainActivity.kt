@@ -23,7 +23,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.d1ito.dtox.data.pdf.OriginalPdf
 import dev.d1ito.dtox.data.storage.PersistableFolderAccess
-import dev.d1ito.dtox.data.storage.SafWatchedFolderDocuments
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookIdentifier
@@ -74,15 +73,16 @@ import dev.d1ito.dtox.ui.theme.readingPaletteFor
 class MainActivity : ComponentActivity() {
     private val container: AppContainer get() = (application as DtoxApplication).container
 
-    private val libraryViewModel: LibraryViewModel by viewModels {
-        val folderDocuments =
-            SafWatchedFolderDocuments(applicationContext.contentResolver, container.dispatchers.io)
-        LibraryViewModel.factory(container, folderDocuments)
+    private val factories by lazy {
+        AppViewModelFactories(
+            container,
+            AndroidPlatformServices(applicationContext, container.dispatchers.io),
+        )
     }
 
-    private val readerViewModel: ReaderViewModel by viewModels {
-        ReaderViewModel.factory(container)
-    }
+    private val libraryViewModel: LibraryViewModel by viewModels { factories.library }
+
+    private val readerViewModel: ReaderViewModel by viewModels { factories.reader }
 
     private val settingsViewModel: ReadingSettingsViewModel by viewModels {
         ReadingSettingsViewModel.factory(container)
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val readingPlaceViewModel: ReadingPlaceViewModel by viewModels {
-        ReadingPlaceViewModel.factory(container)
+        factories.readingPlace
     }
 
     private val bookSectionModels by lazy {
@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val annotationExportViewModel: AnnotationExportViewModel by viewModels {
-        AnnotationExportViewModel.factory(container, applicationContext)
+        factories.annotationExport
     }
 
     private val annotationExportOf: AnnotationExportOf = { book, annotations ->

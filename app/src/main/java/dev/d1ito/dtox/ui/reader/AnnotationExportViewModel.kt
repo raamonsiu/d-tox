@@ -1,13 +1,6 @@
 package dev.d1ito.dtox.ui.reader
 
-import android.content.Context
-import android.net.Uri
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
-import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.BookIdentifier
@@ -19,12 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
-
-/** Truncates the chosen document before writing, so no bytes of an older file remain. */
-private const val TRUNCATING_WRITE_MODE = "wt"
 
 /**
  * Where the last export of annotations stands.
@@ -96,35 +85,4 @@ class AnnotationExportViewModel(
                 Result.failure(permissionFailure)
             }
         }
-
-    companion object {
-        /**
-         * @param context the application context: its content resolver and texts.
-         * @return a factory that builds the ViewModel.
-         */
-        fun factory(
-            container: AppContainer,
-            context: Context,
-        ): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    AnnotationExportViewModel(
-                        openDestination = { destination -> openForWriting(context, destination) },
-                        untitledChapterTitle = { chapterNumber ->
-                            context.getString(R.string.chapter_untitled, chapterNumber)
-                        },
-                        ioDispatcher = container.dispatchers.io,
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
-
-        /** @throws FileNotFoundException when the document cannot be opened. */
-        private fun openForWriting(
-            context: Context,
-            destination: String,
-        ): OutputStream =
-            context.contentResolver.openOutputStream(Uri.parse(destination), TRUNCATING_WRITE_MODE)
-                ?: throw FileNotFoundException("The chosen document cannot be opened")
-    }
 }

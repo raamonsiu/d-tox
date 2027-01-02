@@ -1,10 +1,6 @@
 package dev.d1ito.dtox.ui.reading
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.CoroutineScope
@@ -40,24 +36,4 @@ class ReadingPlaceViewModel(
             .mapLatest { current ->
                 current?.let { (bookIdentifier, _) -> placeIn(bookIdentifier) }
             }.stateIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
-
-    companion object {
-        /** @return a factory that builds the ViewModel from the app dependencies. */
-        fun factory(container: AppContainer): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    val finder =
-                        ReadingPlaceFinder(
-                            container.bookDataStore,
-                            container.libraryBookLoader::load,
-                            container.dispatchers.computation,
-                        )
-                    ReadingPlaceViewModel(
-                        container.libraryIndex.entries,
-                        finder::placeIn,
-                        container.dispatchers.newMainScope(),
-                    )
-                }
-            }
-    }
 }

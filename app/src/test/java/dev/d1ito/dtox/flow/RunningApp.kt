@@ -3,10 +3,11 @@ package dev.d1ito.dtox.flow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import dev.d1ito.dtox.AppDispatchers
+import dev.d1ito.dtox.AppViewModelFactories
 import dev.d1ito.dtox.DefaultAppContainer
+import dev.d1ito.dtox.FakePlatformServices
 import dev.d1ito.dtox.data.export.UserDataExporter
 import dev.d1ito.dtox.data.export.UserDataImporter
-import dev.d1ito.dtox.data.importing.FakeWatchedFolderDocuments
 import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.data.storage.FakeDocumentTree
 import dev.d1ito.dtox.domain.Anchor
@@ -51,8 +52,8 @@ internal class RunningApp(
                 ),
         )
     val library: LibraryViewModel =
-        LibraryViewModel
-            .factory(container, FakeWatchedFolderDocuments())
+        AppViewModelFactories(container, FakePlatformServices())
+            .library
             .create(LibraryViewModel::class, CreationExtras.Empty)
     val reader: ReaderViewModel = newReader()
 
