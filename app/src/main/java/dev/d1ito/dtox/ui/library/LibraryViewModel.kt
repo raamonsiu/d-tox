@@ -1,10 +1,6 @@
 package dev.d1ito.dtox.ui.library
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.importing.BookImportError
 import dev.d1ito.dtox.data.importing.BookMeasurer
 import dev.d1ito.dtox.data.importing.BookParseError
@@ -14,7 +10,6 @@ import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.data.storage.LibraryBookRemover
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.data.storage.LibraryIndex
-import dev.d1ito.dtox.data.storage.WatchedFolderDocuments
 import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,44 +166,6 @@ class LibraryViewModel(
             return Result.success(Unit)
         }
         return libraryIndex.add(imported.newLibraryEntry())
-    }
-
-    companion object {
-        /**
-         * @param folderDocuments reads the watched folders through the application's content
-         *   resolver, which the container does not hold.
-         * @return a factory that builds the library ViewModel from the app dependencies.
-         */
-        fun factory(
-            container: AppContainer,
-            folderDocuments: WatchedFolderDocuments,
-        ): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    LibraryViewModel(
-                        libraryIndex = container.libraryIndex,
-                        documentImporter =
-                            PickedDocumentImporter(
-                                container.bookImporter,
-                                container.dispatchers.io,
-                            ),
-                        bookRemover = container.libraryBookRemover,
-                        folderScanner =
-                            WatchedFolderScanner(
-                                container.watchedFolderStore,
-                                folderDocuments,
-                                container.bookImporter,
-                                container.libraryIndex,
-                            ),
-                        bookMeasurer =
-                            BookMeasurer(
-                                container.libraryIndex,
-                                container.libraryBookLoader::load,
-                            ),
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
     }
 }
 

@@ -2,11 +2,6 @@ package dev.d1ito.dtox.ui.reader
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.importing.LoadedBook
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Book
@@ -17,17 +12,11 @@ import dev.d1ito.dtox.domain.endsAt
 import dev.d1ito.dtox.domain.textOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
-import kotlin.time.Duration.Companion.seconds
-
-/** Debounce before saving the position after a page turn (docs/02-data-formats.md §4). */
-private val PROGRESS_SAVE_DELAY = 2.seconds
 
 /** What the reader shows. */
 sealed interface ReaderUiState {
@@ -206,53 +195,7 @@ class ReaderViewModel(
             }
         return ReaderUiState.Reading(book, restored ?: bookStart)
     }
-
-    companion object {
-        /**
-         * @param container source of the book loader, the stores and the main dispatcher.
-         * @return a factory that builds the reader ViewModel with its saved state.
-         */
-        fun factory(container: AppContainer): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    val scope = container.dispatchers.newMainScope()
-                    ReaderViewModel(
-                        savedState = createSavedStateHandle(),
-                        loadBook = container.libraryBookLoader::load,
-                        newProgressKeeper = { progressKeeper(container, scope) },
-                        // Failing to stamp the time only affects the library order.
-                        onBookOpened = { bookIdentifier ->
-                            container.libraryIndex.markOpened(bookIdentifier)
-                        },
-                        annotations =
-                            ReaderAnnotations(
-                                container.annotationRepository,
-                                Clock.systemUTC(),
-                                container.dispatchers.computation,
-                                scope,
-                            ),
-                        scope = scope,
-                    )
-                }
-            }
-    }
 }
-
-/** A keeper for one open book that, once closed, brings its progress to the library. */
-private fun progressKeeper(
-    container: AppContainer,
-    scope: CoroutineScope,
-): ReadingProgressKeeper =
-    ReadingProgressKeeper(
-        store = container.bookDataStore,
-        clock = Clock.systemUTC(),
-        waitBeforeSaving = { delay(PROGRESS_SAVE_DELAY) },
-        scope = scope,
-        // Failing to refresh only leaves the library's figure behind.
-        onFlushed = { bookIdentifier ->
-            container.libraryIndex.refreshProgress(bookIdentifier)
-        },
-    )
 
 /** [position] with the quote that lets it be relocated later. */
 private fun Book.withQuote(position: Anchor): Anchor =
