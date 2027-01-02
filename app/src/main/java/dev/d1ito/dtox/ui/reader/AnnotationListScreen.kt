@@ -34,17 +34,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import dev.d1ito.dtox.R
-import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnnotationIdentifier
-import dev.d1ito.dtox.domain.Book
-import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.ui.components.touchableRow
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.Spacing
 import dev.d1ito.dtox.ui.theme.minimumTouchTarget
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 /** Lines of a long highlight shown in its row; the whole text is on its page. */
@@ -56,33 +52,20 @@ private const val EXCERPT_MAXIMUM_LINES = 3
  * highlight, and the note, if any; tapping it opens that page. The button of a row, or a long
  * press on it, opens right under it a panel to edit its note, in the same editor as on the page, or
  * to delete it, after a confirmation (RF-24). No accent color, no animation.
- *
- * @param book the open book.
- * @param annotations its annotations in reading order; `null` while they cannot be read, and
- *   then only the title shows.
- * @param rowsDispatcher where the rows are built, since anchors are relocated in the book's
- *   text; never the main thread.
- * @param onSelect opens the reader at the chosen annotation.
- * @param onEditNote stores a new text for the note of an annotation (see `withNote`).
- * @param onDelete deletes an annotation the user confirmed to delete.
- * @param export `null` while the annotations cannot be read.
  */
-@Suppress("LongParameterList") // The list's data and callbacks plus the standard slots.
 @Composable
 fun AnnotationListScreen(
-    book: Book,
-    annotations: List<BookAnnotation>?,
-    rowsDispatcher: CoroutineDispatcher,
+    list: AnnotationList,
+    actions: AnnotationListActions,
     backToBook: BackToBook,
-    onSelect: (Anchor) -> Unit,
-    onEditNote: (AnnotationIdentifier, String) -> Unit,
-    onDelete: (AnnotationIdentifier) -> Unit,
-    export: AnnotationExport?,
 ) {
+    val book = list.book
+    val annotations = list.annotations
+    val export = list.export
     val rows by produceState<List<AnnotationRow>?>(initialValue = null, book, annotations) {
         value =
             annotations?.let { stored ->
-                withContext(rowsDispatcher) { book.annotationRows(stored) }
+                withContext(list.rowsDispatcher) { book.annotationRows(stored) }
             }
     }
     // The identifier text survives rotation and process death; the row is looked up again.
@@ -94,11 +77,11 @@ fun AnnotationListScreen(
     ) {
         export?.let { AnnotationExportStatus(it.status) }
         rows?.let { shown ->
-            AnnotationRows(shown, onSelect, onEdit = { editedIdentifier = it.value }, onDelete)
+            AnnotationRows(shown, actions) { edited -> editedIdentifier = edited.value }
         }
     }
     rows?.firstOrNull { row -> row.identifier.value == editedIdentifier }?.let { row ->
-        RowNoteEditor(row, onEditNote) { editedIdentifier = null }
+        RowNoteEditor(row, actions.onEditNote) { editedIdentifier = null }
     }
 }
 
@@ -109,9 +92,8 @@ fun AnnotationListScreen(
 @Composable
 private fun AnnotationRows(
     rows: List<AnnotationRow>,
-    onSelect: (Anchor) -> Unit,
+    actions: AnnotationListActions,
     onEdit: (AnnotationIdentifier) -> Unit,
-    onDelete: (AnnotationIdentifier) -> Unit,
 ) {
     if (rows.isEmpty()) {
         NoAnnotations()
@@ -126,12 +108,12 @@ private fun AnnotationRows(
             val openOrClose = { opens: Boolean ->
                 panelIdentifier = row.identifier.value.takeIf { opens }
             }
-            AnnotationRowItem(row, isOpen, openOrClose, onClick = { onSelect(row.target) })
+            AnnotationRowItem(row, isOpen, openOrClose, onClick = { actions.onSelect(row.target) })
             if (isOpen) {
                 AnnotationRowPanel(
                     row = row,
                     onEdit = { openOrClose(false).also { onEdit(row.identifier) } },
-                    onDelete = { onDelete(row.identifier) },
+                    onDelete = { actions.onDelete(row.identifier) },
                     onClose = { openOrClose(false) },
                 )
             }

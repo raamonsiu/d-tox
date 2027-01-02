@@ -13,6 +13,8 @@ import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.ui.pdf.OriginalPdfScreen
+import dev.d1ito.dtox.ui.reader.AnnotationList
+import dev.d1ito.dtox.ui.reader.AnnotationListActions
 import dev.d1ito.dtox.ui.reader.AnnotationListScreen
 import dev.d1ito.dtox.ui.reader.BookSearchScreen
 import dev.d1ito.dtox.ui.reader.ChapterList
@@ -46,14 +48,14 @@ private fun AnnotationListHost(
 ) {
     val annotations by readerAnnotations.annotations.collectAsState()
     AnnotationListScreen(
-        book = book,
-        annotations = annotations,
-        rowsDispatcher = setup.tools.paginationDispatcher,
-        backToBook = setup.navigation.backTo(book),
-        onSelect = onSelect,
-        onEditNote = readerAnnotations::editNote,
-        onDelete = readerAnnotations::delete,
-        export = annotations?.let { readable -> setup.tools.annotationExportOf(book, readable) },
+        AnnotationList(
+            book,
+            annotations,
+            rowsDispatcher = setup.tools.paginationDispatcher,
+            export = annotations?.let { stored -> setup.tools.annotationExportOf(book, stored) },
+        ),
+        AnnotationListActions(onSelect, readerAnnotations::editNote, readerAnnotations::delete),
+        setup.navigation.backTo(book),
     )
 }
 
