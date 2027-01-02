@@ -39,6 +39,28 @@ class XhtmlBlockReaderLineBreakTest {
         )
     }
 
+    @Test
+    fun everyParagraphHeadingAndItemOfAQuote_isAQuoteOfItsOwn() {
+        val xhtml =
+            """
+            <blockquote>Dice:
+              <h3>Carta</h3>
+              <div><p>Querido <em>amigo</em>:</p><p>Llegué<br/>ayer.</p></div>
+              <ul><li>Uno</li><li>Dos</li></ul>
+              <blockquote><p>Cita dentro.</p></blockquote>
+              Adiós.
+            </blockquote><p>Fin.</p>
+            """.trimIndent()
+
+        val lines =
+            listOf("Dice:", "Carta", "Querido amigo:", "Llegué", "ayer.", "Uno", "Dos") +
+                listOf("Cita dentro.", "Adiós.")
+        assertEquals(
+            lines.map(Block::Quote) + paragraph("Fin."),
+            XhtmlBlockReader.read(xhtml),
+        )
+    }
+
     private fun paragraph(text: String) = Block.Paragraph(text)
 
     private fun heading(

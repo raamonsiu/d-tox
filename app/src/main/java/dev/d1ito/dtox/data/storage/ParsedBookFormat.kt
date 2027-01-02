@@ -22,8 +22,9 @@ object ParsedBookFormat {
      * 3: PDF text cleaned (#82) and flagged when it has little text (#83).
      * 4: EPUB `br` starts a new block instead of reading as a space (#178).
      * 5: PDF headings detected by font size (#82).
+     * 6: each paragraph of an EPUB quote is its own block (#321).
      */
-    const val VERSION = 5
+    const val VERSION = 6
 
     private val json = Json { ignoreUnknownKeys = false }
 
