@@ -4,23 +4,16 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
-import java.io.IOException
 import java.time.Clock
 
 private const val DATA_FOLDER_FORMAT_VERSION = 1
 private const val FOLDER_FIELD = "folder"
 private const val DATA_FILE_EXTENSION = ".json"
-private val prettyJson = Json { prettyPrint = true }
 
 /** Where the per-book data files live (RF-27). */
 sealed interface BookDataLocation {
@@ -45,13 +38,14 @@ sealed interface BookDataLocation {
  */
 @Suppress("LongParameterList") // Two files, two storages and the dispatcher and clock they use.
 class BookDataFolder(
-    private val locationFile: File,
+    locationFile: File,
     private val internalStorage: BookFileStorage,
     private val folderStorageOf: (String) -> BookFileStorage,
-    private val fileWriter: AtomicFileWriter,
-    private val ioDispatcher: CoroutineDispatcher,
+    fileWriter: AtomicFileWriter,
+    ioDispatcher: CoroutineDispatcher,
     clock: Clock = Clock.systemUTC(),
 ) {
+    private val locationFile = JsonObjectFile(locationFile, fileWriter, ioDispatcher)
     private val locationLock = Mutex()
     private var location: BookDataLocation? = null
 
@@ -62,7 +56,7 @@ class BookDataFolder(
     suspend fun currentLocation(): BookDataLocation =
         locationLock.withLock {
             location
-                ?: withContext(ioDispatcher) { readLocation() }.also { read -> location = read }
+                ?: bookDataLocationOf(locationFile.read()).also { read -> location = read }
         }
 
     /**
@@ -79,11 +73,8 @@ class BookDataFolder(
             copyNewerBookFiles(current, targetStorage).onFailure { failure ->
                 return@relocate Result.failure(failure)
             }
-            val text = prettyJson.encodeToString(JsonElement.serializer(), locationJson(target))
             locationLock.withLock {
-                fileWriter.write(locationFile, text.toByteArray(Charsets.UTF_8)).onSuccess {
-                    location = target
-                }
+                locationFile.write(locationJson(target)).onSuccess { location = target }
             }
         }
 
@@ -94,18 +85,6 @@ class BookDataFolder(
         when (location) {
             BookDataLocation.Internal -> internalStorage
             is BookDataLocation.Folder -> folderStorageOf(location.treeUri)
-        }
-
-    private fun readLocation(): BookDataLocation =
-        try {
-            if (locationFile.isFile) {
-                bookDataLocationOf(locationFile.readText(Charsets.UTF_8))
-            } else {
-                BookDataLocation.Internal
-            }
-        } catch (expectedUnreadable: IOException) {
-            // An unreadable choice must not stop the app: keep the data in the default place.
-            BookDataLocation.Internal
         }
 }
 
@@ -159,24 +138,13 @@ private fun StoredBookFile.isNewerThan(other: StoredBookFile?): Boolean {
     return ownTime != null && otherTime != null && ownTime > otherTime
 }
 
-/** The location in [text]; corrupt content or a blank folder reads as the internal storage. */
-internal fun bookDataLocationOf(text: String): BookDataLocation {
-    val content =
-        try {
-            Json.parseToJsonElement(text) as? JsonObject
-        } catch (expectedCorrupt: SerializationException) {
-            null
-        }
-    val folder =
-        (content?.get(FOLDER_FIELD) as? JsonPrimitive)
-            ?.takeIf { primitive -> primitive.isString }
-            ?.content
+/** The location in [content]; a missing or blank folder reads as the internal storage. */
+internal fun bookDataLocationOf(content: JsonObject?): BookDataLocation {
+    val folder = content?.get(FOLDER_FIELD).stringOrNull()
     return if (folder.isNullOrBlank()) {
         BookDataLocation.Internal
     } else {
-        BookDataLocation.Folder(
-            folder,
-        )
+        BookDataLocation.Folder(folder)
     }
 }
 

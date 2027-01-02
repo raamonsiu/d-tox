@@ -99,7 +99,7 @@ internal fun readingSettingsJson(settings: ReadingSettings): JsonObject =
 private inline fun <reified Constant : Enum<Constant>> enumOrNull(
     value: JsonPrimitive?,
 ): Constant? =
-    value?.takeIf { primitive -> primitive.isString }?.content?.let { name ->
+    value.stringOrNull()?.let { name ->
         enumValues<Constant>().firstOrNull { constant ->
             constant.name.equals(name, ignoreCase = true)
         }

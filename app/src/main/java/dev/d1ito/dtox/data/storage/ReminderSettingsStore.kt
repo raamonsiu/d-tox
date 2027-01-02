@@ -87,7 +87,7 @@ internal fun reminderSettingsJson(settings: ReminderSettings): JsonObject =
 
 /** A `"HH:mm"` string as a time, or `null` if it is not one. */
 private fun timeOf(element: JsonElement?): LocalTime? {
-    val text = (element as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.content
+    val text = element.stringOrNull()
     return try {
         text?.let { timeText -> LocalTime.parse(timeText, timeFormat) }
     } catch (expectedInvalid: DateTimeParseException) {
