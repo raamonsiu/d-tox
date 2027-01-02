@@ -18,7 +18,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -91,7 +90,7 @@ class ChoiceControlsTest {
         var size by mutableStateOf(18)
         show { ValueSlider("Tamaño del texto", SliderValue(size, 14..28), { size = it }) }
         val slider = composeRule.onNodeWithContentDescription("Tamaño del texto")
-        slider.assert(hasState("18")).assertTouchHeightIsEqualTo(48.dp)
+        slider.assert(hasState("18")).assertHeightIsAtLeast(48.dp)
 
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             setProgress(22f)

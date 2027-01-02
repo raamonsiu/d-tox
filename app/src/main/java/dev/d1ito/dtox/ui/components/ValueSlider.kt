@@ -85,10 +85,15 @@ fun ValueSlider(
         valueRange = value.range.first.toFloat()..value.range.last.toFloat(),
         steps = value.innerSteps,
         interactionSource = interactions,
-        thumb = { ValueThumb(value.text, interactions) },
+        thumb = {
+            // The slider is as tall as its thumb for TalkBack, so this gives it a whole target.
+            Box(Modifier.heightIn(min = minimumTouchTarget), contentAlignment = Alignment.Center) {
+                ValueThumb(value.text, interactions)
+            }
+        },
         track = { SliderLine(value.fraction) },
         modifier =
-            modifier.heightIn(min = minimumTouchTarget).semantics {
+            modifier.semantics {
                 contentDescription = label
                 stateDescription = value.spoken
             },

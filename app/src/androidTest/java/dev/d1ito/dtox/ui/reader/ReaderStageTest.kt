@@ -114,9 +114,9 @@ class ReaderStageTest {
 
         composeRule.runOnIdle { stage.isSteppedBack = false }
 
-        composeRule.waitForIdle()
-        val state = "${stage.isScrubbing} ${stage.currentPage}/${stage.pageCount} $shownPages"
-        assertEquals(state, 1, settledPages.size)
+        composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) { settledPages.isNotEmpty() }
+        assertEquals(1, settledPages.size)
+        assertEquals(stage.pageCount - 1, stage.currentPage)
         assertEquals(false, stage.isScrubbing)
     }
 
