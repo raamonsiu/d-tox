@@ -67,23 +67,16 @@ private fun Book.quoteInBlock(
     }
 }
 
-/** Searches every block of the chapter, nearest block first. */
+/** Searches the whole chapter, also for a quote that two blocks share now; nearest block first. */
 private fun Book.quoteInChapter(
     anchor: Anchor,
     quote: String,
 ): Anchor? {
-    val blocks = chapters.getOrNull(anchor.chapter)?.blocks ?: return null
-    return blocks.indices
-        .sortedBy { block -> abs(block - anchor.block) }
-        .firstNotNullOfOrNull { block ->
-            blocks[block]
-                .textOrNull
-                ?.let { text ->
-                    closestOccurrence(text, quote, 0)
-                }?.let { offset ->
-                    anchorWithQuote(anchor.chapter, block, offset)
-                }
-        }
+    val chapterText = chapters.getOrNull(anchor.chapter)?.blocks?.let(::ChapterText) ?: return null
+    return chapterText.closestOccurrence(quote, anchor)?.let { found ->
+        val (block, offset) = chapterText.positionAt(found)
+        anchorWithQuote(anchor.chapter, block, offset)
+    }
 }
 
 private fun Book.blockExists(anchor: Anchor): Boolean =

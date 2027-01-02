@@ -13,8 +13,10 @@ import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.anchorAt
 import dev.d1ito.dtox.domain.covers
 import dev.d1ito.dtox.domain.highlightRanges
+import dev.d1ito.dtox.domain.relocate
 import dev.d1ito.dtox.domain.textIn
 import dev.d1ito.dtox.domain.withNote
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -67,11 +70,13 @@ private class AnnotatedBook(
  *
  * @param repository where annotations are read and changed.
  * @param clock dates new annotations and new data files.
+ * @param textDispatcher where annotations are searched in the book's text; never the main thread.
  * @param scope reads the annotations and runs the changes; cancelled when the reader is cleared.
  */
 class ReaderAnnotations(
     private val repository: AnnotationRepository,
     private val clock: Clock,
+    private val textDispatcher: CoroutineDispatcher,
     private val scope: CoroutineScope,
 ) {
     private val storedAnnotations = MutableStateFlow<List<BookAnnotation>?>(null)
@@ -84,7 +89,8 @@ class ReaderAnnotations(
      * Annotations of the open book in [AnnotationReadingOrder], updated after each change. `null`
      * while no book is open, before they are read, or when the book's data file cannot be read
      * (e.g. it comes from a newer app); then nothing can be annotated, so offer no annotation
-     * action.
+     * action. Each one is where its text is in the open book, even if the data file, which is
+     * left as it is, has an older place.
      */
     val annotations: StateFlow<List<BookAnnotation>?> = storedAnnotations.asStateFlow()
 
@@ -130,9 +136,11 @@ class ReaderAnnotations(
         openBook = AnnotatedBook(book, details)
         reading =
             scope.launch {
-                repository.annotations(book.identifier).collect { result ->
-                    storedAnnotations.value = result.getOrNull()
-                }
+                repository
+                    .annotations(book.identifier)
+                    .map { result -> result.getOrNull()?.relocatedIn(book) }
+                    .flowOn(textDispatcher)
+                    .collect { relocated -> storedAnnotations.value = relocated }
             }
     }
 
@@ -300,6 +308,10 @@ class ReaderAnnotations(
         )
     }
 }
+
+/** These annotations where their text is in [book], in reading order. */
+private fun List<BookAnnotation>.relocatedIn(book: Book): List<BookAnnotation> =
+    map { annotation -> book.relocate(annotation) }.sortedWith(AnnotationReadingOrder)
 
 /** The same position in [book] with the quote that lets it be relocated later. */
 private fun withQuote(

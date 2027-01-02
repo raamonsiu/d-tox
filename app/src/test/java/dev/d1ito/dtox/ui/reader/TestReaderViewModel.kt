@@ -34,7 +34,12 @@ internal fun testReaderViewModel(
         },
         onBookOpened = { bookIdentifier -> openedBooks += bookIdentifier },
         annotations =
-            ReaderAnnotations(BookDataAnnotationRepository(store), Clock.systemUTC(), scope),
+            ReaderAnnotations(
+                BookDataAnnotationRepository(store),
+                Clock.systemUTC(),
+                Dispatchers.Unconfined,
+                scope,
+            ),
         scope = scope,
     )
 }
