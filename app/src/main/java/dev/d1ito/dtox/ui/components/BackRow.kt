@@ -16,8 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
-import dev.d1ito.dtox.ui.components.BackRow
-import dev.d1ito.dtox.ui.components.clickableRow
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.Spacing

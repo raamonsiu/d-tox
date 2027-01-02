@@ -2,7 +2,7 @@ package dev.d1ito.dtox.flow
 
 import dev.d1ito.dtox.data.importing.SmallBook
 import dev.d1ito.dtox.domain.BookAnnotation
-import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
+import dev.d1ito.dtox.ui.reader.annotations.AnnotationExportViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals

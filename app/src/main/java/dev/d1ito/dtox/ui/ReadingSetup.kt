@@ -7,8 +7,8 @@ import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.ReadingSettings
-import dev.d1ito.dtox.ui.reader.AnnotationExport
 import dev.d1ito.dtox.ui.reader.BackToBook
+import dev.d1ito.dtox.ui.reader.annotations.AnnotationExport
 import kotlinx.coroutines.CoroutineDispatcher
 
 /** Exporting a book's annotations from their list. */

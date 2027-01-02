@@ -7,25 +7,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Book
-import dev.d1ito.dtox.ui.reader.BookmarkToggle
-import dev.d1ito.dtox.ui.reader.ChapterPageSlider
-import dev.d1ito.dtox.ui.reader.ChapterReading
-import dev.d1ito.dtox.ui.reader.NoteActions
-import dev.d1ito.dtox.ui.reader.ReaderAnnotations
-import dev.d1ito.dtox.ui.reader.ReaderControlActions
-import dev.d1ito.dtox.ui.reader.ReaderDock
-import dev.d1ito.dtox.ui.reader.ReaderMarks
-import dev.d1ito.dtox.ui.reader.ReaderNotice
-import dev.d1ito.dtox.ui.reader.ReaderScreen
-import dev.d1ito.dtox.ui.reader.ReaderStage
-import dev.d1ito.dtox.ui.reader.ReaderStageState
-import dev.d1ito.dtox.ui.reader.ReaderTopControls
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
-import dev.d1ito.dtox.ui.reader.ReadingPosition
-import dev.d1ito.dtox.ui.reader.RevealControlsForLittleText
-import dev.d1ito.dtox.ui.reader.TextPanelLayer
-import dev.d1ito.dtox.ui.reader.rememberReaderStageState
+import dev.d1ito.dtox.ui.reader.annotations.NoteActions
+import dev.d1ito.dtox.ui.reader.annotations.ReaderAnnotations
+import dev.d1ito.dtox.ui.reader.controls.BookmarkToggle
+import dev.d1ito.dtox.ui.reader.controls.ChapterPageSlider
+import dev.d1ito.dtox.ui.reader.controls.ReaderControlActions
+import dev.d1ito.dtox.ui.reader.controls.ReaderDock
+import dev.d1ito.dtox.ui.reader.controls.ReaderNotice
+import dev.d1ito.dtox.ui.reader.controls.ReaderStage
+import dev.d1ito.dtox.ui.reader.controls.ReaderStageState
+import dev.d1ito.dtox.ui.reader.controls.ReaderTopControls
+import dev.d1ito.dtox.ui.reader.controls.RevealControlsForLittleText
+import dev.d1ito.dtox.ui.reader.controls.TextPanelLayer
+import dev.d1ito.dtox.ui.reader.controls.rememberReaderStageState
+import dev.d1ito.dtox.ui.reader.pages.ChapterReading
+import dev.d1ito.dtox.ui.reader.pages.ReaderMarks
+import dev.d1ito.dtox.ui.reader.pages.ReaderScreen
+import dev.d1ito.dtox.ui.reader.pages.ReadingPosition
 
 /**
  * The pages, which step back and show the controls after a tap in the center. "Texto" brings them

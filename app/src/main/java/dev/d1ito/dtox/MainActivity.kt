@@ -14,9 +14,9 @@ import dev.d1ito.dtox.ui.AppModels
 import dev.d1ito.dtox.ui.BookSectionModels
 import dev.d1ito.dtox.ui.ReaderTools
 import dev.d1ito.dtox.ui.library.LibraryViewModel
-import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
-import dev.d1ito.dtox.ui.reader.rememberAnnotationExport
+import dev.d1ito.dtox.ui.reader.annotations.AnnotationExportViewModel
+import dev.d1ito.dtox.ui.reader.annotations.rememberAnnotationExport
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
 import dev.d1ito.dtox.ui.settings.DataExportViewModel

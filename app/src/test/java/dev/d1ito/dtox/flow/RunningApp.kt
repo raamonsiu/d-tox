@@ -15,10 +15,10 @@ import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.textOrNull
 import dev.d1ito.dtox.ui.library.LibraryViewModel
-import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingProgressKeeper
+import dev.d1ito.dtox.ui.reader.annotations.ReaderAnnotations
 import dev.d1ito.dtox.ui.settings.DataExportViewModel
 import dev.d1ito.dtox.ui.settings.DataImportViewModel
 import dev.d1ito.dtox.ui.settings.ExportStatus
