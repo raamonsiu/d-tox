@@ -191,9 +191,7 @@ class PageContentFitTest(
             pages.forEachIndexed { index, page ->
                 Box(Modifier.requiredWidth(columnWidth)) {
                     PageContent(
-                        page,
-                        chapter,
-                        styles,
+                        PageText(page, chapter, styles),
                         Modifier.wrapContentHeight(unbounded = true).testTag("page-$index"),
                     )
                 }
