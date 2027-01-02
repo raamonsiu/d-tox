@@ -37,6 +37,11 @@ y no falla.
    `apksigner verify --print-certs <apk>` (en `build-tools` del SDK). Si falta algún valor, Gradle avisa y
    el APK sale sin firmar.
 
+## Tests de pantalla
+
+Los tests de `app/src/androidTest` necesitan un emulador y son lentos. La CI los ejecuta cada noche sobre `main`.
+Si tu PR cambia una pantalla, ponle la etiqueta `run-instrumented` para ejecutarlos también ahí.
+
 ## Reglas que bloquean la PR
 
 - **Librería nueva**: explica origen, licencia (compatible con GPL-3.0), autoría y por qué hace falta. Requiere etiqueta `deps-approved`.
