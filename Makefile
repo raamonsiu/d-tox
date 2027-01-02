@@ -37,6 +37,7 @@ format: ## Auto-format Kotlin sources with ktlint
 	$(GRADLE) ktlintFormat
 
 check: test lint ## Run tests and linters (what CI checks)
+	$(GRADLE) compileDebugAndroidTestKotlin
 
 corpus: ## Download the test book corpus and verify its checksums
 	scripts/corpus.sh

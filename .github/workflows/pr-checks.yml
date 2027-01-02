@@ -104,10 +104,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Android lint, unit tests and Kotlin lint
+      - name: Android lint, unit tests, instrumented tests compile and Kotlin lint
         if: hashFiles('gradlew') != ''
         run: |
-          tasks="lintDebug testDebugUnitTest"
+          tasks="lintDebug testDebugUnitTest compileDebugAndroidTestKotlin"
           grep -qs ktlint gradle/libs.versions.toml && tasks="$tasks ktlintCheck"
           grep -qs detekt gradle/libs.versions.toml && tasks="$tasks detekt"
           ./gradlew --no-daemon $tasks
