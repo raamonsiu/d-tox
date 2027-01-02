@@ -43,8 +43,8 @@ private const val EXCERPT_MAXIMUM_LINES = 3
  * The marks and notes of the open book as a plain text list in reading order (RF-23). Each row
  * shows its type and chapter, the excerpt it points at, shaded as in the page when it is a
  * highlight, and the note, if any; tapping it opens that page. A long press on a row opens, right
- * under it, a panel to edit its note or delete it, after a confirmation (RF-24). No accent color,
- * no animation.
+ * under it, a panel to edit its note, in the same editor as on the page, or to delete it, after a
+ * confirmation (RF-24). No accent color, no animation.
  *
  * @param book the open book.
  * @param annotations its annotations in reading order; `null` while they cannot be read, and
@@ -74,13 +74,20 @@ fun AnnotationListScreen(
                 withContext(rowsDispatcher) { book.annotationRows(stored) }
             }
     }
+    // The identifier text survives rotation and process death; the row is looked up again.
+    var editedIdentifier by rememberSaveable { mutableStateOf<String?>(null) }
     ReaderListScreen(
         stringResource(R.string.annotations_list_title),
         backToBook,
         action = { export?.let { AnnotationExportButton(it) } },
     ) {
         export?.let { AnnotationExportStatus(it.status) }
-        rows?.let { shown -> AnnotationRows(shown, onSelect, onEditNote, onDelete) }
+        rows?.let { shown ->
+            AnnotationRows(shown, onSelect, onEdit = { editedIdentifier = it.value }, onDelete)
+        }
+    }
+    rows?.firstOrNull { row -> row.identifier.value == editedIdentifier }?.let { row ->
+        RowNoteEditor(row, onEditNote) { editedIdentifier = null }
     }
 }
 
@@ -92,7 +99,7 @@ fun AnnotationListScreen(
 private fun AnnotationRows(
     rows: List<AnnotationRow>,
     onSelect: (Anchor) -> Unit,
-    onEditNote: (AnnotationIdentifier, String) -> Unit,
+    onEdit: (AnnotationIdentifier) -> Unit,
     onDelete: (AnnotationIdentifier) -> Unit,
 ) {
     if (rows.isEmpty()) {
@@ -112,13 +119,35 @@ private fun AnnotationRows(
             if (row.identifier.value == panelIdentifier) {
                 AnnotationRowPanel(
                     row = row,
-                    onSaveNote = { note -> onEditNote(row.identifier, note) },
+                    onEdit = {
+                        panelIdentifier = null
+                        onEdit(row.identifier)
+                    },
                     onDelete = { onDelete(row.identifier) },
                     onClose = { panelIdentifier = null },
                 )
             }
         }
     }
+}
+
+/**
+ * The note of [row] in the editor used on the page. A note cannot be saved blank (to drop it,
+ * delete the annotation); a highlight's can, which removes its note.
+ */
+@Composable
+private fun RowNoteEditor(
+    row: AnnotationRow,
+    onSave: (AnnotationIdentifier, String) -> Unit,
+    onClose: () -> Unit,
+) {
+    val isHighlight = row.kind == AnnotationKind.HIGHLIGHT
+    BackHandler(onBack = onClose)
+    NoteEditorPanel(
+        NoteDraft(row.excerpt.takeIf { isHighlight }, row.note.orEmpty(), isHighlight),
+        onSave = { text -> onSave(row.identifier, text).also { onClose() } },
+        onCancel = onClose,
+    )
 }
 
 /** The one sentence shown when the book has no marks or notes. */
