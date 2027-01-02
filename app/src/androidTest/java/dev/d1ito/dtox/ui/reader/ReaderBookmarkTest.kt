@@ -74,14 +74,12 @@ class ReaderBookmarkTest {
         composeRule.setContent {
             DTOXTheme {
                 ReaderScreen(
-                    chapter = chapter,
-                    position =
-                        ReadingPosition(
-                            null,
-                            onPageSettled = {},
-                            onPageShown = { page -> shownPages += page },
-                        ),
-                    paginationDispatcher = Dispatchers.Default,
+                    ChapterReading(chapter, Dispatchers.Default),
+                    ReadingPosition(
+                        null,
+                        onPageSettled = {},
+                        onPageShown = { page -> shownPages += page },
+                    ),
                 )
             }
         }

@@ -151,9 +151,8 @@ class ReaderStageTest {
                     },
                 ) {
                     ReaderScreen(
-                        chapter = chapter,
-                        position = position,
-                        paginationDispatcher = Dispatchers.Default,
+                        ChapterReading(chapter, Dispatchers.Default),
+                        position,
                         stage = stage,
                     )
                 }

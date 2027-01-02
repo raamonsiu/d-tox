@@ -112,14 +112,12 @@ class ReaderControlsTest {
         composeRule.setContent {
             DTOXTheme {
                 ReaderScreen(
-                    chapter = chapter,
-                    position =
-                        ReadingPosition(
-                            null,
-                            onPageSettled = {},
-                            onCenterTap = { centerTaps++ },
-                        ),
-                    paginationDispatcher = Dispatchers.Default,
+                    ChapterReading(chapter, Dispatchers.Default),
+                    ReadingPosition(
+                        null,
+                        onPageSettled = {},
+                        onCenterTap = { centerTaps++ },
+                    ),
                 )
             }
         }

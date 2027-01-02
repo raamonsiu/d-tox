@@ -67,10 +67,8 @@ class PageTurnAnimationSettingTest {
         composeRule.setContent {
             DTOXTheme {
                 ReaderScreen(
-                    chapter = chapter,
-                    position = ReadingPosition(null, onPageSettled = { settledPages += it }),
-                    paginationDispatcher = Dispatchers.Default,
-                    settings = settings,
+                    ChapterReading(chapter, Dispatchers.Default, settings),
+                    ReadingPosition(null, onPageSettled = { settledPages += it }),
                 )
             }
         }

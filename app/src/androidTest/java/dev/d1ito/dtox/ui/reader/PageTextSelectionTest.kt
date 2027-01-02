@@ -260,15 +260,13 @@ class PageTextSelectionTest {
         composeRule.setContent {
             DTOXTheme {
                 ReaderScreen(
-                    chapter = longChapter,
-                    position =
-                        ReadingPosition(
-                            null,
-                            onPageSettled = { onPageSettled() },
-                            onCenterTap = onCenterTap,
-                        ),
-                    paginationDispatcher = Dispatchers.Default,
-                    onHighlight = onHighlight,
+                    ChapterReading(longChapter, Dispatchers.Default),
+                    ReadingPosition(
+                        null,
+                        onPageSettled = { onPageSettled() },
+                        onCenterTap = onCenterTap,
+                    ),
+                    ReaderMarks(onHighlight = onHighlight),
                 )
             }
         }

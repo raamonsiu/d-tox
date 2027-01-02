@@ -60,10 +60,8 @@ class ReadingProgressIndicatorTest {
         composeRule.setContent {
             DTOXTheme {
                 ReaderScreen(
-                    chapter = chapter,
-                    position = ReadingPosition(null, onPageSettled = {}),
-                    paginationDispatcher = Dispatchers.Default,
-                    settings = settings,
+                    ChapterReading(chapter, Dispatchers.Default, settings),
+                    ReadingPosition(null, onPageSettled = {}),
                 )
             }
         }
