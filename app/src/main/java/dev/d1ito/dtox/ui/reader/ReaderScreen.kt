@@ -69,8 +69,8 @@ private val readingColumnMaxWidth = 600.dp
  *   a selection; `null` offers nothing, e.g. while annotations cannot be stored.
  * @param notes the book's notes: each gets a dot after its text, which opens a panel with the
  *   full note. The dots never change the pagination.
- * @param onAddNote stores a note written on the selected text, offered as «Nota» while there is a
- *   selection; `null` offers nothing, as [onHighlight].
+ * @param noteActions what is done with the notes, in that panel or written on the selected text,
+ *   offered as «Nota»; `null` offers nothing, as [onHighlight].
  * @param stage stepped back, the page is shown whole and reduced (see [ReaderStage]): its
  *   neighbours are drawn at its sides, touching it goes to [ReadingPosition.onCenterTap] and
  *   touching one of them turns to it. The pagination does not change.
@@ -87,7 +87,7 @@ fun ReaderScreen(
     highlights: List<AnchorRange> = emptyList(),
     onHighlight: ((AnchorRange) -> Unit)? = null,
     notes: List<ReaderNote> = emptyList(),
-    onAddNote: ((AnchorRange, String) -> Unit)? = null,
+    noteActions: NoteActions? = null,
     stage: ReaderStageState = rememberReaderStageState(),
 ) {
     var panel by remember { mutableStateOf<NotePanelState?>(null) }
@@ -95,7 +95,7 @@ fun ReaderScreen(
         PageNotes(
             notes,
             onWrite =
-                onAddNote?.let {
+                noteActions?.let {
                     { range ->
                         val excerpt = book?.textIn(range)?.takeIf(String::isNotBlank)
                         panel = NotePanelState.Writing(range, excerpt, notes.textOn(range))
@@ -107,11 +107,7 @@ fun ReaderScreen(
         PagesArea(chapter, position, paginationDispatcher, settings, book, stage) {
             PageHighlighting(highlights, onHighlight, pageNotes)
         }
-        NotePanelLayer(
-            state = panel,
-            onSave = { range, text -> onAddNote?.invoke(range, text) },
-            onClose = { panel = null },
-        )
+        noteActions?.let { actions -> NotePanelLayer(panel, actions) { next -> panel = next } }
     }
 }
 

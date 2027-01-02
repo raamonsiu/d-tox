@@ -7,6 +7,7 @@ import dev.d1ito.dtox.domain.AnnotationIdentifier
 import dev.d1ito.dtox.domain.AnnotationMetadata
 import dev.d1ito.dtox.domain.BookAnnotation
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -96,6 +97,59 @@ class ReaderNoteTest {
         val position = notes.last().range
         assertEquals(position.start.withoutQuote(), position.end)
         assertNull(notes.firstOrNull { it.text == "Volver" })
+    }
+
+    @Test
+    fun aNoteOnAHighlight_bringsItsText_andAPositionNoteHasNone() {
+        val highlighted = highlight(range(anchor(0, 0), anchor(1, 4)), note = NOTE)
+        val metadata = AnnotationMetadata(AnnotationIdentifier.random(), NOW, NOW)
+        val onPosition = BookAnnotation.Note.create(metadata, anchor(0, 3), "Aquí").getOrThrow()
+
+        val (first, second) = listOf(highlighted, onPosition).readerNotes()
+
+        assertEquals(highlighted.text, first.excerpt)
+        assertTrue(first.isOnHighlight)
+        assertNull(second.excerpt)
+        assertFalse(second.isOnHighlight)
+    }
+
+    @Test
+    fun editingAndDeletingANote_changeWhatThePageShowsAtOnce() {
+        val existing = highlight(range(anchor(0, 0), anchor(1, 4)), note = NOTE)
+        val store = storeHolding(book, listOf(existing), BookSource(FILE_NAME, NOW))
+        val annotations = readerAnnotationsOver(store, LATER)
+        annotations.open(book, FILE_NAME)
+        val identifier = existing.metadata.identifier
+
+        annotations.editNote(identifier, "Otra")
+        assertEquals(
+            "Otra",
+            annotations.notes.value
+                .single()
+                .text,
+        )
+
+        annotations.editNote(identifier, "")
+        assertTrue(annotations.notes.value.isEmpty())
+        assertEquals(listOf(existing.range), annotations.highlights.value)
+
+        annotations.delete(identifier)
+        assertTrue(annotations.highlights.value.isEmpty())
+    }
+
+    @Test
+    fun goingBack_leadsToTheNoteOnlyFromTheQuestionAboutDeletingIt() {
+        val note = listOf(highlight(range(anchor(0, 0), anchor(0, 5)), NOTE)).readerNotes().single()
+
+        assertEquals(
+            NotePanelState.Reading(note),
+            NotePanelState.Deleting(note).previous(),
+        )
+        listOf(
+            NotePanelState.Reading(note),
+            NotePanelState.Editing(note),
+            NotePanelState.Writing(note.range, note.excerpt, initialText = ""),
+        ).forEach { state -> assertNull("$state", state.previous()) }
     }
 
     private fun highlight(

@@ -45,28 +45,38 @@ private val fieldMaximumHeight = 240.dp
 private val fieldOutline = 2.dp
 
 /**
+ * A note about to be written.
+ *
+ * @property excerpt the text of the book the note is about; `null` shows none.
+ * @property text the note to change; empty for a new one.
+ * @property mayBeBlank whether it can be saved without text, which leaves a highlight without note.
+ */
+internal class NoteDraft(
+    val excerpt: String?,
+    val text: String,
+    val mayBeBlank: Boolean = false,
+)
+
+/**
  * Writes a note: the text it is about, the field and «Guardar» and «Cancelar» (D-48). It scrolls
  * when the keyboard leaves less room than it needs. Goes in a [NotePanelFrame].
  *
- * @param excerpt the text of the book the note is about; `null` shows none.
- * @param initialText the note to change; empty for a new one.
- * @param onSave receives the text as typed, never blank.
+ * @param onSave receives the text as typed, blank only if the [initial] note may be.
  */
 @Composable
 internal fun NoteEditor(
-    excerpt: String?,
-    initialText: String,
+    initial: NoteDraft,
     onSave: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(initialText, TextRange(initialText.length)))
+        mutableStateOf(TextFieldValue(initial.text, TextRange(initial.text.length)))
     }
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.large),
         modifier = Modifier.verticalScroll(rememberScrollState()),
     ) {
-        excerpt?.let { text ->
+        initial.excerpt?.let { text ->
             AnnotationExcerpt(text, isHighlighted = true, EXCERPT_MAXIMUM_LINES)
         }
         NoteField(draft, onChange = { draft = it })
@@ -75,7 +85,7 @@ internal fun NoteEditor(
                 stringResource(R.string.annotation_save),
                 onClick = { onSave(draft.text) },
                 button,
-                enabled = draft.text.isNotBlank(),
+                enabled = initial.mayBeBlank || draft.text.isNotBlank(),
             )
             PanelButton(stringResource(R.string.annotation_cancel), onCancel, button)
         }
