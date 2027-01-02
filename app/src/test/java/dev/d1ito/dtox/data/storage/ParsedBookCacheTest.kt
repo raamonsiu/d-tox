@@ -16,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 private const val BOOK_HEX = "0123456789abcdef0123456789abcdef"
 private const val OTHER_HEX = "fedcba9876543210fedcba9876543210"
@@ -113,15 +114,14 @@ class ParsedBookCacheTest {
 
     @Test
     fun remove_failsWithIOException_whenTheEntryCannotBeDeleted() {
-        write(sampleBook(BOOK_HEX))
-        cacheDirectory.setWritable(false)
-        try {
-            val result = runBlocking { cache.remove(identifier(BOOK_HEX)) }
+        // A directory with something in it cannot be deleted, not even by root.
+        val entry = File(cacheDirectory, "$BOOK_HEX.json")
+        File(entry, "something").mkdirs()
 
-            assertTrue("Got $result", result.exceptionOrNull() is java.io.IOException)
-        } finally {
-            cacheDirectory.setWritable(true)
-        }
+        val result = runBlocking { cache.remove(identifier(BOOK_HEX)) }
+
+        assertTrue("Got $result", result.exceptionOrNull() is IOException)
+        assertTrue(entry.exists())
     }
 
     @Test

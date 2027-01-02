@@ -14,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileFilter
 import java.io.IOException
 import java.time.Instant
 
@@ -108,28 +109,23 @@ class LibraryBookRemoverTest {
     @Test
     fun aCopyThatCannotBeDeleted_failsWithIOException_andTheBookStaysListedAndCached() {
         val book = importFromDownloads("cartas.md", CARTAS)
-        libraryDirectory.setWritable(false)
-        try {
-            val result = remover().removeNow(book)
 
-            assertTrue("Got $result", result.exceptionOrNull() is IOException)
-            assertEquals(listOf(book), listedIdentifiers())
-            assertTrue(File(libraryDirectory, "${book.hex}.md").isFile)
-            assertEquals(book, runBlocking { cache.read(book) }.getOrThrow()?.identifier)
-        } finally {
-            libraryDirectory.setWritable(true)
-        }
+        val result = remover(DirectoryOfUndeletableFiles(libraryDirectory)).removeNow(book)
+
+        assertTrue("Got $result", result.exceptionOrNull() is IOException)
+        assertEquals(listOf(book), listedIdentifiers())
+        assertTrue(File(libraryDirectory, "${book.hex}.md").isFile)
+        assertEquals(book, runBlocking { cache.read(book) }.getOrThrow()?.identifier)
     }
 
     @Test
     fun aLibraryThatCannotBeListed_failsWithIOException_andTheBookStaysListed() {
         val book = importFromDownloads("cartas.md", CARTAS)
-        libraryDirectory.setReadable(false)
-        try {
-            assertTrue(remover().removeNow(book).exceptionOrNull() is IOException)
-        } finally {
-            libraryDirectory.setReadable(true)
-        }
+        val notADirectory = temporaryFolder.newFile("library")
+
+        val result = remover(notADirectory).removeNow(book)
+
+        assertTrue("Got $result", result.exceptionOrNull() is IOException)
         assertEquals(listOf(book), listedIdentifiers())
     }
 
@@ -150,8 +146,8 @@ class LibraryBookRemoverTest {
         assertEquals(emptyList<String>(), libraryDirectory.list()?.toList())
     }
 
-    private fun remover() =
-        LibraryBookRemover(libraryDirectory, cache, index, Dispatchers.Unconfined)
+    private fun remover(library: File = libraryDirectory) =
+        LibraryBookRemover(library, cache, index, Dispatchers.Unconfined)
 
     private fun LibraryBookRemover.removeNow(bookIdentifier: BookIdentifier) =
         runBlocking { remove(bookIdentifier) }
@@ -203,4 +199,21 @@ class LibraryBookRemoverTest {
                 file.relativeTo(temporaryFolder.root).path to
                     file.readBytes().toList()
             }
+}
+
+/**
+ * [directory] with files that exist but cannot be deleted. File permissions would not do: root
+ * ignores them.
+ */
+private class DirectoryOfUndeletableFiles(
+    directory: File,
+) : File(directory.path) {
+    override fun listFiles(filter: FileFilter?): Array<File>? =
+        super.listFiles(filter)?.map { file -> UndeletableFile(file) }?.toTypedArray()
+
+    private class UndeletableFile(
+        file: File,
+    ) : File(file.path) {
+        override fun delete(): Boolean = false
+    }
 }
