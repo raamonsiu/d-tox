@@ -1,0 +1,20 @@
+{
+    "version": 1,
+    "books": [
+        {
+            "bookId": "sha256:197e8a803bea810b09b830ec6e54401b",
+            "title": "Cuaderno de prueba",
+            "author": "Miguel de Cervantes, D-TOX",
+            "file": "197e8a803bea810b09b830ec6e54401b.epub",
+            "lastOpenedAt": "2027-01-02T02:43:11.130849331Z",
+            "finished": false,
+            "source": {
+                "folder": "content://com.android.externalstorage.documents/tree/primary%3ABooks",
+                "document": "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2Fcuaderno.epub",
+                "missing": false
+            },
+            "percentRead": 0.9616304747883695,
+            "textLength": 10868
+        }
+    ]
+}

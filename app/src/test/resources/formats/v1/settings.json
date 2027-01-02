@@ -1,0 +1,31 @@
+{
+    "version": 1,
+    "reading": {
+        "textSizeSp": 22,
+        "lineSpacing": 1.5,
+        "margins": "wide",
+        "font": "open_dyslexic",
+        "theme": "sepia",
+        "pageAnimation": false,
+        "progressIndicator": false
+    },
+    "reminders": {
+        "enabled": true,
+        "times": [
+            "08:30",
+            "19:05"
+        ],
+        "quietHours": {
+            "start": "22:00",
+            "end": "08:00"
+        }
+    },
+    "content": {
+        "categories": [
+            "filosofia"
+        ],
+        "durations": [
+            20
+        ]
+    }
+}
