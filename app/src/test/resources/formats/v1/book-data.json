@@ -1,0 +1,91 @@
+{
+    "version": 1,
+    "bookId": "sha256:197e8a803bea810b09b830ec6e54401b",
+    "title": "Cuaderno de prueba",
+    "author": "Miguel de Cervantes, D-TOX",
+    "source": {
+        "name": "197e8a803bea810b09b830ec6e54401b.epub",
+        "addedAt": "2027-01-02T02:43:11.139744272Z"
+    },
+    "progress": {
+        "anchor": {
+            "chapter": 1,
+            "block": 0,
+            "offset": 0,
+            "quote": "Versos"
+        },
+        "percent": 0.9616304747883695,
+        "updatedAt": "2027-01-02T02:43:11.220896377Z",
+        "finished": false
+    },
+    "annotations": [
+        {
+            "id": "f967e007-7218-420c-b0e6-59d31cace532",
+            "type": "highlight",
+            "start": {
+                "chapter": 0,
+                "block": 2,
+                "offset": 162,
+                "quote": "galgo corredor. Una olla de algo más vac"
+            },
+            "end": {
+                "chapter": 0,
+                "block": 2,
+                "offset": 176
+            },
+            "text": "galgo corredor",
+            "note": null,
+            "createdAt": "2027-01-02T02:43:11.151558652Z",
+            "updatedAt": "2027-01-02T02:43:11.151558652Z"
+        },
+        {
+            "id": "491dbc90-24b7-47ec-ac0e-b071b6016b35",
+            "type": "highlight",
+            "start": {
+                "chapter": 1,
+                "block": 3,
+                "offset": 0,
+                "quote": "un libro a medio leer;"
+            },
+            "end": {
+                "chapter": 1,
+                "block": 3,
+                "offset": 22
+            },
+            "text": "un libro a medio leer;",
+            "note": "El de la mesilla.\nVolver «mañana» 📖",
+            "createdAt": "2027-01-02T02:43:11.188917650Z",
+            "updatedAt": "2027-01-02T02:43:11.188917650Z"
+        },
+        {
+            "id": "f1c072da-6d2a-4dbe-a913-93011feac4f0",
+            "type": "bookmark",
+            "start": {
+                "chapter": 1,
+                "block": 0,
+                "offset": 0,
+                "quote": "Versos"
+            },
+            "end": null,
+            "text": null,
+            "note": null,
+            "createdAt": "2027-01-02T02:43:11.194713232Z",
+            "updatedAt": "2027-01-02T02:43:11.194713232Z"
+        },
+        {
+            "id": "f9fd0135-1387-4f64-b239-922f887db79e",
+            "type": "note",
+            "start": {
+                "chapter": 2,
+                "block": 2,
+                "offset": 0,
+                "quote": "El hidalgo vivía de lanza en astillero1 "
+            },
+            "end": null,
+            "text": null,
+            "note": "Nota sin subrayado",
+            "createdAt": "2027-01-02T02:43:11.201716911Z",
+            "updatedAt": "2027-01-02T02:43:11.201716911Z"
+        }
+    ]
+}

@@ -2,6 +2,8 @@
 
 Principio: **los archivos son la fuente de verdad**. Cualquier base de datos local (índice de biblioteca) es una caché reconstruible.
 
+`app/src/test/resources/formats/v1/` guarda un ejemplo de cada archivo de la versión 1 (§4, §5, §7, §8, §9 y §11), escrito por la propia app. `VersionOneDataTest` comprueba que se siguen leyendo enteros. No se editan: si un formato cambia, se añade otra carpeta con los ejemplos nuevos.
+
 ## 1. Modelo de documento interno
 
 Cualquier formato de entrada (EPUB, TXT, MD, PDF) se convierte a este modelo. El lector y el paginador solo conocen este modelo.

@@ -8,3 +8,5 @@ node_modules/
 *.kt
 *.kts
 app/src/test/resources/corpus/files/
+# Exactly as the app wrote them.
+app/src/test/resources/formats/

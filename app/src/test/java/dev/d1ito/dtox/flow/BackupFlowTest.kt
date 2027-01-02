@@ -1,20 +1,14 @@
 package dev.d1ito.dtox.flow
 
-import dev.d1ito.dtox.data.export.UserDataExporter
-import dev.d1ito.dtox.data.export.UserDataImporter
 import dev.d1ito.dtox.data.importing.SmallBook
-import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.BookAnnotation
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.time.Clock
 
 /** Moving to a new phone with a backup: what was read and written must arrive whole. */
 class BackupFlowTest {
@@ -42,8 +36,8 @@ class BackupFlowTest {
 
     @Test
     fun aBackupWithBooks_bringsTheWholeLibrary() {
-        oldPhone.exportBackup(includeBooks = true)
-        newPhone.importBackup()
+        oldPhone.exportBackup(backup, includeBooks = true)
+        newPhone.importBackup(backup)
 
         val (before, after) =
             listOf(oldPhone, newPhone).map { app ->
@@ -58,8 +52,8 @@ class BackupFlowTest {
 
     @Test
     fun aBackupWithoutBooks_isRecoveredWhenTheSameFileIsAdded() {
-        oldPhone.exportBackup(includeBooks = false)
-        newPhone.importBackup()
+        oldPhone.exportBackup(backup, includeBooks = false)
+        newPhone.importBackup(backup)
         assertTrue(
             newPhone.library.state.value.books
                 .isEmpty(),
@@ -72,11 +66,11 @@ class BackupFlowTest {
 
     @Test
     fun importingTheSameBackupTwice_changesNothing() {
-        oldPhone.exportBackup(includeBooks = true)
-        newPhone.importBackup()
+        oldPhone.exportBackup(backup, includeBooks = true)
+        newPhone.importBackup(backup)
         val books = newPhone.library.state.value.books
 
-        newPhone.importBackup()
+        newPhone.importBackup(backup)
 
         assertEquals(books, newPhone.library.state.value.books)
         newPhone.reader.open(books.single().bookIdentifier)
@@ -97,31 +91,4 @@ class BackupFlowTest {
 
     private fun RunningApp.storedAnnotations(): List<BookAnnotation> =
         checkNotNull(reader.annotations.annotations.value)
-
-    private fun RunningApp.exportBackup(includeBooks: Boolean) {
-        val exporter =
-            UserDataExporter(
-                filesDirectory = filesDirectory,
-                bookDataStorage = container.bookDataFolder::currentStorage,
-                ioDispatcher = Dispatchers.Unconfined,
-                clock = Clock.systemUTC(),
-                appVersionName = { "1.0.0" },
-            )
-        runBlocking { exporter.export(includeBooks, backup::outputStream) }.getOrThrow()
-    }
-
-    private fun RunningApp.importBackup() {
-        val importer =
-            UserDataImporter(
-                bookDataStore = container.bookDataStore,
-                libraryIndex = container.libraryIndex,
-                importLibraryBook = { content, fileName ->
-                    container.bookImporter
-                        .import(content, fileName, null)
-                        .map { imported -> imported.newLibraryEntry() }
-                },
-                ioDispatcher = Dispatchers.Unconfined,
-            )
-        runBlocking { importer.import(backup::inputStream) }.getOrThrow()
-    }
 }
