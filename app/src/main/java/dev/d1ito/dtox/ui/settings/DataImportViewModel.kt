@@ -11,7 +11,6 @@ import dev.d1ito.dtox.data.export.UserDataImportError
 import dev.d1ito.dtox.data.export.UserDataImporter
 import dev.d1ito.dtox.data.importing.newLibraryEntry
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,7 +87,7 @@ class DataImportViewModel(
                                 ioDispatcher = container.dispatchers.io,
                             ),
                         openSource = { source -> openForReading(context, source) },
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

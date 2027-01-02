@@ -9,7 +9,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.export.UserDataExporter
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,7 +87,7 @@ class DataExportViewModel(
                                 },
                             ),
                         openDestination = { destination -> openForWriting(context, destination) },
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

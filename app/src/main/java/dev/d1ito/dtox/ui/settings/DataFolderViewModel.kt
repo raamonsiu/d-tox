@@ -13,7 +13,6 @@ import dev.d1ito.dtox.data.storage.FolderAccess
 import dev.d1ito.dtox.data.storage.PersistableFolderAccess
 import dev.d1ito.dtox.domain.WatchedFolder
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -115,7 +114,7 @@ class DataFolderViewModel(
                                 READ_AND_WRITE_ACCESS,
                             ),
                         watchedFolders = { container.watchedFolderStore.folders.first() },
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

@@ -35,32 +35,7 @@ import dev.d1ito.dtox.data.storage.SettingsDocument
 import dev.d1ito.dtox.data.storage.SyncedAtomicFileWriter
 import dev.d1ito.dtox.data.storage.WatchedFolderStore
 import dev.d1ito.dtox.domain.BookIdentifier
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import java.io.File
-
-/**
- * Coroutine dispatchers used by the app, injected so tests can replace them.
- *
- * @property io blocking file and stream work.
- * @property computation CPU-bound work such as pagination.
- * @property main UI state updates, e.g. in ViewModels.
- */
-data class AppDispatchers(
-    val io: CoroutineDispatcher,
-    val computation: CoroutineDispatcher,
-    val main: CoroutineDispatcher,
-) {
-    companion object {
-        /** The production dispatchers. */
-        val Production =
-            AppDispatchers(
-                io = Dispatchers.IO,
-                computation = Dispatchers.Default,
-                main = Dispatchers.Main.immediate,
-            )
-    }
-}
 
 /**
  * Every app-wide dependency, created in one place (manual dependency injection, D-32).

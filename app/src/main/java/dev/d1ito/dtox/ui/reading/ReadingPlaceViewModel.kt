@@ -9,7 +9,6 @@ import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +55,7 @@ class ReadingPlaceViewModel(
                     ReadingPlaceViewModel(
                         container.libraryIndex.entries,
                         finder::placeIn,
-                        CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        container.dispatchers.newMainScope(),
                     )
                 }
             }
