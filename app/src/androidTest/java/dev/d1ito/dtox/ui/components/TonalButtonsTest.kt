@@ -13,11 +13,11 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,7 +27,7 @@ private val labels = listOf("Seguir leyendo", "Vigilar una carpeta", "Cancelar")
 
 class TonalButtonsTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     @Test
     fun everyButton_isAButton_andRunsItsAction() {

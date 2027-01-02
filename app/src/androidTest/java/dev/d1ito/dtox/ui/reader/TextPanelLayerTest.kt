@@ -10,11 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,7 +25,7 @@ private const val PANEL = "panel"
 
 class TextPanelLayerTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private var closings = 0
 

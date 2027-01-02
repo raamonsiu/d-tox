@@ -2,12 +2,12 @@ package dev.d1ito.dtox.ui.library
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.data.storage.FolderSource
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
@@ -23,7 +23,7 @@ private val novels = WatchedFolder("content://provider/tree/primary%3ANovelas")
 @RunWith(AndroidJUnit4::class)
 class LibraryFolderScanContentTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private fun text(resource: Int): String =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resource)

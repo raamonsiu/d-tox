@@ -5,8 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.domain.ReadingSettings
@@ -28,7 +28,7 @@ private const val FIRST_WORD = "Comienzo"
 /** The page on screen while its theme or its text settings change. */
 class ReaderLookChangeTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private val dispatcher = PausableDispatcher()
     private val shownPages = mutableListOf<Page>()

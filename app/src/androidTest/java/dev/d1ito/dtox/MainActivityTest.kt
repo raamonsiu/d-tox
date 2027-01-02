@@ -1,5 +1,6 @@
 package dev.d1ito.dtox
 
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -16,6 +17,7 @@ import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.ui.AppSection
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -27,10 +29,11 @@ private const val BOOK_TEXT = "Una frase escrita solo para esta prueba."
 private const val SCREEN_TIMEOUT_MILLIS = 10_000L
 
 /** The real app, with its real dependencies, from its launch. */
+@OptIn(ExperimentalTestApi::class) // The rule redraws on the main thread: see createScreenRule.
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createAndroidComposeRule<MainActivity>(StandardTestDispatcher())
 
     private val container get() = (composeRule.activity.application as DtoxApplication).container
     private var addedBook: BookIdentifier? = null

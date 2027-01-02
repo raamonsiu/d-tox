@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.ReminderSettings
 import dev.d1ito.dtox.domain.ReminderSettingsError
 import dev.d1ito.dtox.ui.components.StepperRow
@@ -42,7 +42,7 @@ import java.time.format.FormatStyle
 @RunWith(AndroidJUnit4::class)
 class ReminderSettingsSectionTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private var settings by mutableStateOf(ReminderSettings.Default)
     private var rejectedChange by mutableStateOf<ReminderSettingsError?>(null)

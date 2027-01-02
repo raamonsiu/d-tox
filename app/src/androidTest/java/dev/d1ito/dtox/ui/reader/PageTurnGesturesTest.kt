@@ -3,13 +3,13 @@ package dev.d1ito.dtox.ui.reader
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.ui.theme.DTOXTheme
@@ -26,7 +26,7 @@ private const val PAGINATION_TIMEOUT_MILLIS = 10_000L
 @RunWith(AndroidJUnit4::class)
 class PageTurnGesturesTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private val asked = mutableListOf<String>()
 

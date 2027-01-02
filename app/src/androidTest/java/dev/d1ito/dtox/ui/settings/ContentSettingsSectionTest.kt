@@ -6,12 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.feed.ContentPreferences
 import dev.d1ito.dtox.domain.feed.ShortReadCategory
 import dev.d1ito.dtox.domain.feed.ShortReadDuration
@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ContentSettingsSectionTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private var preferences by mutableStateOf(ContentPreferences.Default)
 

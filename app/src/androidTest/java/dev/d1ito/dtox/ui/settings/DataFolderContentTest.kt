@@ -5,12 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.data.storage.BookDataLocation
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import org.junit.Assert.assertEquals
@@ -23,7 +23,7 @@ private const val SYNC_URI = "content://com.android.externalstorage.documents/tr
 @RunWith(AndroidJUnit4::class)
 class DataFolderContentTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private var location: BookDataLocation by mutableStateOf(BookDataLocation.Internal)
     private var status by mutableStateOf(DataFolderStatus.IDLE)

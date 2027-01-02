@@ -2,13 +2,13 @@ package dev.d1ito.dtox.ui.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.WatchedFolder
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import org.junit.Assert.assertEquals
@@ -21,7 +21,7 @@ private const val TREE = "content://com.android.externalstorage.documents/tree/"
 @RunWith(AndroidJUnit4::class)
 class DataSettingsContentTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private val books = WatchedFolder(TREE + "primary%3ADocuments%2FBooks")
     private val papers = WatchedFolder(TREE + "primary%3APapers")
