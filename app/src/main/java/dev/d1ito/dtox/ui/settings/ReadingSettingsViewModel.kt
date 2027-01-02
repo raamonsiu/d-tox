@@ -1,10 +1,6 @@
 package dev.d1ito.dtox.ui.settings
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.storage.ReadingSettingsStore
 import dev.d1ito.dtox.domain.ReadingSettings
 import kotlinx.coroutines.CoroutineScope
@@ -42,18 +38,5 @@ class ReadingSettingsViewModel(
     fun change(edit: ReadingSettings.() -> Result<ReadingSettings>) {
         val edited = settings.value?.edit()?.getOrNull() ?: return
         scope.launch { mutableSaveFailed.value = store.update(edited).isFailure }
-    }
-
-    companion object {
-        /** @return a factory that builds the ViewModel with the container's settings store. */
-        fun factory(container: AppContainer): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    ReadingSettingsViewModel(
-                        store = container.readingSettingsStore,
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
     }
 }

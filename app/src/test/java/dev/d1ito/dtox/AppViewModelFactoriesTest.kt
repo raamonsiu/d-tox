@@ -7,6 +7,13 @@ import dev.d1ito.dtox.data.storage.FakeDocumentTree
 import dev.d1ito.dtox.ui.library.LibraryViewModel
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
+import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
+import dev.d1ito.dtox.ui.settings.DataExportViewModel
+import dev.d1ito.dtox.ui.settings.DataFolderViewModel
+import dev.d1ito.dtox.ui.settings.DataImportViewModel
+import dev.d1ito.dtox.ui.settings.ReadingSettingsViewModel
+import dev.d1ito.dtox.ui.settings.ReminderSettingsViewModel
+import dev.d1ito.dtox.ui.settings.WatchedFoldersViewModel
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
@@ -19,9 +26,10 @@ class AppViewModelFactoriesTest {
     val temporaryFolder = TemporaryFolder()
 
     private val factories by lazy {
+        val filesDirectory = temporaryFolder.newFolder("files")
         val container =
             DefaultAppContainer(
-                filesDirectory = temporaryFolder.newFolder("files"),
+                filesDirectory = filesDirectory,
                 cacheDirectory = temporaryFolder.newFolder("cache"),
                 documentTreeOf = { FakeDocumentTree() },
                 dispatchers =
@@ -31,7 +39,7 @@ class AppViewModelFactoriesTest {
                         Dispatchers.Unconfined,
                     ),
             )
-        AppViewModelFactories(container, FakePlatformServices())
+        AppViewModelFactories(container, FakePlatformServices(filesDirectory))
     }
 
     @Test
@@ -39,6 +47,13 @@ class AppViewModelFactoriesTest {
         assertNotNull(created<LibraryViewModel>(factories.library))
         assertNotNull(created<ReadingPlaceViewModel>(factories.readingPlace))
         assertNotNull(created<AnnotationExportViewModel>(factories.annotationExport))
+        assertNotNull(created<ReadingSettingsViewModel>(factories.readingSettings))
+        assertNotNull(created<ContentPreferencesViewModel>(factories.contentPreferences))
+        assertNotNull(created<ReminderSettingsViewModel>(factories.reminderSettings))
+        assertNotNull(created<WatchedFoldersViewModel>(factories.watchedFolders))
+        assertNotNull(created<DataFolderViewModel>(factories.dataFolder))
+        assertNotNull(created<DataExportViewModel>(factories.dataExport))
+        assertNotNull(created<DataImportViewModel>(factories.dataImport))
     }
 
     private inline fun <reified Model : ViewModel> created(

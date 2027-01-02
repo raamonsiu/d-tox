@@ -1,27 +1,13 @@
 package dev.d1ito.dtox.ui.settings
 
-import android.content.Context
-import android.net.Uri
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.export.UserDataExporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.FileNotFoundException
 import java.io.OutputStream
-import java.time.Clock
-
-/** Recorded in the manifest when the installed version cannot be read. */
-private const val UNKNOWN_VERSION = "unknown"
-
-/** Truncates the chosen document before writing, so no bytes of an older file remain. */
-private const val TRUNCATING_WRITE_MODE = "wt"
 
 /** Where the export of the user data stands, for the line the settings screen shows. */
 enum class ExportStatus { IDLE, RUNNING, EXPORTED, FAILED }
@@ -62,42 +48,5 @@ class DataExportViewModel(
             mutableStatus.value =
                 if (result.isSuccess) ExportStatus.EXPORTED else ExportStatus.FAILED
         }
-    }
-
-    companion object {
-        /**
-         * @param context the application context: its `files/`, version and content resolver.
-         * @return a factory that builds the ViewModel for the app's data.
-         */
-        fun factory(
-            container: AppContainer,
-            context: Context,
-        ): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    DataExportViewModel(
-                        exporter =
-                            UserDataExporter(
-                                filesDirectory = context.filesDir,
-                                bookDataStorage = container.bookDataFolder::currentStorage,
-                                ioDispatcher = container.dispatchers.io,
-                                clock = Clock.systemUTC(),
-                                appVersionName = {
-                                    installedVersionName(context).getOrDefault(UNKNOWN_VERSION)
-                                },
-                            ),
-                        openDestination = { destination -> openForWriting(context, destination) },
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
-
-        /** @throws FileNotFoundException when the document cannot be opened. */
-        private fun openForWriting(
-            context: Context,
-            destination: String,
-        ): OutputStream =
-            context.contentResolver.openOutputStream(Uri.parse(destination), TRUNCATING_WRITE_MODE)
-                ?: throw FileNotFoundException("The chosen document cannot be opened")
     }
 }

@@ -1,10 +1,6 @@
 package dev.d1ito.dtox.ui.settings
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.storage.BookDataLocation
 import dev.d1ito.dtox.data.storage.FolderAccess
 import dev.d1ito.dtox.data.storage.WatchedFolderStore
@@ -78,26 +74,4 @@ class WatchedFoldersViewModel(
 
     private suspend fun isDataFolder(folder: WatchedFolder): Boolean =
         dataFolderLocation() == BookDataLocation.Folder(folder.treeUri)
-
-    companion object {
-        /**
-         * @param folderAccess built from the application's content resolver, which the container
-         *   does not hold.
-         * @return a factory that builds the ViewModel with the container's folder store.
-         */
-        fun factory(
-            container: AppContainer,
-            folderAccess: FolderAccess,
-        ): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    WatchedFoldersViewModel(
-                        store = container.watchedFolderStore,
-                        folderAccess = folderAccess,
-                        dataFolderLocation = container.bookDataFolder::currentLocation,
-                        scope = container.dispatchers.newMainScope(),
-                    )
-                }
-            }
-    }
 }
