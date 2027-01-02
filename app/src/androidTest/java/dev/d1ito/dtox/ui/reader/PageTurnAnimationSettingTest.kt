@@ -3,12 +3,12 @@ package dev.d1ito.dtox.ui.reader
 import android.provider.Settings
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
@@ -33,7 +33,7 @@ private const val RIGHT_EDGE_TAP_FRACTION = 0.9f
 @RunWith(AndroidJUnit4::class)
 class PageTurnAnimationSettingTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private val settledPages = mutableListOf<Anchor>()
 

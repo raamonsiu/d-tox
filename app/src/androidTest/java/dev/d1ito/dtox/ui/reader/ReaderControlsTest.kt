@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.ui.theme.DTOXTheme
@@ -40,7 +40,7 @@ private const val PAGINATION_TIMEOUT_MILLIS = 10_000L
 @RunWith(AndroidJUnit4::class)
 class ReaderControlsTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private val calls = mutableListOf<String>()
 

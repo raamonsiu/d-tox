@@ -7,9 +7,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.Block
 import dev.d1ito.dtox.domain.Chapter
@@ -31,7 +31,7 @@ private const val WORD_NUMBER_DIGITS = 4
 @RunWith(AndroidJUnit4::class)
 class ReaderFontChangeTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private var settings by mutableStateOf(ReadingSettings.Default)
 

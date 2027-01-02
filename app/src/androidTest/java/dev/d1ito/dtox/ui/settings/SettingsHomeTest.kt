@@ -6,12 +6,12 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.data.storage.BookDataLocation
 import dev.d1ito.dtox.domain.ReadingFont
 import dev.d1ito.dtox.domain.ReadingSettings
@@ -31,7 +31,7 @@ private const val TREE = "content://com.android.externalstorage.documents/tree/p
 @RunWith(AndroidJUnit4::class)
 class SettingsHomeTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private fun text(resource: Int): String =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resource)

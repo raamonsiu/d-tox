@@ -1,12 +1,12 @@
 package dev.d1ito.dtox.ui.reading
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
+import dev.d1ito.dtox.createScreenRule
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.ui.library.LibraryActions
@@ -18,7 +18,7 @@ import org.junit.Test
 
 class ContinueReadingContentTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createScreenRule()
 
     private val opened = mutableListOf<String>()
     private var libraryRequests = 0
