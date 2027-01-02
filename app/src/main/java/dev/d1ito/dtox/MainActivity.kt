@@ -341,19 +341,20 @@ private fun ReadingWithControls(
                 },
             )
         ReaderOverlay.ORIGINAL_PDF ->
-            OriginalPdfHost(state.book.identifier, setup, onBack = showPages)
+            OriginalPdfHost(state.book, setup, onBack = showPages)
     }
 }
 
-/** The original PDF of the book in [identifier], opened once while it is shown. */
+/** The original PDF of [book], opened once while it is shown. */
 @Composable
 private fun OriginalPdfHost(
-    identifier: BookIdentifier,
+    book: Book,
     setup: ReadingSetup,
     onBack: () -> Unit,
 ) {
     OriginalPdfScreen(
-        originalPdf = remember(identifier) { setup.originalPdfOf(identifier) },
+        originalPdf = remember(book.identifier) { setup.originalPdfOf(book.identifier) },
+        bookTitle = book.metadata.title,
         pageAnimationSetting = setup.settings.pageAnimation,
         onBack = onBack,
     )

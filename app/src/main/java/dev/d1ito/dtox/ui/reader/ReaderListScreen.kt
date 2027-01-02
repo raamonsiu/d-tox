@@ -25,8 +25,8 @@ import dev.d1ito.dtox.ui.components.BackRow
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing
 
-/** On a lower screen, as a phone on its side, the title leaves its room to the list. */
-private val lowestScreenWithTitle = 480.dp
+/** A lower screen, as a phone on its side, leaves the room of its titles to the content. */
+internal val lowestRoomyScreen = 480.dp
 
 /**
  * The way back from a screen over the book to its pages.
@@ -57,7 +57,7 @@ internal fun ReaderListScreen(
             .background(DTOXTheme.palette.background)
             .semantics { paneTitle = title },
     ) {
-        val hasRoomForTitle = maxHeight >= lowestScreenWithTitle
+        val hasRoomForTitle = maxHeight >= lowestRoomyScreen
         Column(
             Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing)

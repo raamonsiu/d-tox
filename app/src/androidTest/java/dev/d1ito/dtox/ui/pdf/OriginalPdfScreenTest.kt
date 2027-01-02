@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
@@ -13,7 +15,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
@@ -27,6 +32,7 @@ import org.junit.runner.RunWith
 import java.io.IOException
 
 private const val PAGE_COUNT = 3
+private const val BOOK_TITLE = "Don Quijote"
 private const val TIMEOUT_MILLIS = 10_000L
 
 /** Pages of plain colour, so no PDF file is needed. */
@@ -73,6 +79,15 @@ class OriginalPdfScreenTest {
     private fun pageDescription(number: Int): String =
         text(R.string.original_pdf_page_description).format(number)
 
+    private fun shownPage(number: Int): String =
+        text(R.string.reader_progress_description).format(number, PAGE_COUNT)
+
+    private fun awaitPage(number: Int) {
+        composeRule.waitUntil(TIMEOUT_MILLIS) {
+            composeRule.onAllNodesWithContentDescriptionCount(pageDescription(number)) > 0
+        }
+    }
+
     private fun show(
         originalPdf: OriginalPdf,
         onBack: () -> Unit = {},
@@ -81,6 +96,7 @@ class OriginalPdfScreenTest {
             DTOXTheme {
                 OriginalPdfScreen(
                     originalPdf,
+                    BOOK_TITLE,
                     pageAnimationSetting = false,
                     onBack = onBack,
                 )
@@ -95,19 +111,43 @@ class OriginalPdfScreenTest {
             composeRule.onAllNodesWithContentDescriptionCount(pageDescription(1)) > 0
         }
         composeRule.onNodeWithContentDescription(pageDescription(1)).assertIsDisplayed()
-        composeRule.onNodeWithText("1 / $PAGE_COUNT").assertIsDisplayed()
+        composeRule.onNodeWithText(shownPage(1)).assertIsDisplayed()
 
         composeRule.onRoot().performTouchInput { click(Offset(width * 0.9f, height / 2f)) }
 
         composeRule.waitUntil(TIMEOUT_MILLIS) {
             composeRule.onAllNodesWithContentDescriptionCount(pageDescription(2)) > 0
         }
-        composeRule.onNodeWithText("2 / $PAGE_COUNT").assertIsDisplayed()
+        composeRule.onNodeWithText(shownPage(2)).assertIsDisplayed()
     }
 
     @Test
-    fun aPdfThatCannotBeOpened_showsAMessage() {
-        show(FakeOriginalPdf(opens = false))
+    fun theSlider_goesToAPage_andSaysHowManyAreLeft() {
+        show(FakeOriginalPdf())
+        awaitPage(1)
+
+        composeRule
+            .onNodeWithContentDescription(text(R.string.original_pdf_page_slider))
+            .performSemanticsAction(SemanticsActions.SetProgress) { moveTo ->
+                moveTo(PAGE_COUNT.toFloat())
+            }
+
+        awaitPage(PAGE_COUNT)
+        composeRule.onNodeWithText(shownPage(PAGE_COUNT)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.reader_last_page)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aPdfThatCannotBeOpened_showsAMessage_andTheWayBack() {
+        var returns = 0
+        show(FakeOriginalPdf(opens = false), onBack = { returns++ })
+
+        composeRule.onNodeWithText(BOOK_TITLE).assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription(text(R.string.original_pdf_back_to_text))
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, returns)
 
         composeRule.onNodeWithText(text(R.string.original_pdf_unavailable)).assertIsDisplayed()
     }
@@ -117,7 +157,7 @@ class OriginalPdfScreenTest {
         val pdf = FakeOriginalPdf()
         var visible by mutableStateOf(true)
         composeRule.setContent {
-            DTOXTheme { if (visible) OriginalPdfScreen(pdf, false) {} }
+            DTOXTheme { if (visible) OriginalPdfScreen(pdf, BOOK_TITLE, false) {} }
         }
         composeRule.waitForIdle()
 
