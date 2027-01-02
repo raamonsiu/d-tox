@@ -81,6 +81,34 @@ fun Page.anchorRangeBetween(
 fun AnchorRange.extendedTo(position: Anchor): Result<AnchorRange> =
     AnchorRange.create(minOf(start, position), maxOf(end, position))
 
+/** Each of the two ends of a range of text. */
+enum class RangeEnd { START, END }
+
+/**
+ * [range] with one of its ends taken to [position], as when dragging a selection handle; the other
+ * end does not move.
+ *
+ * @return the new range, or [range] itself if it would show no text on this page: an end never
+ *   reaches or passes the other one.
+ */
+fun Page.movingEnd(
+    chapter: Chapter,
+    range: AnchorRange,
+    end: RangeEnd,
+    position: PagePosition,
+): AnchorRange {
+    val reached = anchorAt(chapter, position).getOrNull() ?: return range
+    val moved =
+        when (end) {
+            RangeEnd.START -> AnchorRange.create(reached, range.end)
+            RangeEnd.END -> AnchorRange.create(range.start, reached)
+        }
+    val showsText = { candidate: AnchorRange ->
+        fragments.indices.any { index -> drawnRangeOf(index, chapter.index, candidate) != null }
+    }
+    return moved.getOrNull()?.takeIf(showsText) ?: range
+}
+
 /**
  * The part of [range] drawn in one fragment of this page of chapter [chapterIndex]; the range may
  * start or end on other pages.

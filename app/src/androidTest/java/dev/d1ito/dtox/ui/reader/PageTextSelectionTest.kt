@@ -1,5 +1,6 @@
 package dev.d1ito.dtox.ui.reader
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,15 +11,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -88,6 +92,49 @@ class PageTextSelectionTest {
         assertEquals(anchor(0, 0), crossing?.start?.withoutQuote())
         assertEquals(1, crossing?.end?.block)
         assertTrue("${crossing?.end}", (crossing?.end?.offset ?: 0) in 1 until SECOND.length)
+    }
+
+    @Test
+    fun eachHandle_movesOnlyItsEnd_andNeverPastTheOther() {
+        val reported = showSelectablePage()
+        val first = boundsOf(FIRST)
+        val second = boundsOf(SECOND)
+        composeRule.onRoot().performTouchInput { longClick(first.center) }
+        composeRule.waitForIdle()
+        val word = requireNotNull(reported.last())
+
+        dragHandle(R.string.reader_selection_end, second.center)
+        val longer = requireNotNull(reported.last())
+        assertEquals(word.start, longer.start)
+        assertEquals(1, longer.end.block)
+
+        dragHandle(R.string.reader_selection_start, Offset(first.left, first.top))
+        val widest = requireNotNull(reported.last())
+        assertEquals(anchor(0, 0), widest.start.withoutQuote())
+        assertEquals(longer.end, widest.end)
+
+        dragHandle(R.string.reader_selection_start, Offset(second.right, second.bottom))
+        val narrowed = requireNotNull(reported.last())
+        assertEquals(longer.end, narrowed.end)
+        assertTrue("$narrowed", narrowed.start < narrowed.end)
+    }
+
+    @Test
+    fun handles_haveAWholeTouchTarget_andATouchDoesNotClearTheSelection() {
+        val reported = showSelectablePage()
+        val first = boundsOf(FIRST)
+        composeRule.onRoot().performTouchInput { longClick(first.center) }
+
+        listOf(R.string.reader_selection_start, R.string.reader_selection_end).forEach { handle ->
+            composeRule
+                .onNodeWithContentDescription(textOf(handle))
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+                .performTouchInput { click() }
+        }
+        composeRule.waitForIdle()
+
+        assertTrue("$reported", reported.last() != null)
     }
 
     @Test
@@ -187,7 +234,8 @@ class PageTextSelectionTest {
         composeRule.onRoot().performTouchInput {
             longPressAndDrag(center, Offset(width * 0.05f, centerY))
         }
-        composeRule.onRoot().performTouchInput { click(center) }
+        // Away from the handles, which are around the center.
+        composeRule.onRoot().performTouchInput { click(Offset(centerX, height * 0.25f)) }
         composeRule.waitForIdle()
         assertEquals(0, settledPages)
         assertEquals(0, centerTaps)
@@ -248,13 +296,24 @@ class PageTextSelectionTest {
         return reported
     }
 
-    private fun highlightLabel(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(
-            R.string.reader_highlight,
-        )
+    private fun highlightLabel(): String = textOf(R.string.reader_highlight)
 
-    private fun noteLabel(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.reader_note)
+    private fun noteLabel(): String = textOf(R.string.reader_note)
+
+    private fun textOf(
+        @StringRes text: Int,
+    ): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(text)
+
+    /** Drags the handle described as [description] from its dot to [destination] of the root. */
+    private fun dragHandle(
+        @StringRes description: Int,
+        destination: Offset,
+    ) {
+        val handle = composeRule.onNodeWithContentDescription(textOf(description))
+        val dot = handle.fetchSemanticsNode().boundsInRoot.center
+        composeRule.onRoot().performTouchInput { swipe(dot, destination) }
+        composeRule.waitForIdle()
+    }
 
     private fun boundsOf(text: String): Rect =
         composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot

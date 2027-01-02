@@ -114,6 +114,48 @@ class PageAnchorsTest {
     }
 
     @Test
+    fun movingAnEnd_leavesTheOtherWhereItWas() {
+        val selection = page.anchorRangeBetween(chapter, PagePosition(0, 6), PagePosition(0, 8))
+        val word = selection.getOrThrow()
+
+        val longer = page.movingEnd(chapter, word, RangeEnd.END, PagePosition(2, 3))
+        val shorter = page.movingEnd(chapter, longer, RangeEnd.END, PagePosition(0, 7))
+        val earlier = page.movingEnd(chapter, word, RangeEnd.START, PagePosition(0, 0))
+
+        assertEquals(word.start, longer.start)
+        assertEquals(anchor(3, 3), longer.end)
+        assertEquals(range(word.start, anchor(1, firstShown + 7)), shorter)
+        assertEquals(word.end, earlier.end)
+        assertEquals(page.anchorAt(chapter, PagePosition(0, 0)).getOrThrow(), earlier.start)
+    }
+
+    @Test
+    fun anEndThatReachesOrPassesTheOther_staysWhereItWas() {
+        val word =
+            page.anchorRangeBetween(chapter, PagePosition(0, 6), PagePosition(0, 8)).getOrThrow()
+
+        listOf(
+            RangeEnd.START to PagePosition(0, 8),
+            RangeEnd.START to PagePosition(2, 3),
+            RangeEnd.END to PagePosition(0, 6),
+            RangeEnd.END to PagePosition(0, 0),
+        ).forEach { (end, position) ->
+            assertEquals("$end to $position", word, page.movingEnd(chapter, word, end, position))
+        }
+    }
+
+    @Test
+    fun anEndThatWouldLeaveOnlyTheGapBetweenBlocks_staysWhereItWas() {
+        val endOfFirst = PagePosition(0, FIRST.length - firstShown)
+        val acrossBlocks =
+            page.anchorRangeBetween(chapter, endOfFirst, PagePosition(2, 3)).getOrThrow()
+
+        val moved = page.movingEnd(chapter, acrossBlocks, RangeEnd.END, PagePosition(2, 0))
+
+        assertEquals(acrossBlocks, moved)
+    }
+
+    @Test
     fun drawnRange_coversEachFragmentOfACrossBlockSelection() {
         val selection = range(anchor(1, FIRST.indexOf("restituirá")), anchor(3, "Seguirá".length))
 

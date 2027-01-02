@@ -26,8 +26,8 @@ import dev.d1ito.dtox.ui.theme.Spacing
 
 private val dividerThickness = 1.dp
 
-/** Kept free between the actions and the selected text. */
-private val clearance = Spacing.small
+/** Kept free between the actions and the selected text, for the dot of its handle. */
+private val clearance = handleDotSize + Spacing.tiny
 
 /** Where [SelectionActions] go on the page area. */
 enum class HighlightBarPlacement { BOTTOM, TOP }

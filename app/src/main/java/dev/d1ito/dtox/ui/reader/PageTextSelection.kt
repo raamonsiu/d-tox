@@ -32,6 +32,7 @@ import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.domain.covers
 import dev.d1ito.dtox.pagination.Page
 import dev.d1ito.dtox.pagination.PagePosition
+import dev.d1ito.dtox.pagination.RangeEnd
 import dev.d1ito.dtox.pagination.anchorAt
 import dev.d1ito.dtox.pagination.anchorRangeBetween
 import dev.d1ito.dtox.pagination.drawnRangeOf
@@ -39,6 +40,7 @@ import dev.d1ito.dtox.pagination.drawnRangesOf
 import dev.d1ito.dtox.pagination.extendedTo
 import dev.d1ito.dtox.pagination.highlightShades
 import dev.d1ito.dtox.pagination.length
+import dev.d1ito.dtox.pagination.movingEnd
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing
 import kotlinx.coroutines.flow.drop
@@ -47,8 +49,8 @@ import kotlin.math.abs
 /**
  * [PageContent] where a long press selects the word under the finger and dragging without lifting
  * extends the selection, also across the blocks of the page. The selection is kept as an
- * [AnchorRange] and drawn from it in the theme highlight, without handles, toolbar or animation.
- * While text is selected a tap only clears it; turning the page drops it.
+ * [AnchorRange] and drawn from it in the theme highlight, without animation, and [SelectionHandles]
+ * change it. While text is selected a tap only clears it; turning the page drops it.
  *
  * @param highlights saved highlights of the book, in any chapter; the parts on this page are
  *   shaded the same way as the selection, which toggles that shade where it covers them.
@@ -56,9 +58,9 @@ import kotlin.math.abs
  * @param onHighlight highlights a selection; while text is selected it is offered as «Resaltar»
  *   in [SelectionActions] at the foot (or head) of the page area, which fills the height given,
  *   unless the selection already lies inside one of [highlights]. Tapping it clears the selection.
+ *   `null` offers no action, e.g. while annotations cannot be stored.
  * @param pageNotes the notes to mark with a dot on this page and how to write or read one; «Nota»
  *   joins «Resaltar» and also clears the selection.
- *   `null` offers no action, e.g. while annotations cannot be stored.
  */
 @Suppress("LongParameterList") // Six inputs plus the conventional Compose modifier.
 @Composable
@@ -93,6 +95,7 @@ internal fun SelectablePageContent(
                 .longPressSelectsText(selection),
             layouts,
         )
+        SelectionHandles(selection)
         ActionsFor(selection, highlights, onHighlight, pageNotes.onWrite)
     }
 }
@@ -212,14 +215,26 @@ class PlacedText(
         val bottom = layout.getLineBottom(layout.getLineForOffset(drawn.last))
         return (origin.y + top)..(origin.y + bottom)
     }
+
+    /** The side of the drawn [character] where a selection that has it at its [end] finishes. */
+    internal fun handlePlaceAt(
+        character: Int,
+        end: RangeEnd,
+    ): HandlePlace {
+        val box = layout.getBoundingBox(character)
+        val side = if (end == RangeEnd.START) box.left else box.right
+        // A space at the end of a line is laid out past the column.
+        val inColumn = side.coerceIn(0f, layout.size.width.toFloat())
+        return HandlePlace(origin.x + inColumn, linesSpanOf(character..character))
+    }
 }
 
 /**
- * The selection on one page: the word picked by the long press and the range grown from it by
- * dragging. Touch positions go to the nearest fragment text, so a finger in the gap between two
- * blocks still selects.
+ * The selection on one page: the word picked by the long press, the range grown from it by
+ * dragging and its ends moved with the handles. Touch positions go to the nearest fragment text,
+ * so a finger in the gap between two blocks still selects.
  */
-private class PageSelection(
+internal class PageSelection(
     val page: Page,
     val chapter: Chapter,
 ) {
@@ -249,6 +264,16 @@ private class PageSelection(
         range = extended?.getOrNull() ?: range
     }
 
+    /** Takes [end] to the character boundary nearest to [point]; some text stays selected. */
+    fun moveEnd(
+        end: RangeEnd,
+        point: Offset,
+    ) {
+        val selected = range ?: return
+        val position = positionAt(point) ?: return
+        range = page.movingEnd(chapter, selected, end, position)
+    }
+
     /**
      * @return the character boundary nearest to [point], limited to the fragment's own text (a
      *   separator draws glyphs that are not in its block), or `null` if the page has no text.
@@ -269,15 +294,35 @@ private class PageSelection(
      *   when nothing is selected or its text is not laid out.
      */
     fun selectedSpan(): ClosedFloatingPointRange<Float>? {
-        val selected = range ?: return null
-        val spans =
-            textLayouts.placedTexts().mapNotNull { placed ->
-                page
-                    .drawnRangeOf(placed.fragmentIndex, chapter.index, selected)
-                    ?.let(placed::linesSpanOf)
-            }
+        val spans = selectedTexts().map { (placed, drawn) -> placed.linesSpanOf(drawn) }
         if (spans.isEmpty()) return null
         return spans.minOf { span -> span.start }..spans.maxOf { span -> span.endInclusive }
+    }
+
+    /** @return where to draw the handle of [end]; `null` as in [selectedSpan]. */
+    fun handlePlaceOf(end: RangeEnd): HandlePlace? =
+        when (end) {
+            RangeEnd.START ->
+                selectedTexts().firstOrNull()?.let { (placed, drawn) ->
+                    placed.handlePlaceAt(drawn.first, end)
+                }
+            RangeEnd.END ->
+                selectedTexts().lastOrNull()?.let { (placed, drawn) ->
+                    placed.handlePlaceAt(drawn.last, end)
+                }
+        }
+
+    /** @return the texts of the page with something selected and the drawn offsets, in order. */
+    private fun selectedTexts(): List<Pair<PlacedText, IntRange>> {
+        val selected = range ?: return emptyList()
+        return textLayouts
+            .placedTexts()
+            .sortedBy { placed -> placed.fragmentIndex }
+            .mapNotNull { placed ->
+                page
+                    .drawnRangeOf(placed.fragmentIndex, chapter.index, selected)
+                    ?.let { drawn -> placed to drawn }
+            }
     }
 
     private fun nearestTextTo(point: Offset): PlacedText? =
