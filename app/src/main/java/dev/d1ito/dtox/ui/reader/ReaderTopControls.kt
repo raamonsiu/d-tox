@@ -43,7 +43,8 @@ import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.LineIcon
 import dev.d1ito.dtox.ui.theme.Spacing
 
-private val iconButtonSize = 56.dp
+/** The whole touch target of a [ControlIcon]. */
+internal val controlIconSize = 56.dp
 private val iconSize = 24.dp
 private const val TITLE_MAXIMUM_LINES = 2
 private val topSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -63,7 +64,7 @@ internal fun ReaderTopControls(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(topSides))
                 .padding(horizontal = Spacing.small, vertical = Spacing.medium),
     ) {
-        LeaveButton(onLeave)
+        LeaveButton(stringResource(R.string.reader_leave_book), onLeave)
         Text(
             text = bookTitle,
             style = DTOXTheme.typography.strong,
@@ -74,14 +75,17 @@ internal fun ReaderTopControls(
             modifier = Modifier.weight(1f),
         )
         // Without it, its place stays empty so the title is still centered.
-        if (bookmark != null) BookmarkIcon(bookmark) else Spacer(Modifier.size(iconButtonSize))
+        if (bookmark != null) BookmarkIcon(bookmark) else Spacer(Modifier.size(controlIconSize))
     }
 }
 
+/** @param description where it leads, for TalkBack. */
 @Composable
-private fun LeaveButton(onLeave: () -> Unit) {
+internal fun LeaveButton(
+    description: String,
+    onLeave: () -> Unit,
+) {
     val interactions = remember { MutableInteractionSource() }
-    val description = stringResource(R.string.reader_leave_book)
     ControlIcon(
         LineIcon.BACK,
         interactions,
@@ -135,7 +139,7 @@ internal fun ControlIcon(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
-                .size(iconButtonSize)
+                .size(controlIconSize)
                 .clip(Corners.pill)
                 .background(pressedTone(interactions))
                 .then(action)
