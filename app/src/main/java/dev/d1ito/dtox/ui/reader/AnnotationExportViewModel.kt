@@ -14,7 +14,6 @@ import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.ui.settings.ExportStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -115,7 +114,7 @@ class AnnotationExportViewModel(
                             context.getString(R.string.chapter_untitled, chapterNumber)
                         },
                         ioDispatcher = container.dispatchers.io,
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

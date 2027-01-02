@@ -17,7 +17,6 @@ import dev.d1ito.dtox.data.storage.LibraryIndex
 import dev.d1ito.dtox.data.storage.WatchedFolderDocuments
 import dev.d1ito.dtox.domain.BookIdentifier
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -206,7 +205,7 @@ class LibraryViewModel(
                                 container.libraryIndex,
                                 container.libraryBookLoader::load,
                             ),
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

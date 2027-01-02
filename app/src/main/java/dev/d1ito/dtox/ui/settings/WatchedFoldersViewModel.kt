@@ -10,7 +10,6 @@ import dev.d1ito.dtox.data.storage.FolderAccess
 import dev.d1ito.dtox.data.storage.WatchedFolderStore
 import dev.d1ito.dtox.domain.WatchedFolder
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -96,7 +95,7 @@ class WatchedFoldersViewModel(
                         store = container.watchedFolderStore,
                         folderAccess = folderAccess,
                         dataFolderLocation = container.bookDataFolder::currentLocation,
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

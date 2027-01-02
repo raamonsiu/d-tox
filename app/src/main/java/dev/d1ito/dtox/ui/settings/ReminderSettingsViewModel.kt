@@ -9,7 +9,6 @@ import dev.d1ito.dtox.data.storage.ReminderSettingsStore
 import dev.d1ito.dtox.domain.ReminderSettings
 import dev.d1ito.dtox.domain.ReminderSettingsError
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -62,7 +61,7 @@ class ReminderSettingsViewModel(
                 initializer {
                     ReminderSettingsViewModel(
                         store = container.reminderSettingsStore,
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

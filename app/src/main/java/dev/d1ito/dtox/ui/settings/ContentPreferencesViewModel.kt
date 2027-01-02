@@ -8,7 +8,6 @@ import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.storage.ContentPreferencesStore
 import dev.d1ito.dtox.domain.feed.ContentPreferences
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,7 +50,7 @@ class ContentPreferencesViewModel(
                 initializer {
                     ContentPreferencesViewModel(
                         store = container.contentPreferencesStore,
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }

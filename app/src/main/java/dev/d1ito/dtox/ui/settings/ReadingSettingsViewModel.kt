@@ -8,7 +8,6 @@ import dev.d1ito.dtox.AppContainer
 import dev.d1ito.dtox.data.storage.ReadingSettingsStore
 import dev.d1ito.dtox.domain.ReadingSettings
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,7 +51,7 @@ class ReadingSettingsViewModel(
                 initializer {
                     ReadingSettingsViewModel(
                         store = container.readingSettingsStore,
-                        scope = CoroutineScope(SupervisorJob() + container.dispatchers.main),
+                        scope = container.dispatchers.newMainScope(),
                     )
                 }
             }
