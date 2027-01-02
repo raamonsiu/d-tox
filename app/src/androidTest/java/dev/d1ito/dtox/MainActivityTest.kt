@@ -2,11 +2,15 @@ package dev.d1ito.dtox
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
@@ -57,13 +61,37 @@ class MainActivityTest {
 
     @Test
     fun aBookOfTheLibrary_opens_andIsStillOpenAfterRecreatingTheScreen() {
-        open(AppSection.LIBRARY)
-        waitFor(hasText(BOOK_TITLE, substring = true))
-        composeRule.onAllNodes(hasText(BOOK_TITLE, substring = true)).onFirst().performClick()
-        waitFor(hasText(BOOK_TEXT))
+        openTheBook()
 
         composeRule.activityRule.scenario.recreate()
 
+        waitFor(hasText(BOOK_TEXT))
+    }
+
+    @Test
+    fun back_goesUpOneLevelAtATime() {
+        openTheBook()
+        composeRule.onRoot().performTouchInput { click(center) }
+        composeRule.onNodeWithText(text(R.string.reader_controls_search)).performClick()
+        waitFor(hasText(text(R.string.search_title)))
+
+        goBack()
+        waitFor(hasText(BOOK_TEXT))
+
+        goBack()
+        waitFor(tabOf(AppSection.LIBRARY))
+        composeRule.onNode(tabOf(AppSection.LIBRARY)).assertIsSelected()
+    }
+
+    /** Asks the screen itself: the system's key would only hide the keyboard of the search. */
+    private fun goBack() {
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    private fun openTheBook() {
+        open(AppSection.LIBRARY)
+        waitFor(hasText(BOOK_TITLE, substring = true))
+        composeRule.onAllNodes(hasText(BOOK_TITLE, substring = true)).onFirst().performClick()
         waitFor(hasText(BOOK_TEXT))
     }
 
@@ -72,7 +100,9 @@ class MainActivityTest {
     }
 
     private fun tabOf(section: AppSection): SemanticsMatcher =
-        hasText(composeRule.activity.getString(section.label)) and isSelectable()
+        hasText(text(section.label)) and isSelectable()
+
+    private fun text(resource: Int): String = composeRule.activity.getString(resource)
 
     private fun waitFor(shown: SemanticsMatcher) {
         composeRule.waitUntil(SCREEN_TIMEOUT_MILLIS) {

@@ -15,21 +15,29 @@ import kotlinx.coroutines.CoroutineDispatcher
 internal typealias AnnotationExportOf = @Composable (Book, List<BookAnnotation>) -> AnnotationExport
 
 /**
- * What the reader needs besides its state.
+ * What the reader uses whatever the book and the settings.
  *
- * @property settings current reading settings.
  * @property paginationDispatcher where pages are measured and the book is searched; never the
  *   main thread.
  * @property originalPdfOf the original file of a library PDF, for the viewer the notice opens.
  * @property annotationExportOf exports the marks and notes their list shows.
+ */
+internal class ReaderTools(
+    val paginationDispatcher: CoroutineDispatcher,
+    val originalPdfOf: (BookIdentifier) -> OriginalPdf,
+    val annotationExportOf: AnnotationExportOf,
+)
+
+/**
+ * What the reader needs besides its state.
+ *
+ * @property settings current reading settings.
  * @property textPanel the panel "Texto y tema" for the current settings.
  * @property navigation the screens the controls open.
  */
 internal class ReadingSetup(
     val settings: ReadingSettings,
-    val paginationDispatcher: CoroutineDispatcher,
-    val originalPdfOf: (BookIdentifier) -> OriginalPdf,
-    val annotationExportOf: AnnotationExportOf,
+    val tools: ReaderTools,
     val textPanel: @Composable (Modifier) -> Unit,
     val navigation: ReaderNavigation,
 )
