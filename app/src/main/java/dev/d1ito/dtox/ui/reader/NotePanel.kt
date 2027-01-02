@@ -67,13 +67,13 @@ internal fun NotePanelLayer(
                 onCancel = { onChange(state.previous()) },
             )
         is NotePanelState.Editing ->
-            EditorPanel(
+            NoteEditorPanel(
                 NoteDraft(state.note.excerpt, state.note.text, state.note.isOnHighlight),
                 onSave = { text -> actions.onEdit(state.note.identifier, text).also { close() } },
                 onCancel = close,
             )
         is NotePanelState.Writing ->
-            EditorPanel(
+            NoteEditorPanel(
                 NoteDraft(state.excerpt, state.initialText),
                 onSave = { text -> actions.onAdd(state.range, text).also { close() } },
                 onCancel = close,
@@ -81,8 +81,9 @@ internal fun NotePanelLayer(
     }
 }
 
+/** [NoteEditor] over the page or the list of marks and notes, which a touch does not close. */
 @Composable
-private fun EditorPanel(
+internal fun NoteEditorPanel(
     initial: NoteDraft,
     onSave: (String) -> Unit,
     onCancel: () -> Unit,

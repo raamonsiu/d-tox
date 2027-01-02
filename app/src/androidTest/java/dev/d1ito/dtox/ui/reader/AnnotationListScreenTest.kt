@@ -147,6 +147,29 @@ class AnnotationListScreenTest {
     }
 
     @Test
+    fun editingTheNoteOfAHighlight_canLeaveItBlank_andCancellingChangesNothing() {
+        val edits = mutableListOf<Pair<AnnotationIdentifier, String>>()
+        val range = AnchorRange.create(anchorAt(0), anchorAt(7)).getOrThrow()
+        val highlight =
+            BookAnnotation.Highlight
+                .create(metadata("00000000-0000-4000-8000-000000000006"), range, "Era un", "Vieja")
+                .getOrThrow()
+        show(listOf(highlight), onEditNote = { identifier, text -> edits += identifier to text })
+        awaitRow("Vieja")
+
+        openEditor("Vieja")
+        composeRule.onNode(hasSetTextAction()).performTextInput(" cambiada")
+        composeRule.onNodeWithText(text(R.string.annotation_cancel)).performClick()
+        assertEquals(emptyList<Pair<AnnotationIdentifier, String>>(), edits)
+
+        openEditor("Vieja")
+        composeRule.onNode(hasSetTextAction()).performTextClearance()
+        composeRule.onNodeWithText(text(R.string.annotation_save)).performClick()
+
+        assertEquals(listOf(highlight.metadata.identifier to ""), edits)
+    }
+
+    @Test
     fun longPress_asksBeforeDeleting_andCancelKeepsTheAnnotation() {
         val deleted = mutableListOf<AnnotationIdentifier>()
         val bookmark =
@@ -260,6 +283,14 @@ class AnnotationListScreenTest {
             }
         }
     }
+
+    private fun openEditor(note: String) {
+        composeRule.onNodeWithText(note).performTouchInput { longClick() }
+        composeRule.onNodeWithText(text(R.string.annotation_edit_action)).performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun anchorAt(offset: Int): Anchor = Anchor.create(0, 0, offset).getOrThrow()
 
     private fun awaitRow(shownText: String) {
         composeRule.waitUntil(ROWS_TIMEOUT_MILLIS) {
