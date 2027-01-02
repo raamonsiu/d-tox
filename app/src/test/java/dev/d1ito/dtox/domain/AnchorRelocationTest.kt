@@ -50,6 +50,21 @@ class AnchorRelocationTest {
     }
 
     @Test
+    fun quoteDividedBetweenTwoBlocks_isFoundWhereItStarts() {
+        val (beginning, rest) =
+            LETTER
+                .chunked(
+                    LETTER.indexOf(" vivir"),
+                ).let { it[0] to it[1].trim() }
+        val split =
+            book(
+                listOf("Carta primera.", "Nota añadida.", beginning, rest).map(Block::Paragraph),
+            )
+
+        assertEquals(Triple(0, 2, 4), split.relocate(anchor).position())
+    }
+
+    @Test
     fun quoteNotFound_fallsBackToTheStartOfTheBlock() {
         val rewritten =
             book(

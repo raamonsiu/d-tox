@@ -52,7 +52,9 @@ Una posición es independiente de la paginación (que depende de pantalla, fuent
 | `offset`  | Carácter dentro del bloque                                                                            |
 | `quote`   | Hasta ~40 caracteres del texto que empieza en la posición; sirve para reubicar si el extractor cambia |
 
-**Reubicación:** si al cargar `quote` no coincide con el texto en `(chapter, block, offset)`, se busca en el mismo bloque, luego en el capítulo, y en último caso se cae al inicio del bloque/capítulo.
+**Reubicación:** si al cargar `quote` no coincide con el texto en `(chapter, block, offset)`, se busca en el mismo bloque, luego en el capítulo, y en último caso se cae al inicio del bloque/capítulo. En el capítulo se encuentra aunque el texto esté ahora repartido entre dos bloques.
+
+Al abrir un libro se reubican igual sus notas y marcadores. Un resaltado se busca por su `text` (un salto de línea equivale a un espacio) y, si ese texto ya no está, se queda donde estaba. Solo cambia lo que se muestra: el archivo de datos conserva la posición guardada.
 
 **Rango (resaltado):** `start` y `end` son dos anclas; `end` no necesita `quote`. El `text` de un resaltado
 es el texto exacto entre ambas (`end` exclusivo); si cruza bloques, la parte de cada uno se une con un salto

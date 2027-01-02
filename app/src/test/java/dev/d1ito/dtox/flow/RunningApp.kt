@@ -96,7 +96,12 @@ internal class RunningApp(
             },
             onBookOpened = { book -> container.libraryIndex.markOpened(book) },
             annotations =
-                ReaderAnnotations(container.annotationRepository, Clock.systemUTC(), scope),
+                ReaderAnnotations(
+                    container.annotationRepository,
+                    Clock.systemUTC(),
+                    container.dispatchers.computation,
+                    scope,
+                ),
             scope = scope,
         )
     }

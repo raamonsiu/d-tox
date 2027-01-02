@@ -29,6 +29,7 @@ internal fun readerAnnotationsOver(
     ReaderAnnotations(
         BookDataAnnotationRepository(store),
         Clock.fixed(now, ZoneOffset.UTC),
+        Dispatchers.Unconfined,
         CoroutineScope(Dispatchers.Unconfined),
     )
 

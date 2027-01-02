@@ -229,6 +229,7 @@ class ReaderViewModel(
                             ReaderAnnotations(
                                 container.annotationRepository,
                                 Clock.systemUTC(),
+                                container.dispatchers.computation,
                                 scope,
                             ),
                         scope = scope,

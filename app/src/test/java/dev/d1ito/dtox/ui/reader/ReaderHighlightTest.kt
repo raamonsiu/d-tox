@@ -66,6 +66,21 @@ class ReaderHighlightTest {
     }
 
     @Test
+    fun aHighlightStoredAtAnOlderPlace_isShownOnItsText_andTheFileIsLeftAsItWas() {
+        val metadata = AnnotationMetadata(AnnotationIdentifier.random(), NOW, NOW)
+        val olderPlace = range(anchor(0, 16), anchor(0, 20))
+        val existing = BookAnnotation.Highlight.create(metadata, olderPlace, "Otro").getOrThrow()
+        val store = storeHolding(book, listOf(existing), BookSource(FILE_NAME, NOW))
+        val annotations = readerAnnotationsOver(store, NOW)
+
+        annotations.open(book, FILE_NAME)
+
+        val shown = annotations.highlights.value.single()
+        assertEquals(anchor(1, 0) to anchor(1, 4), shown.start.withoutQuote() to shown.end)
+        assertTrue(store.writes.isEmpty())
+    }
+
+    @Test
     fun highlight_withAnUnreadableDataFile_orNoBookOpen_isNeverWritten() {
         val unreadable = InMemoryBookDataStore(readFailure = IOException("unreadable"))
         val annotations = readerAnnotationsOver(unreadable, NOW)
