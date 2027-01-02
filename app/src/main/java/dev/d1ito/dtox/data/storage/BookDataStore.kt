@@ -126,17 +126,29 @@ class StorageBookDataStore(
             BookDataFormat.encode(bookData).toByteArray(Charsets.UTF_8),
         )
 
-    /** @return the decoded data, or `null` once a corrupt file was set aside. */
+    /**
+     * @return the decoded data; for a corrupt file, that of the copy an interrupted write left, or
+     *   else `null` once the file was set aside.
+     */
     private suspend fun decodedOrSetAside(
         name: String,
         content: ByteArray,
     ): Result<BookData?> {
-        val decoded = BookDataFormat.decode(content.toString(Charsets.UTF_8))
+        val decoded = decoded(content)
         if (decoded.exceptionOrNull() !is BookDataFormatError.Corrupt) return decoded
-        val corruptName = "$name.${clock.millis()}$CORRUPT_EXTENSION"
-        return storage().rename(name, corruptName).map { null }
+        return storage().restoreCopy(name) { copy -> decoded(copy).isSuccess }.fold(
+            onSuccess = { restored -> restored?.let(::decoded) ?: setAside(name) },
+            onFailure = { failure -> Result.failure(failure) },
+        )
     }
+
+    /** Renames the corrupt file called [name], so that it is kept but no longer read. */
+    private suspend fun setAside(name: String): Result<BookData?> =
+        storage().rename(name, "$name.${clock.millis()}$CORRUPT_EXTENSION").map { null }
 }
+
+private fun decoded(content: ByteArray): Result<BookData> =
+    BookDataFormat.decode(content.toString(Charsets.UTF_8))
 
 /** `<bookId>.json`, the name of a book's data file. */
 internal fun dataFileNameOf(bookIdentifier: BookIdentifier): String =

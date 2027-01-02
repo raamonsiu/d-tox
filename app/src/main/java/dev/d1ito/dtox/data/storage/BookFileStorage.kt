@@ -44,6 +44,18 @@ interface BookFileStorage {
         name: String,
         newName: String,
     ): Result<Unit>
+
+    /**
+     * For a damaged file called [name]: puts in its place the copy that an interrupted [write] left
+     * next to it, when there is one and [isWhole] accepts its content. Storages whose writes cannot
+     * damage a file have no such copy.
+     *
+     * @return the content now in place, or `null` when nothing changed.
+     */
+    suspend fun restoreCopy(
+        name: String,
+        isWhole: (ByteArray) -> Boolean,
+    ): Result<ByteArray?> = Result.success(null)
 }
 
 /**
