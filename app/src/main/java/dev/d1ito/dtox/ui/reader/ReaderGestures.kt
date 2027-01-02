@@ -18,9 +18,6 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** Share of the page width on each side where a tap turns the page. */
-private const val EDGE_TAP_FRACTION = 0.3f
-
 /** Drag past the first or last page needed to change chapter, like a deliberate page turn. */
 private val chapterTurnPullDistance = 48.dp
 
@@ -59,11 +56,7 @@ internal suspend fun PagerState.turnTo(
     }
 }
 
-/**
- * Tapping the left or right [EDGE_TAP_FRACTION] of the page goes to the previous or next page;
- * past the first or last page it asks [position] for the adjacent chapter. A tap in between goes
- * to [ReadingPosition.onCenterTap].
- */
+/** Turns the page or the chapter with each tap, or shows the controls: see [pageTurnForTap]. */
 @Composable
 private fun Modifier.edgeTapsTurnPages(
     pagerState: PagerState,
@@ -73,19 +66,15 @@ private fun Modifier.edgeTapsTurnPages(
     val scope = rememberCoroutineScope()
     return pointerInput(pagerState, animationsEnabled, position) {
         detectTapGestures { tap ->
-            val step =
-                when {
-                    tap.x < size.width * EDGE_TAP_FRACTION -> -1
-                    tap.x > size.width * (1 - EDGE_TAP_FRACTION) -> 1
-                    else -> 0
-                }
-            val target = pagerState.currentPage + step
-            when {
-                step == 0 -> return@detectTapGestures position.onCenterTap()
-                target < 0 -> return@detectTapGestures position.onPreviousChapter()
-                target >= pagerState.pageCount -> return@detectTapGestures position.onNextChapter()
+            val turn =
+                pageTurnForTap(tap.x, size.width, pagerState.currentPage, pagerState.pageCount)
+            when (turn) {
+                is PageTurn.ToPage ->
+                    scope.launch { pagerState.turnTo(turn.page, animationsEnabled) }
+                PageTurn.NextChapter -> position.onNextChapter()
+                PageTurn.PreviousChapter -> position.onPreviousChapter()
+                PageTurn.Controls -> position.onCenterTap()
             }
-            scope.launch { pagerState.turnTo(target, animationsEnabled) }
         }
     }
 }
@@ -108,20 +97,20 @@ private fun Modifier.pullingPastTheEdgesTurnsChapters(
     return nestedScroll(connection)
 }
 
-/** Adds up the horizontal drag the pager could not consume at its first or last page. */
+/** Gives [ChapterPull] the horizontal drag the pager could not consume. */
 private class ChapterTurnConnection(
     private val pagerState: PagerState,
     private val position: ReadingPosition,
-    private val threshold: Float,
+    threshold: Float,
 ) : NestedScrollConnection {
-    private var unconsumedPull = 0f
+    private val pull = ChapterPull(threshold)
 
     override fun onPostScroll(
         consumed: Offset,
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
-        if (source == NestedScrollSource.UserInput) unconsumedPull += available.x
+        if (source == NestedScrollSource.UserInput) pull.drag(available.x)
         return Offset.Zero
     }
 
@@ -129,12 +118,10 @@ private class ChapterTurnConnection(
         consumed: Velocity,
         available: Velocity,
     ): Velocity {
-        val pull = unconsumedPull
-        unconsumedPull = 0f
-        when {
-            // Dragging left (negative x) moves forward, as on any page.
-            pull <= -threshold && !pagerState.canScrollForward -> position.onNextChapter()
-            pull >= threshold && !pagerState.canScrollBackward -> position.onPreviousChapter()
+        when (pull.release(pagerState.canScrollForward, pagerState.canScrollBackward)) {
+            PageTurn.NextChapter -> position.onNextChapter()
+            PageTurn.PreviousChapter -> position.onPreviousChapter()
+            else -> Unit
         }
         return Velocity.Zero
     }
