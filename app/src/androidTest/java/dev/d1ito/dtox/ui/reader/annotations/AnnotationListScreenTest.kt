@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.annotations
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +33,9 @@ import dev.d1ito.dtox.domain.BookAnnotation
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.BookMetadata
 import dev.d1ito.dtox.domain.Chapter
+import dev.d1ito.dtox.ui.reader.BackToBook
+import dev.d1ito.dtox.ui.reader.ReaderControlActions
+import dev.d1ito.dtox.ui.reader.ReaderDock
 import dev.d1ito.dtox.ui.settings.ExportStatus
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import kotlinx.coroutines.Dispatchers

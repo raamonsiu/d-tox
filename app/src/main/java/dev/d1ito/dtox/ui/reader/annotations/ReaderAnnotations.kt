@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.annotations
 
 import dev.d1ito.dtox.data.storage.AnnotationReadingOrder
 import dev.d1ito.dtox.data.storage.AnnotationRepository

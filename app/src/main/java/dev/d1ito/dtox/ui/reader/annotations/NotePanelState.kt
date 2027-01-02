@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.annotations
 
 import dev.d1ito.dtox.domain.AnchorRange
 

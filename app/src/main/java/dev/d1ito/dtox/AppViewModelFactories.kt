@@ -12,10 +12,10 @@ import dev.d1ito.dtox.data.importing.PickedDocumentImporter
 import dev.d1ito.dtox.data.importing.WatchedFolderScanner
 import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.ui.library.LibraryViewModel
-import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
-import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
 import dev.d1ito.dtox.ui.reader.ReadingProgressKeeper
+import dev.d1ito.dtox.ui.reader.annotations.AnnotationExportViewModel
+import dev.d1ito.dtox.ui.reader.annotations.ReaderAnnotations
 import dev.d1ito.dtox.ui.reading.ReadingPlaceFinder
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel

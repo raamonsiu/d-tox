@@ -10,6 +10,8 @@ import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.domain.anchorAt
 import dev.d1ito.dtox.domain.endsAt
 import dev.d1ito.dtox.domain.textOrNull
+import dev.d1ito.dtox.ui.reader.annotations.ReaderAnnotations
+import dev.d1ito.dtox.ui.reader.annotations.previous
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

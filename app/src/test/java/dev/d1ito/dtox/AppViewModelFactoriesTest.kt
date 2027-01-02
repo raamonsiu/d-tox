@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import dev.d1ito.dtox.data.storage.FakeDocumentTree
 import dev.d1ito.dtox.ui.library.LibraryViewModel
-import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
+import dev.d1ito.dtox.ui.reader.annotations.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reading.ReadingPlaceViewModel
 import dev.d1ito.dtox.ui.settings.ContentPreferencesViewModel
 import dev.d1ito.dtox.ui.settings.DataExportViewModel

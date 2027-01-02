@@ -1,4 +1,4 @@
-package dev.d1ito.dtox.ui.reader
+package dev.d1ito.dtox.ui.reader.annotations
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -35,6 +35,10 @@ import dev.d1ito.dtox.R
 import dev.d1ito.dtox.ui.components.ButtonRow
 import dev.d1ito.dtox.ui.components.PanelButton
 import dev.d1ito.dtox.ui.components.PrimaryButton
+import dev.d1ito.dtox.ui.reader.ClosingPage
+import dev.d1ito.dtox.ui.reader.LARGEST_PANEL_FRACTION
+import dev.d1ito.dtox.ui.reader.panelInsetSides
+import dev.d1ito.dtox.ui.reader.panelMaximumWidth
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing
