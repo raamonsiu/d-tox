@@ -2,6 +2,7 @@ package dev.d1ito.dtox.ui.reader
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,11 +32,14 @@ class NoticePanelTest {
     fun theNotice_makesThePageSmaller_insteadOfCoveringIt() {
         composeRule.setContent {
             DTOXTheme {
-                ReaderStage(
-                    isSteppedBack = true,
-                    above = {},
-                    below = { ReaderDock(ReaderControlActions({}, {}, {}, {}), notice) },
-                ) { Box(Modifier.fillMaxSize().testTag(PAGE)) }
+                // On a taller screen its sides, and not the controls, limit the page.
+                Box(Modifier.requiredSize(360.dp, 480.dp)) {
+                    ReaderStage(
+                        isSteppedBack = true,
+                        above = {},
+                        below = { ReaderDock(ReaderControlActions({}, {}, {}, {}), notice) },
+                    ) { Box(Modifier.fillMaxSize().testTag(PAGE)) }
+                }
             }
         }
         val withoutNotice = pageBounds()

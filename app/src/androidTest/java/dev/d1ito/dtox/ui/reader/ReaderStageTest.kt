@@ -105,12 +105,18 @@ class ReaderStageTest {
             .onNodeWithContentDescription(text(R.string.reader_page_slider))
             .performTouchInput {
                 down(centerLeft)
+                moveTo(center)
                 moveTo(centerRight)
             }
+        composeRule.waitForIdle()
+        assertEquals(stage.pageCount - 1, stage.currentPage)
+        assertEquals(true, stage.isScrubbing)
 
         composeRule.runOnIdle { stage.isSteppedBack = false }
 
         composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) { settledPages.isNotEmpty() }
+        assertEquals(1, settledPages.size)
+        assertEquals(stage.pageCount - 1, stage.currentPage)
         assertEquals(false, stage.isScrubbing)
     }
 

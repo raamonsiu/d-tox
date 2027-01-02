@@ -20,7 +20,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -29,9 +28,9 @@ import dev.d1ito.dtox.domain.PageMargins
 import dev.d1ito.dtox.domain.ReadingFont
 import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.ReadingTheme
+import dev.d1ito.dtox.ui.assertTextIsWhole
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
@@ -133,10 +132,7 @@ class TextSettingsPanelTest {
         allNames().forEach { name ->
             val node = composeRule.onNodeWithText(name, useUnmergedTree = true)
             node.performScrollTo().assertIsDisplayed()
-            val layouts = mutableListOf<TextLayoutResult>()
-            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertFalse("$name is cut", layouts.single().hasVisualOverflow)
-            assertEquals("$name is broken", 1, layouts.single().lineCount)
+            assertEquals("$name is broken", 1, node.assertTextIsWhole().lineCount)
         }
     }
 

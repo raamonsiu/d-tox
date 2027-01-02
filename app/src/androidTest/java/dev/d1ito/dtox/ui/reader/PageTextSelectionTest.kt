@@ -83,6 +83,9 @@ class PageTextSelectionTest {
         assertEquals(anchor(0, "Nadie".length), word?.end)
         assertEquals(FIRST.take(40), word?.start?.quote)
 
+        // Its handles are over the word, and a finger there would take one of them.
+        composeRule.onRoot().performTouchInput { click(first.center) }
+        composeRule.waitForIdle()
         composeRule.onRoot().performTouchInput {
             longPressAndDrag(onFirstWord, Offset(second.center.x, second.top + 4f))
         }
