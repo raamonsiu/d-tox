@@ -2,21 +2,24 @@ package dev.d1ito.dtox.ui.library
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.data.storage.LibraryEntry
 import dev.d1ito.dtox.domain.BookIdentifier
+import dev.d1ito.dtox.ui.assertTextIsWhole
 import dev.d1ito.dtox.ui.theme.DTOXTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,7 +69,17 @@ class BookSpineContentTest {
     fun withTheLargestSystemFont_theSpineGrowsInsteadOfCuttingText() {
         show(halfRead, fontScale = 2f)
 
-        composeRule.onNodeWithText("La Regenta").assertHeightIsAtLeast(90.dp)
+        val spine = composeRule.onNodeWithText("La Regenta").getUnclippedBoundsInRoot()
+        assertTrue("$spine", spine.height > 62.dp)
+        listOf("La Regenta", "Leopoldo Alas «Clarín»").forEach { shown ->
+            val text = composeRule.onNodeWithText(shown, useUnmergedTree = true)
+            text.assertTextIsWhole()
+            val bounds = text.getUnclippedBoundsInRoot()
+            assertTrue(
+                "$bounds in $spine",
+                bounds.top >= spine.top && bounds.bottom <= spine.bottom,
+            )
+        }
     }
 
     private fun show(
