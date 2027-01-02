@@ -36,7 +36,6 @@ sealed interface BookDataLocation {
  * @param folderStorageOf the storage inside the folder with the given tree URI.
  * @param ioDispatcher where [locationFile] is read; never the main thread.
  */
-@Suppress("LongParameterList") // Two files, two storages and the dispatcher and clock they use.
 class BookDataFolder(
     locationFile: File,
     private val internalStorage: BookFileStorage,
