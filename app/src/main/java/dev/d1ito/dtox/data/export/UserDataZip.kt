@@ -1,7 +1,6 @@
 package dev.d1ito.dtox.data.export
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
+import dev.d1ito.dtox.data.storage.toIndentedText
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -23,7 +22,6 @@ internal const val BOOK_DATA_EXTENSION = ".json"
 
 /** Leftovers that are never user data: atomic writer temporaries and set-aside corrupt files. */
 private val leftoverExtensions = listOf(".tmp", ".corrupt")
-private val prettyJson = Json { prettyPrint = true }
 
 /**
  * A per-book data file to pack as `books/<name>`.
@@ -147,13 +145,10 @@ private fun filesIn(
         .sortedBy(File::getName)
 
 private fun manifestJson(manifest: UserDataExportManifest): String =
-    prettyJson.encodeToString(
-        JsonElement.serializer(),
-        buildJsonObject {
-            put("format", EXPORT_FORMAT_NAME)
-            put("version", EXPORT_FORMAT_VERSION)
-            put("appVersion", manifest.appVersionName)
-            put("exportedAt", manifest.exportedAt.toString())
-            put("includesBooks", manifest.includeBooks)
-        },
-    )
+    buildJsonObject {
+        put("format", EXPORT_FORMAT_NAME)
+        put("version", EXPORT_FORMAT_VERSION)
+        put("appVersion", manifest.appVersionName)
+        put("exportedAt", manifest.exportedAt.toString())
+        put("includesBooks", manifest.includeBooks)
+    }.toIndentedText()

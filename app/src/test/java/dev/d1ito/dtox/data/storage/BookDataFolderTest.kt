@@ -145,7 +145,7 @@ class BookDataFolderTest {
     @Test
     fun locationJson_readsBackTheSameLocation() {
         listOf(BookDataLocation.Internal, folder).forEach { location ->
-            assertEquals(location, bookDataLocationOf(locationJson(location).toString()))
+            assertEquals(location, bookDataLocationOf(locationJson(location)))
         }
     }
 

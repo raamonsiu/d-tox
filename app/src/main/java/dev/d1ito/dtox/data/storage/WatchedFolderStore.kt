@@ -9,23 +9,16 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.File
-import java.io.IOException
 
 private const val WATCHED_FOLDERS_FORMAT_VERSION = 1
 private const val FOLDERS_FIELD = "folders"
-private val prettyJson = Json { prettyPrint = true }
 
 /** The folders the user chose to watch for books (RF-05); only the list, not their access. */
 interface WatchedFolderStore {
@@ -56,10 +49,11 @@ interface WatchedFolderStore {
  * @param ioDispatcher where file I/O runs; never the main thread.
  */
 class FileWatchedFolderStore(
-    private val foldersFile: File,
-    private val fileWriter: AtomicFileWriter,
-    private val ioDispatcher: CoroutineDispatcher,
+    foldersFile: File,
+    fileWriter: AtomicFileWriter,
+    ioDispatcher: CoroutineDispatcher,
 ) : WatchedFolderStore {
+    private val foldersFile = JsonObjectFile(foldersFile, fileWriter, ioDispatcher)
     private val current = MutableStateFlow<List<WatchedFolder>?>(null)
     private val lock = Mutex()
 
@@ -81,56 +75,27 @@ class FileWatchedFolderStore(
             val stored = loadOnce()
             val edited = edit(stored)
             if (edited == stored) return@withLock Result.success(Unit)
-            val text =
-                prettyJson.encodeToString(
-                    JsonElement.serializer(),
-                    watchedFoldersJson(edited),
-                )
-            fileWriter.write(foldersFile, text.toByteArray(Charsets.UTF_8)).onSuccess {
-                current.value = edited
-            }
+            foldersFile.write(watchedFoldersJson(edited)).onSuccess { current.value = edited }
         }
 
     /** @return the stored list, read from the file the first time; the lock must be held. */
     private suspend fun loadOnce(): List<WatchedFolder> =
         current.value
-            ?: withContext(ioDispatcher) { readFolders() }.also { read -> current.value = read }
-
-    private fun readFolders(): List<WatchedFolder> =
-        try {
-            if (foldersFile.isFile) {
-                watchedFoldersOf(foldersFile.readText(Charsets.UTF_8))
-            } else {
-                emptyList()
-            }
-        } catch (expectedUnreadable: IOException) {
-            // An unreadable list must not block the app: start with no folders.
-            emptyList()
-        }
+            ?: watchedFoldersOf(foldersFile.read()).also { read -> current.value = read }
 }
 
-/** The folders in [text]; corrupt content or entries that are not strings are left out. */
-internal fun watchedFoldersOf(text: String): List<WatchedFolder> {
-    val content =
-        try {
-            Json.parseToJsonElement(text) as? JsonObject
-        } catch (expectedCorrupt: SerializationException) {
-            null
-        }
+/** The folders in [content]; entries that are not strings are left out. */
+private fun watchedFoldersOf(content: JsonObject?): List<WatchedFolder> {
     val entries = content?.get(FOLDERS_FIELD) as? JsonArray ?: return emptyList()
     return entries
-        .mapNotNull { entry ->
-            (entry as? JsonPrimitive)
-                ?.takeIf { primitive ->
-                    primitive.isString
-                }?.content
-        }.filter { treeUri -> treeUri.isNotBlank() }
+        .mapNotNull { entry -> entry.stringOrNull() }
+        .filter { treeUri -> treeUri.isNotBlank() }
         .distinct()
         .map(::WatchedFolder)
 }
 
 /** The whole file content for [folders]. */
-internal fun watchedFoldersJson(folders: List<WatchedFolder>): JsonObject =
+private fun watchedFoldersJson(folders: List<WatchedFolder>): JsonObject =
     buildJsonObject {
         put("version", WATCHED_FOLDERS_FORMAT_VERSION)
         putJsonArray(FOLDERS_FIELD) { folders.forEach { folder -> add(folder.treeUri) } }
