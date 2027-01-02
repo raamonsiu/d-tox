@@ -6,14 +6,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import dev.d1ito.dtox.R
-import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.ui.reader.BookmarkToggle
 import dev.d1ito.dtox.ui.reader.ChapterPageSlider
+import dev.d1ito.dtox.ui.reader.ChapterReading
 import dev.d1ito.dtox.ui.reader.NoteActions
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderControlActions
 import dev.d1ito.dtox.ui.reader.ReaderDock
+import dev.d1ito.dtox.ui.reader.ReaderMarks
 import dev.d1ito.dtox.ui.reader.ReaderNotice
 import dev.d1ito.dtox.ui.reader.ReaderScreen
 import dev.d1ito.dtox.ui.reader.ReaderStage
@@ -56,7 +57,7 @@ internal fun PagesWithControls(
             }
         },
     ) {
-        Pages(state, viewModel, setup, stage, canAnnotate)
+        Pages(state, viewModel, setup, stage)
     }
     if (setup.navigation.overlay == ReaderOverlay.TEXT_SETTINGS) {
         TextPanelLayer(onClose = { setup.navigation.onShowOverlay(null) }, setup.textPanel)
@@ -69,38 +70,44 @@ private fun canAnnotate(annotations: ReaderAnnotations): Boolean =
     annotations.annotations.collectAsState().value != null
 
 /** The reader's pages wired to [viewModel], with the marks and notes of the open book. */
-@Suppress("LongParameterList") // The reader's state and wiring, and how the page is shown.
 @Composable
 private fun Pages(
     state: ReaderUiState.Reading,
     viewModel: ReaderViewModel,
     setup: ReadingSetup,
     stage: ReaderStageState,
-    canAnnotate: Boolean,
 ) {
     ReaderScreen(
-        chapter = state.chapter,
-        position =
-            readingPositionOf(
-                state,
-                viewModel,
-            ) { stage.isSteppedBack = !stage.isSteppedBack },
-        paginationDispatcher = setup.tools.paginationDispatcher,
-        settings = setup.settings,
-        book = state.book,
-        highlights = highlightsOf(viewModel.annotations),
-        onHighlight = highlightActionOf(viewModel.annotations),
-        notes =
-            viewModel.annotations.notes
-                .collectAsState()
-                .value,
-        noteActions = noteActionsOf(viewModel.annotations).takeIf { canAnnotate },
-        stage = stage,
+        ChapterReading(
+            state.chapter,
+            setup.tools.paginationDispatcher,
+            setup.settings,
+            state.book,
+        ),
+        readingPositionOf(state, viewModel) { stage.isSteppedBack = !stage.isSteppedBack },
+        readerMarksOf(viewModel.annotations),
+        stage,
     )
 }
 
-private fun noteActionsOf(annotations: ReaderAnnotations): NoteActions =
-    NoteActions(annotations::addNote, annotations::editNote, annotations::delete)
+/**
+ * The marks and notes of the open book, updated as they are stored. While they cannot be stored
+ * (not read yet, or an unreadable data file) nothing can be done with them.
+ */
+@Composable
+private fun readerMarksOf(annotations: ReaderAnnotations): ReaderMarks {
+    val canAnnotate = canAnnotate(annotations)
+    val highlights by annotations.highlights.collectAsState()
+    val notes by annotations.notes.collectAsState()
+    val noteActions =
+        NoteActions(annotations::addNote, annotations::editNote, annotations::delete)
+    return ReaderMarks(
+        highlights,
+        onHighlight = if (canAnnotate) annotations::highlight else null,
+        notes,
+        noteActions.takeIf { canAnnotate },
+    )
+}
 
 /** Opens the reader at [state]'s position and sends its page turns to [viewModel]. */
 private fun readingPositionOf(
@@ -155,19 +162,4 @@ private fun littleTextNoticeOf(
         stringResource(R.string.reader_original_pdf_action),
         onAction = { navigation.onShowOverlay(ReaderOverlay.ORIGINAL_PDF) },
     )
-}
-
-/** The highlight ranges of the book open in the reader, updated as they are stored. */
-@Composable
-private fun highlightsOf(annotations: ReaderAnnotations): List<AnchorRange> =
-    annotations.highlights.collectAsState().value
-
-/**
- * Highlights a selection in the book open in the reader; `null` while its annotations cannot be
- * stored (not read yet, or an unreadable data file), so «Resaltar» is not offered then.
- */
-@Composable
-private fun highlightActionOf(annotations: ReaderAnnotations): ((AnchorRange) -> Unit)? {
-    val available = annotations.annotations.collectAsState().value != null
-    return if (available) annotations::highlight else null
 }

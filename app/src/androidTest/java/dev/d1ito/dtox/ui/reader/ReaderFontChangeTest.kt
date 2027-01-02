@@ -44,10 +44,8 @@ class ReaderFontChangeTest {
         composeRule.setContent {
             DTOXTheme(font = settings.font) {
                 ReaderScreen(
-                    chapter = chapter,
-                    position = ReadingPosition(anchor, onPageSettled = {}),
-                    paginationDispatcher = Dispatchers.Default,
-                    settings = settings,
+                    ChapterReading(chapter, Dispatchers.Default, settings),
+                    ReadingPosition(anchor, onPageSettled = {}),
                 )
             }
         }

@@ -45,9 +45,8 @@ class PageTurnGesturesTest {
         composeRule.setContent {
             DTOXTheme {
                 ReaderScreen(
-                    chapter = chapter,
-                    position = position,
-                    paginationDispatcher = Dispatchers.Default,
+                    ChapterReading(chapter, Dispatchers.Default),
+                    position,
                 )
             }
         }

@@ -45,9 +45,8 @@ class ReaderChapterSwitchTest {
         composeRule.setContent {
             DTOXTheme {
                 ReaderScreen(
-                    chapter = shown,
-                    position = ReadingPosition(restoredAnchor = null, onPageSettled = {}),
-                    paginationDispatcher = paginationThread.asCoroutineDispatcher(),
+                    ChapterReading(shown, paginationThread.asCoroutineDispatcher()),
+                    ReadingPosition(restoredAnchor = null, onPageSettled = {}),
                 )
             }
         }

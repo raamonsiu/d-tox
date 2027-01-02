@@ -75,7 +75,10 @@ class ReaderLookChangeTest {
             )
         composeRule.setContent {
             DTOXTheme(palette) {
-                ReaderScreen(chapter, position, dispatcher, settings = settings)
+                ReaderScreen(
+                    ChapterReading(chapter, dispatcher, settings),
+                    position,
+                )
             }
         }
         composeRule.waitUntil(PAGINATION_TIMEOUT_MILLIS) {

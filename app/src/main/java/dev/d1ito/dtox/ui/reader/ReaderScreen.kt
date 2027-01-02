@@ -28,18 +28,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.d1ito.dtox.R
 import dev.d1ito.dtox.domain.Anchor
-import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.Book
 import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.domain.PageMargins
-import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.domain.textIn
 import dev.d1ito.dtox.pagination.CachingPaginator
 import dev.d1ito.dtox.pagination.Page
 import dev.d1ito.dtox.pagination.PageLayout
 import dev.d1ito.dtox.pagination.Viewport
 import dev.d1ito.dtox.ui.theme.DTOXTheme
-import kotlinx.coroutines.CoroutineDispatcher
 
 /** Page turn duration from docs/04-design.md (~200–250 ms). */
 internal const val PAGE_TURN_MILLIS = 225
@@ -55,79 +52,58 @@ private val readingColumnMaxWidth = 600.dp
  * or by tapping the left/right edges. It opens at [position] and reports every page turned to,
  * so whoever owns the position keeps it across rotation and new paginations.
  *
- * @param chapter chapter to read.
- * @param book the book [chapter] belongs to; with it, pages are cached and the chapters next to
- *   [chapter] are paginated ahead, so changing chapter does not wait.
- * @param position where to open, inside [chapter], and who receives the page turns.
- * @param paginationDispatcher where pages are measured; never the main thread.
- * @param settings text size, line spacing and margins (changing them repaginates and reopens
- *   at the page holding [ReadingPosition.restoredAnchor]), whether page turns slide and whether
- *   the progress indicator shows.
- * @param highlights ranges of the book's saved highlights, shaded on the pages they fall on;
- *   they never change the pagination.
- * @param onHighlight highlights the text selected on a page, offered as «Resaltar» while there is
- *   a selection; `null` offers nothing, e.g. while annotations cannot be stored.
- * @param notes the book's notes: each gets a dot after its text, which opens a panel with the
- *   full note. The dots never change the pagination.
- * @param noteActions what is done with the notes, in that panel or written on the selected text,
- *   offered as «Nota»; `null` offers nothing, as [onHighlight].
+ * @param reading the chapter and how it is laid out.
+ * @param position where to open, inside the chapter, and who receives the page turns.
+ * @param marks the highlights and notes of the book, and what can be done with them.
  * @param stage stepped back, the page is shown whole and reduced (see [ReaderStage]): its
  *   neighbours are drawn at its sides, touching it goes to [ReadingPosition.onCenterTap] and
  *   touching one of them turns to it. The pagination does not change.
  */
-@Suppress("LongParameterList") // Its inputs plus the conventional Compose modifier.
 @Composable
 fun ReaderScreen(
-    chapter: Chapter,
+    reading: ChapterReading,
     position: ReadingPosition,
-    paginationDispatcher: CoroutineDispatcher,
-    modifier: Modifier = Modifier,
-    settings: ReadingSettings = ReadingSettings.Default,
-    book: Book? = null,
-    highlights: List<AnchorRange> = emptyList(),
-    onHighlight: ((AnchorRange) -> Unit)? = null,
-    notes: List<ReaderNote> = emptyList(),
-    noteActions: NoteActions? = null,
+    marks: ReaderMarks = ReaderMarks.None,
     stage: ReaderStageState = rememberReaderStageState(),
 ) {
     var panel by remember { mutableStateOf<NotePanelState?>(null) }
     val pageNotes =
         PageNotes(
-            notes,
+            marks.notes,
             onWrite =
-                noteActions?.let {
+                marks.noteActions?.let {
                     { range ->
-                        val excerpt = book?.textIn(range)?.takeIf(String::isNotBlank)
-                        panel = NotePanelState.Writing(range, excerpt, notes.textOn(range))
+                        val excerpt = reading.book?.textIn(range)?.takeIf(String::isNotBlank)
+                        panel = NotePanelState.Writing(range, excerpt, marks.notes.textOn(range))
                     }
                 },
             onOpen = { note -> panel = NotePanelState.Reading(note) },
         )
-    Box(modifier = modifier) {
-        PagesArea(chapter, position, paginationDispatcher, settings, book, stage) {
-            PageHighlighting(highlights, onHighlight, pageNotes)
+    Box {
+        PagesArea(reading, position, stage) {
+            PageHighlighting(marks.highlights, marks.onHighlight, pageNotes)
         }
-        noteActions?.let { actions -> NotePanelLayer(panel, actions) { next -> panel = next } }
+        marks.noteActions?.let { actions ->
+            NotePanelLayer(panel, actions) { next -> panel = next }
+        }
     }
 }
 
-@Suppress("LongParameterList") // The reader's inputs, forwarded.
 @Composable
 private fun PagesArea(
-    chapter: Chapter,
+    reading: ChapterReading,
     position: ReadingPosition,
-    paginationDispatcher: CoroutineDispatcher,
-    settings: ReadingSettings,
-    book: Book?,
     stage: ReaderStageState,
     highlighting: () -> PageHighlighting,
 ) {
-    val styles = rememberReadingStyles(settings)
-    val paginator = remember(paginationDispatcher) { CachingPaginator(paginationDispatcher) }
-    val textPadding = textPaddingOf(settings.margins)
+    val chapter = reading.chapter
+    val dispatcher = reading.paginationDispatcher
+    val styles = rememberReadingStyles(reading.settings)
+    val paginator = remember(dispatcher) { CachingPaginator(dispatcher) }
+    val textPadding = textPaddingOf(reading.settings.margins)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewport = viewportOf(textPadding) ?: return@BoxWithConstraints
-        val pages = paginator.paginatedPages(chapter, book, viewport, styles)
+        val pages = paginator.paginatedPages(chapter, reading.book, viewport, styles)
         val columnWidth = with(LocalDensity.current) { viewport.width.toDp() }
         val leaf = PageLeaf(maxWidth, columnWidth, textPadding, pageVerticalMargin)
         val ready =
@@ -137,7 +113,7 @@ private fun PagesArea(
         when {
             pages?.isFailure == true ->
                 ReaderMessage(stringResource(R.string.reader_chapter_unavailable))
-            shown != null -> ChapterPager(shown, position, settings, stage)
+            shown != null -> ChapterPager(shown, position, reading.settings, stage)
         }
     }
 }
