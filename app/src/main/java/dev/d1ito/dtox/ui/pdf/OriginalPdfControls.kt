@@ -15,11 +15,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.d1ito.dtox.R
-import dev.d1ito.dtox.ui.reader.LeaveButton
-import dev.d1ito.dtox.ui.reader.PagesSlider
-import dev.d1ito.dtox.ui.reader.PagesSliderRow
-import dev.d1ito.dtox.ui.reader.ReaderStageState
-import dev.d1ito.dtox.ui.reader.controlIconSize
+import dev.d1ito.dtox.ui.reader.controls.LeaveButton
+import dev.d1ito.dtox.ui.reader.controls.PagesSlider
+import dev.d1ito.dtox.ui.reader.controls.PagesSliderRow
+import dev.d1ito.dtox.ui.reader.controls.ReaderStageState
+import dev.d1ito.dtox.ui.reader.controls.controlIconSize
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing
 

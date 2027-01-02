@@ -1,6 +1,8 @@
 package dev.d1ito.dtox.ui.reader
 
 import dev.d1ito.dtox.domain.AnchorRange
+import dev.d1ito.dtox.ui.reader.annotations.NoteActions
+import dev.d1ito.dtox.ui.reader.annotations.ReaderNote
 
 /**
  * The highlights and notes shown on the pages and what can be done with them. They never change

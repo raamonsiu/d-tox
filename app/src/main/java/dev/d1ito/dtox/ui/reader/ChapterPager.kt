@@ -42,6 +42,8 @@ import dev.d1ito.dtox.domain.ReadingSettings
 import dev.d1ito.dtox.pagination.Page
 import dev.d1ito.dtox.pagination.pageIndexOf
 import dev.d1ito.dtox.ui.components.focusRing
+import dev.d1ito.dtox.ui.reader.controls.PagerChapterPages
+import dev.d1ito.dtox.ui.reader.controls.ReaderStageState
 import dev.d1ito.dtox.ui.theme.Corners
 import dev.d1ito.dtox.ui.theme.DTOXTheme
 import dev.d1ito.dtox.ui.theme.Spacing

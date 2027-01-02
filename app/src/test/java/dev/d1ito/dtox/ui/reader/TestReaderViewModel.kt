@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import dev.d1ito.dtox.data.importing.LoadedBook
 import dev.d1ito.dtox.data.storage.BookDataAnnotationRepository
 import dev.d1ito.dtox.domain.BookIdentifier
+import dev.d1ito.dtox.ui.reader.annotations.ReaderAnnotations
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation

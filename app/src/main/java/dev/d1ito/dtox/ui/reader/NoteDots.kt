@@ -14,6 +14,7 @@ import dev.d1ito.dtox.domain.Chapter
 import dev.d1ito.dtox.pagination.Page
 import dev.d1ito.dtox.pagination.PagePosition
 import dev.d1ito.dtox.pagination.positionOf
+import dev.d1ito.dtox.ui.reader.annotations.ReaderNote
 import dev.d1ito.dtox.ui.theme.minimumTouchTarget
 import kotlin.math.abs
 
