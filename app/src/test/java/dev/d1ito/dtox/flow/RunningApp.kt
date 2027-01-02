@@ -8,13 +8,13 @@ import dev.d1ito.dtox.AppDispatchers
 import dev.d1ito.dtox.AppViewModelFactories
 import dev.d1ito.dtox.DefaultAppContainer
 import dev.d1ito.dtox.FakePlatformServices
+import dev.d1ito.dtox.data.importing.PickedDocument
 import dev.d1ito.dtox.data.storage.FakeDocumentTree
 import dev.d1ito.dtox.domain.Anchor
 import dev.d1ito.dtox.domain.AnchorRange
 import dev.d1ito.dtox.domain.BookIdentifier
 import dev.d1ito.dtox.domain.textOrNull
 import dev.d1ito.dtox.ui.library.LibraryViewModel
-import dev.d1ito.dtox.ui.library.PickedDocument
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderUiState
 import dev.d1ito.dtox.ui.reader.ReaderViewModel

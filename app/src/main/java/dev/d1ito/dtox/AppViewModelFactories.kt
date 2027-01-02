@@ -8,10 +8,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.d1ito.dtox.data.export.UserDataExporter
 import dev.d1ito.dtox.data.export.UserDataImporter
 import dev.d1ito.dtox.data.importing.BookMeasurer
+import dev.d1ito.dtox.data.importing.PickedDocumentImporter
 import dev.d1ito.dtox.data.importing.WatchedFolderScanner
 import dev.d1ito.dtox.data.importing.newLibraryEntry
 import dev.d1ito.dtox.ui.library.LibraryViewModel
-import dev.d1ito.dtox.ui.library.PickedDocumentImporter
 import dev.d1ito.dtox.ui.reader.AnnotationExportViewModel
 import dev.d1ito.dtox.ui.reader.ReaderAnnotations
 import dev.d1ito.dtox.ui.reader.ReaderViewModel
@@ -50,7 +50,11 @@ class AppViewModelFactories(
                 LibraryViewModel(
                     libraryIndex = container.libraryIndex,
                     documentImporter =
-                        PickedDocumentImporter(container.bookImporter, dispatchers.io),
+                        PickedDocumentImporter(
+                            container.bookImporter,
+                            container.libraryIndex,
+                            dispatchers.io,
+                        ),
                     bookRemover = container.libraryBookRemover,
                     folderScanner =
                         WatchedFolderScanner(

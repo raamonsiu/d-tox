@@ -1,6 +1,11 @@
 package dev.d1ito.dtox.ui.library
 
+import dev.d1ito.dtox.data.importing.PickedDocument
 import dev.d1ito.dtox.domain.WatchedFolder
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -214,6 +219,32 @@ class LibraryViewModelTest {
 
         assertEquals(LibraryMessage.LibraryUnavailable, state.message)
         assertFalse(state.isLoaded)
+    }
+
+    @Test
+    fun anUnexpectedError_neverLeavesAnActionDisabled() {
+        val errors = mutableListOf<Throwable>()
+        val recordsErrors = CoroutineExceptionHandler { _, error -> errors += error }
+        val viewModel =
+            library.viewModel(
+                CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + recordsErrors),
+            )
+        library.folderStore.current.value = listOf(novels)
+        library.folderDocuments.onList = { error("a bug while scanning") }
+
+        viewModel.scanWatchedFolders()
+        viewModel.importBook(
+            PickedDocument({
+                error("a bug while importing")
+            }, { null }, { error("unused") }),
+        )
+
+        assertEquals(
+            listOf("a bug while scanning", "a bug while importing"),
+            errors.map { error -> error.message },
+        )
+        assertFalse(viewModel.state.value.isScanning)
+        assertFalse(viewModel.state.value.isImporting)
     }
 
     private fun viewModel(): LibraryViewModel = library.viewModel()
